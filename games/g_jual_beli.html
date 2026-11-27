@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lab IPS · Praktikum Transaksi Jual Beli 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>
+:root{
+  --bg:#0e0c0a; --glass:rgba(24,19,15,.74); --glass2:rgba(38,31,24,.86);
+  --line:rgba(255,236,210,.11); --line2:rgba(255,236,210,.2);
+  --gold:#ebc07a; --gold2:#c8893b; --mint:#6fdcae; --rose:#ff8a7a; --sky:#8cc6ff;
+  --text:#f7f0e6; --muted:#b9ab98; --shadow:0 18px 50px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+input,textarea{font-family:inherit}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
+#scene.grab{cursor:grab} #scene.grabbing{cursor:grabbing}
+
+/* ===== Top bar ===== */
+.topbar{position:fixed;top:14px;left:14px;right:14px;display:flex;align-items:center;gap:10px;z-index:20;pointer-events:none}
+.topbar>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:12px;padding:8px 18px 8px 8px;background:var(--glass);
+  border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:var(--shadow)}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(140deg,#f6d398,#c8893b);display:grid;place-items:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 16px rgba(200,137,59,.35)}
+.brand h1{font-family:Fraunces,serif;font-weight:700;font-size:18px;letter-spacing:.2px;line-height:1.1}
+.brand small{display:block;color:var(--muted);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;margin-top:3px;font-weight:600}
+.chips{display:flex;gap:8px;margin-left:auto}
+.chip{padding:8px 14px;background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);min-width:84px}
+.chip span{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.chip b{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:8px}
+.btn{height:44px;padding:0 16px;border-radius:14px;font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:8px;
+  background:linear-gradient(140deg,#f3cf8f,#c98b3c);color:#2a1a08;box-shadow:0 8px 22px rgba(201,139,60,.3),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .15s,filter .15s}
+.btn:hover,.btn.air-hover{transform:translateY(-1px);filter:brightness(1.07)}
+.btn.ghost{background:var(--glass);color:var(--text);border:1px solid var(--line);box-shadow:none;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.btn.ghost:hover,.btn.ghost.air-hover{border-color:var(--line2);background:var(--glass2)}
+.btn svg{width:18px;height:18px}
+
+/* ===== Side panel ===== */
+.side{position:fixed;top:86px;right:14px;bottom:14px;width:352px;z-index:15;display:flex;flex-direction:column;gap:10px;
+  padding:16px;background:var(--glass);border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:var(--shadow);overflow:auto;scrollbar-width:thin}
+.cust{display:flex;align-items:center;gap:12px}
+.avatar{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-family:Fraunces,serif;font-size:22px;font-weight:700;color:#fff;
+  background:#555;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.cust small{font-size:10px;letter-spacing:.16em;color:var(--muted);font-weight:700}
+.cust h3{font-family:Fraunces,serif;font-size:20px;font-weight:700}
+.speech{position:relative;padding:12px 14px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;font-size:13.5px;line-height:1.5;color:#f1e6d7;min-height:46px}
+.speech:before{content:"";position:absolute;top:-7px;left:20px;width:12px;height:12px;background:inherit;border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg);backdrop-filter:blur(10px)}
+#actionArea{display:flex;flex-direction:column;gap:8px}
+#actionArea .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:2px}
+.primary{width:100%;min-height:52px;border-radius:15px;font-weight:800;font-size:15px;background:linear-gradient(140deg,#7fe6bb,#33a77a);color:#06261a;
+  box-shadow:0 10px 26px rgba(51,167,122,.3),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .15s,filter .15s}
+.primary:hover:not(:disabled),.primary.air-hover{transform:translateY(-1px);filter:brightness(1.06)}
+.primary:disabled{background:rgba(255,255,255,.07);color:var(--muted);box-shadow:none;cursor:default;font-weight:700;font-size:13.5px}
+.opt{text-align:left;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:13.5px;line-height:1.4;font-weight:600;transition:.15s}
+.opt:hover,.opt.air-hover{background:rgba(235,192,122,.14);border-color:rgba(235,192,122,.5)}
+.wait{padding:14px;border-radius:14px;background:rgba(255,255,255,.04);color:var(--muted);font-size:13px;text-align:center;border:1px dashed var(--line2)}
+.card{padding:14px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+.card h4{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:10px}
+.steps{list-style:none;display:flex;flex-direction:column;gap:7px;counter-reset:s}
+.steps li{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted);counter-increment:s}
+.steps li:before{content:counter(s);width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;
+  border:1.5px solid var(--line2);color:var(--muted)}
+.steps li.active{color:var(--text);font-weight:700}
+.steps li.active:before{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 4px rgba(235,192,122,.12)}
+.steps li.done{color:#cfe9dc}
+.steps li.done:before{content:"✓";background:var(--mint);border-color:var(--mint);color:#06261a}
+.rhead{display:flex;justify-content:space-between;align-items:baseline}
+.rhead span{font-size:11.5px;color:var(--muted);font-weight:600}
+#cartList{list-style:none;display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:auto;margin-bottom:8px}
+#cartList li{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);font-size:13px;animation:pop .35s ease}
+#cartList li b{font-weight:700} #cartList li small{color:var(--muted);font-size:11.5px} #cartList li em{font-style:normal;font-weight:700;grid-row:1/3;grid-column:2;align-self:center;font-variant-numeric:tabular-nums}
+#cartList .empty{background:none;color:var(--muted);text-align:center;font-size:12.5px;display:block}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+.total{display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px dashed var(--line2)}
+.total span{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.total b{font-size:24px;font-weight:800;color:var(--mint);font-variant-numeric:tabular-nums}
+
+/* ===== Camera ===== */
+.cam{position:fixed;left:14px;bottom:14px;width:236px;z-index:16;border-radius:18px;overflow:hidden;background:var(--glass);border:1px solid var(--line);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:var(--shadow);display:none}
+.cam.on{display:block}
+.cam-wrap{position:relative;aspect-ratio:4/3;transform:scaleX(-1);background:#000}
+.cam-wrap video,.cam-wrap canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam-wrap video{opacity:.78}
+.cam-status{padding:8px 12px;font-size:11.5px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px}
+.cam-status:before{content:"";width:8px;height:8px;border-radius:50%;background:#e0a33a;flex:none}
+.cam-status.ok:before{background:var(--mint);box-shadow:0 0 0 4px rgba(111,220,174,.18)}
+.cam-status.err:before{background:var(--rose)}
+
+/* ===== Hint, toasts ===== */
+.hint{position:fixed;bottom:18px;left:50%;transform:translateX(calc(-50% - 183px));z-index:14;max-width:min(620px,calc(100vw - 640px));
+  padding:11px 18px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  font-size:13px;font-weight:600;color:#efe3d2;text-align:center;line-height:1.4;box-shadow:var(--shadow)}
+.hint b{color:var(--gold)}
+.toasts{position:fixed;top:88px;left:50%;transform:translateX(calc(-50% - 183px));z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{padding:11px 18px;border-radius:14px;background:rgba(28,23,18,.94);border:1px solid var(--line2);font-size:13.5px;font-weight:600;box-shadow:var(--shadow);
+  opacity:0;transform:translateY(-8px);transition:.3s;max-width:90vw;text-align:center}
+.toast.in{opacity:1;transform:none}
+.toast.ok{border-color:rgba(111,220,174,.5);color:#d9fbeb}
+.toast.err{border-color:rgba(255,138,122,.55);color:#ffe1dc}
+.bubble3d{position:fixed;z-index:12;left:0;top:0;padding:10px 14px;max-width:240px;border-radius:16px 16px 16px 4px;background:#fffaf2;color:#2a1f14;
+  font-size:13px;font-weight:600;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:none;opacity:0;transition:opacity .3s}
+.bubble3d.show{opacity:1}
+.floater{position:fixed;left:0;top:0;z-index:13;pointer-events:none;font-weight:800;font-size:16px;color:#7CFFB2;text-shadow:0 2px 10px rgba(0,0,0,.6);white-space:nowrap}
+.floater.err{color:#ff9a8a}
+
+/* ===== Hand cursor ===== */
+#cursor{position:fixed;left:0;top:0;z-index:200;pointer-events:none;display:none}
+#cursor.on{display:block}
+#cursor .ring{position:absolute;width:48px;height:48px;left:-24px;top:-24px;border-radius:50%;border:2.5px solid var(--gold);
+  box-shadow:0 0 0 6px rgba(235,192,122,.14),0 0 24px rgba(235,192,122,.4);transition:transform .12s,background .12s}
+#cursor .dot{position:absolute;width:8px;height:8px;left:-4px;top:-4px;border-radius:50%;background:var(--gold)}
+#cursor.pinch .ring{transform:scale(.62);background:rgba(235,192,122,.35);border-color:#fff}
+#cursor.lost .ring{border-color:var(--muted);border-style:dashed;box-shadow:none}
+#cursorLabel{position:absolute;left:30px;top:-12px;white-space:nowrap;font-size:12px;font-weight:700;padding:4px 9px;border-radius:8px;background:rgba(20,16,12,.85);border:1px solid var(--line)}
+#cursorLabel:empty{display:none}
+.air-hover{outline:2px solid var(--gold);outline-offset:2px}
+
+/* ===== Modals ===== */
+.modal{position:fixed;inset:0;z-index:80;display:none;place-items:center;padding:16px;background:rgba(10,8,6,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.modal.show{display:grid;animation:fade .25s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{position:relative;width:min(900px,96vw);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#221b15,#16120e);border:1px solid var(--line2);
+  border-radius:26px;padding:30px;box-shadow:0 30px 90px rgba(0,0,0,.6);animation:rise .3s ease}
+@keyframes rise{from{transform:translateY(14px) scale(.98)}to{transform:none}}
+.sheet.sm{width:min(560px,96vw)}
+.sheet h2{font-family:Fraunces,serif;font-size:30px;font-weight:700;line-height:1.15;letter-spacing:.2px}
+.sheet h3{font-family:Fraunces,serif;font-size:19px;font-weight:700;margin:22px 0 10px;color:var(--gold)}
+.sheet p,.sheet li{font-size:14.5px;line-height:1.65;color:#e7dccd}
+.sheet ol,.sheet ul{padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:8px}
+.close{position:absolute;top:18px;right:18px;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:20px;display:grid;place-items:center}
+.close:hover,.close.air-hover{background:rgba(255,255,255,.12)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field label{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+.field input,.field textarea{width:100%;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--text);font-size:14.5px;outline:none}
+.field input:focus,.field textarea:focus{border-color:var(--gold)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.mode{text-align:left;padding:16px;border-radius:18px;background:rgba(255,255,255,.04);border:1.5px solid var(--line);transition:.15s}
+.mode b{display:block;font-size:15px;margin:10px 0 4px}
+.mode small{color:var(--muted);font-size:12.5px;line-height:1.45;display:block}
+.mode.sel{border-color:var(--gold);background:rgba(235,192,122,.1)}
+.mode .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(235,192,122,.15);color:var(--gold)}
+.row-end{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap}
+.credit{margin-top:18px;font-size:12px;color:var(--muted);text-align:center;letter-spacing:.04em}
+.hero{display:flex;gap:18px;align-items:center;margin-bottom:18px}
+.hero .logo{width:62px;height:62px;border-radius:18px;flex:none}
+.lead{color:var(--muted)!important}
+
+/* Guide */
+.gest{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gest div{padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line);text-align:center}
+.gest svg{width:100%;height:84px}
+.gest b{display:block;font-size:14px;margin-top:6px}
+.gest small{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:3px}
+.flow{counter-reset:f;list-style:none!important;padding:0!important;display:grid!important;grid-template-columns:repeat(3,1fr);gap:10px!important}
+.flow li{counter-increment:f;padding:14px 14px 14px 52px;position:relative;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:13.5px!important}
+.flow li:before{content:counter(f);position:absolute;left:14px;top:14px;width:26px;height:26px;border-radius:9px;background:var(--gold);color:#2a1a08;font-weight:800;display:grid;place-items:center;font-size:13px}
+.flow li b{display:block;color:var(--text)}
+.note-box{padding:14px 16px;border-radius:14px;background:rgba(140,198,255,.08);border:1px solid rgba(140,198,255,.25);font-size:13.5px;line-height:1.55;color:#dbeeff}
+
+/* Payment */
+.pay{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;margin-top:14px}
+.panel{padding:16px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px dashed var(--line2)}
+.kv span{color:var(--muted);font-size:13px;font-weight:600}
+.kv b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.notes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;min-height:44px}
+.money{display:inline-flex;align-items:center;justify-content:center;height:40px;min-width:86px;padding:0 10px;border-radius:8px;font-weight:800;font-size:13.5px;color:#fff;
+  position:relative;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28),0 4px 10px rgba(0,0,0,.25);text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.money:after{content:"";position:absolute;right:8px;top:8px;width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}
+.m100000{background:linear-gradient(135deg,#e2545c,#a92c3a)} .m50000{background:linear-gradient(135deg,#4f8fd8,#24589a)}
+.m20000{background:linear-gradient(135deg,#55b07a,#2c7a4f)} .m10000{background:linear-gradient(135deg,#9a6fc9,#64428f)}
+.m5000{background:linear-gradient(135deg,#b88a5a,#7c5532)} .m2000{background:linear-gradient(135deg,#8f98a3,#5d6570)}
+.m1000{background:linear-gradient(135deg,#6cae9c,#3e7a6a)}
+.m500{min-width:44px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f4f4,#a9aeb4 70%);color:#333;text-shadow:none;font-size:12px}
+.m500:after{display:none}
+.denoms{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.denom{min-width:0;width:100%;transition:transform .12s}
+.denom:hover,.denom.air-hover{transform:translateY(-2px) scale(1.03)}
+.denom.m500{width:52px;height:52px;justify-self:center}
+.chgarea{margin-top:12px;padding:12px;border-radius:14px;background:rgba(0,0,0,.2);border:1px dashed var(--line2);min-height:62px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chgarea .money{height:32px;min-width:64px;font-size:12px}
+.chgarea .m500{width:34px;min-width:34px;height:34px;font-size:10px}
+.chgarea .ph{color:var(--muted);font-size:12.5px}
+.chgsum{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.chgsum span{color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.chgsum b{font-size:24px;color:var(--gold);font-variant-numeric:tabular-nums}
+.feedback{margin-top:12px;font-size:13.5px;font-weight:600;min-height:20px;line-height:1.5}
+.feedback.err{color:#ffb4a8} .feedback.ok{color:var(--mint)}
+.mini{height:38px;padding:0 14px;border-radius:11px;background:rgba(255,255,255,.07);border:1px solid var(--line);font-weight:700;font-size:13px}
+.mini:hover,.mini.air-hover{background:rgba(255,255,255,.13)}
+
+/* Receipt */
+.struk{width:min(340px,100%);margin:6px auto 0;background:#fffdf8;color:#222;padding:22px 20px 26px;font-family:'Courier New',monospace;font-size:13px;line-height:1.55;
+  box-shadow:0 14px 40px rgba(0,0,0,.4);position:relative;
+  -webkit-mask:radial-gradient(circle 7px at 50% 100%,transparent 98%,#000) bottom/14px 100% repeat-x;mask:radial-gradient(circle 7px at 50% 100%,transparent 98%,#000) bottom/14px 100% repeat-x}
+.struk .c{text-align:center} .struk .hr{border-top:1px dashed #999;margin:8px 0}
+.struk .r{display:flex;justify-content:space-between;gap:8px}
+.struk .big{font-weight:700;font-size:15px}
+.stars{text-align:center;font-size:30px;letter-spacing:6px;color:var(--gold);margin:4px 0}
+
+/* Worksheet */
+.ws table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.ws th,.ws td{padding:8px 10px;border:1px solid var(--line2);text-align:left}
+.ws th{background:rgba(235,192,122,.12);color:var(--gold);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+.ws td{color:#eadfce;font-variant-numeric:tabular-nums}
+.ws .q{margin-top:12px}
+.ws .q p{font-weight:600;color:var(--text)}
+.ws textarea{min-height:70px;resize:vertical;margin-top:6px}
+#printArea{display:none}
+
+/* Responsive */
+@media (max-width:1180px){ .chips .chip:nth-child(2){display:none} .brand small{display:none} }
+@media (max-width:899px){
+  .topbar{top:8px;left:8px;right:8px;gap:6px}
+  .brand{padding:6px 10px 6px 6px} .brand h1{font-size:14px} .logo{width:34px;height:34px}
+  .chips{display:none}
+  .actions{margin-left:auto} .btn{height:38px;padding:0 11px;font-size:12px} .btn .t{display:none}
+  .side{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:44vh;padding:12px;gap:8px;border-radius:18px}
+  .side .card.stepsCard{display:none}
+  .cam{top:60px;bottom:auto;left:8px;width:150px}
+  .hint{transform:translateX(-50%);bottom:calc(44vh + 16px);max-width:calc(100vw - 24px);font-size:12px;border-radius:14px}
+  .toasts{transform:translateX(-50%);top:60px}
+  .sheet{padding:22px 18px;border-radius:20px} .sheet h2{font-size:24px}
+  .grid2,.modes,.pay{grid-template-columns:1fr} .gest{grid-template-columns:1fr 1fr} .flow{grid-template-columns:1fr!important}
+}
+@media print{
+  html,body{overflow:visible!important;height:auto!important;background:#fff!important;color:#000!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#000;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:10mm}
+  #printArea h1{font-size:18pt;margin-bottom:4mm} #printArea h2{font-size:13pt;margin:6mm 0 2mm}
+  #printArea p,#printArea li{font-size:11pt;line-height:1.5}
+  #printArea table{width:100%;border-collapse:collapse;font-size:10pt} #printArea th,#printArea td{border:1px solid #444;padding:4px 6px;text-align:left}
+  #printArea .ans{border:1px solid #888;min-height:18mm;padding:3mm;margin:2mm 0 4mm;white-space:pre-wrap}
+  #printArea .struk{box-shadow:none;-webkit-mask:none;mask:none;border:1px dashed #888;margin:0 auto}
+}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2a1a08" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></svg></div>
+    <div><h1>Lab IPS · Transaksi Jual Beli</h1><small>Praktikum Kasir 3D · SMP</small></div>
+  </div>
+  <div class="chips">
+    <div class="chip"><span>Pembeli</span><b id="chipRound">–</b></div>
+    <div class="chip"><span>Waktu</span><b id="chipTime">00:00</b></div>
+    <div class="chip"><span>Skor</span><b id="chipScore">0</b></div>
+  </div>
+  <div class="actions">
+    <button class="btn ghost" id="btnMode" data-air><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span class="t" id="modeLabel">Mode Mouse</span></button>
+    <button class="btn ghost" id="btnGuide" data-air><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg><span class="t">Panduan</span></button>
+    <button class="btn" id="btnSheet" data-air><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span class="t">Lembar Kerja</span></button>
+  </div>
+</header>
+
+<aside class="side" id="side">
+  <section class="cust"><div class="avatar" id="custAvatar">?</div><div><small>PEMBELI</small><h3 id="custName">Menunggu…</h3></div></section>
+  <div class="speech" id="custSay">Tekan <b>Mulai Praktikum</b> untuk membuka kasir.</div>
+  <div id="actionArea"></div>
+  <section class="card stepsCard"><h4>Langkah Transaksi</h4><ol class="steps" id="steps"></ol></section>
+  <section class="card"><div class="rhead"><h4>Daftar Belanja</h4><span id="progress"></span></div><ul id="cartList"></ul>
+    <div class="total"><span>Total</span><b id="cartTotal">Rp0</b></div></section>
+</aside>
+
+<div class="cam" id="cam"><div class="cam-wrap"><video id="camVideo" playsinline muted autoplay></video><canvas id="camOverlay"></canvas></div><div class="cam-status" id="camStatus">Kamera nonaktif</div></div>
+<div class="hint" id="hint">Selamat datang di Laboratorium IPS.</div>
+<div class="toasts" id="toasts"></div>
+<div class="bubble3d" id="bubble3d"></div>
+<div id="floaters"></div>
+<div id="cursor"><div class="ring"></div><div class="dot"></div><span id="cursorLabel"></span></div>
+
+<!-- ===== Start ===== -->
+<div class="modal show" id="mStart">
+  <div class="sheet">
+    <div class="hero">
+      <div class="logo"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2a1a08" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></svg></div>
+      <div><div class="eyebrow">Praktikum IPS · Kelas VII–IX</div><h2>Meja Praktikum Transaksi Jual Beli</h2></div>
+    </div>
+    <p class="lead">Kamu berperan sebagai <b>kasir Koperasi Siswa</b>. Layani pembeli dengan ramah, scan setiap barang, kemas ke kantong, terima uang, lalu berikan kembalian yang tepat — seperti praktikum di laboratorium, namun untuk kegiatan ekonomi.</p>
+    <div class="grid2" style="margin-top:20px">
+      <div class="field"><label>Nama Siswa (Kasir)</label><input id="inName" placeholder="Tulis namamu" maxlength="40"></div>
+      <div class="field"><label>Kelas</label><input id="inKelas" placeholder="Contoh: VII A" maxlength="15"></div>
+    </div>
+    <h3>Pilih cara mengangkat barang</h3>
+    <div class="modes">
+      <button class="mode sel" data-mode="hand" data-air><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></div><b>Kamera AR · 2 Jari</b><small>Jepit dengan ibu jari &amp; telunjuk di depan kamera untuk mengangkat barang.</small></button>
+      <button class="mode" data-mode="mouse" data-air><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg></div><b>Mouse / Layar Sentuh</b><small>Klik-tahan (atau sentuh-tahan) lalu seret barang.</small></button>
+    </div>
+    <div class="row-end">
+      <button class="btn ghost" id="startGuide" data-air>Baca Panduan</button>
+      <button class="btn" id="startGo" data-air>Mulai Praktikum →</button>
+    </div>
+    <p class="credit">Didesain oleh Irfan Andi Gafur, M.Pd.</p>
+  </div>
+</div>
+
+<!-- ===== Guide ===== -->
+<div class="modal" id="mGuide">
+  <div class="sheet">
+    <button class="close" data-close="mGuide" data-air>×</button>
+    <div class="eyebrow">Panduan Penggunaan</div>
+    <h2>Cara Menggunakan Meja Praktikum Kasir</h2>
+    <p class="lead" style="margin-top:8px">Aplikasi ini meniru meja kasir sungguhan: ada <b>area barang pembeli</b> (kiri), <b>pemindai barcode</b> dengan sinar merah (tengah), <b>kantong belanja</b> (kanan), dan <b>mesin kasir</b> dengan layar, laci uang, dan printer struk.</p>
+
+    <h3>1 · Persiapan</h3>
+    <ul>
+      <li>Gunakan laptop/komputer atau HP yang memiliki kamera dan terhubung internet.</li>
+      <li>Buka aplikasi melalui alamat <b>https://</b> (misalnya Netlify) agar browser mengizinkan kamera. Tekan <b>Izinkan/Allow</b> saat diminta.</li>
+      <li>Duduk ±40–70 cm dari kamera, ruangan cukup terang, dan hanya <b>satu tangan</b> yang terlihat kamera.</li>
+    </ul>
+
+    <h3>2 · Gerakan 2 Jari (Sistem AR)</h3>
+    <div class="gest">
+      <div><svg viewBox="0 0 120 84"><circle cx="60" cy="42" r="20" fill="none" stroke="#ebc07a" stroke-width="3"/><circle cx="60" cy="42" r="4" fill="#ebc07a"/><path d="M60 8v10M60 66v10M26 42h10M84 42h10" stroke="#b9ab98" stroke-width="2.5" stroke-linecap="round"/></svg><b>Arahkan</b><small>Angkat tangan ke kamera. Lingkaran emas di layar mengikuti ujung ibu jari &amp; telunjuk.</small></div>
+      <div><svg viewBox="0 0 120 84"><circle cx="42" cy="30" r="9" fill="#ebc07a"/><circle cx="78" cy="58" r="9" fill="#ebc07a"/><path d="M50 38l20 12" stroke="#b9ab98" stroke-width="2.5" stroke-dasharray="4 4"/><text x="60" y="80" fill="#b9ab98" font-size="11" text-anchor="middle" font-family="sans-serif">jari terbuka</text></svg><b>Siap</b><small>Ibu jari &amp; telunjuk direnggangkan = tangan kosong.</small></div>
+      <div><svg viewBox="0 0 120 84"><circle cx="54" cy="42" r="9" fill="#ebc07a"/><circle cx="66" cy="42" r="9" fill="#6fdcae"/><rect x="40" y="58" width="40" height="16" rx="4" fill="#c8893b"/><text x="60" y="18" fill="#b9ab98" font-size="11" text-anchor="middle" font-family="sans-serif">rapatkan</text></svg><b>Jepit = Angkat</b><small>Rapatkan ujung ibu jari &amp; telunjuk di atas barang untuk mengangkatnya. Jepit di atas tombol = menekan tombol.</small></div>
+      <div><svg viewBox="0 0 120 84"><circle cx="38" cy="30" r="9" fill="#ebc07a"/><circle cx="82" cy="30" r="9" fill="#ebc07a"/><rect x="40" y="56" width="40" height="16" rx="4" fill="#c8893b"/><path d="M60 40v10" stroke="#b9ab98" stroke-width="2.5" stroke-linecap="round"/><path d="M55 46l5 5 5-5" fill="none" stroke="#b9ab98" stroke-width="2.5"/></svg><b>Buka = Taruh</b><small>Gerakkan tangan sambil menjepit, lalu buka jari untuk menaruh barang.</small></div>
+    </div>
+    <p style="margin-top:10px" class="lead">Tanpa kamera? Pilih <b>Mode Mouse</b>: klik-tahan barang lalu seret; di HP cukup sentuh-tahan lalu geser.</p>
+
+    <h3>3 · Alur Praktikum Transaksi</h3>
+    <ol class="flow">
+      <li><b>Sapa pembeli</b>Pilih kalimat sapaan yang sopan di panel kanan.</li>
+      <li><b>Scan barang</b>Angkat barang dari area kiri, lewatkan di atas sinar merah pemindai sampai berbunyi “bip”.</li>
+      <li><b>Kemas</b>Taruh barang yang sudah di-scan ke Area Kantong (kanan).</li>
+      <li><b>Terima uang</b>Tekan “Terima Pembayaran”, lihat total dan uang dari pembeli.</li>
+      <li><b>Beri kembalian</b>Hitung <i>Uang diterima − Total</i>, lalu susun pecahan uang yang tepat.</li>
+      <li><b>Serahkan struk</b>Struk tercetak sebagai bukti transaksi, lalu layani pembeli berikutnya.</li>
+    </ol>
+
+    <h3>4 · Penilaian</h3>
+    <ul>
+      <li>Setiap pembeli bernilai <b>100</b>. Sapaan kurang ramah −10, barang belum di-scan masuk kantong −10, setiap kembalian yang salah −15.</li>
+      <li>Bintang: ★★★ (≥90), ★★ (≥70), ★ (di bawah 70). Semua hasil tercatat otomatis di <b>Tabel Pengamatan</b> pada Lembar Kerja.</li>
+    </ul>
+    <div class="note-box" style="margin-top:16px"><b>Tips:</b> gerakkan tangan perlahan; bila kursor tersendat, tambah cahaya atau dekatkan tangan. Tekan tombol <b>Lembar Kerja</b> untuk menjawab pertanyaan analisis dan mencetak laporan praktikum.</div>
+    <div class="row-end"><button class="btn" data-close="mGuide" data-air>Mengerti</button></div>
+    <p class="credit">Didesain oleh Irfan Andi Gafur, M.Pd.</p>
+  </div>
+</div>
+
+<!-- ===== Payment ===== -->
+<div class="modal" id="mPay">
+  <div class="sheet">
+    <button class="close" data-close="mPay" data-air>×</button>
+    <div class="eyebrow">Langkah 4–5 · Pembayaran</div>
+    <h2>Terima Uang &amp; Siapkan Kembalian</h2>
+    <div class="pay">
+      <div class="panel">
+        <div class="kv"><span>Total belanja</span><b id="payTotal">Rp0</b></div>
+        <div class="kv"><span>Uang dari pembeli</span><b id="payPaid" style="color:var(--sky)">Rp0</b></div>
+        <div class="notes" id="payNotes"></div>
+        <div class="feedback" id="payHint" style="color:var(--muted);font-weight:500"></div>
+      </div>
+      <div class="panel">
+        <div class="kv" style="border:0;padding-top:0"><span>Ambil pecahan dari laci kasir</span></div>
+        <div class="denoms" id="denoms"></div>
+        <div class="chgarea" id="chgArea"></div>
+        <div class="chgsum"><span>Kembalian disiapkan</span><b id="chgSum">Rp0</b></div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="mini" id="chgUndo" data-air>↶ Batal satu</button>
+          <button class="mini" id="chgReset" data-air>Kosongkan</button>
+          <button class="primary" id="chgSubmit" data-air style="flex:1;min-height:42px;min-width:160px">Serahkan Kembalian</button>
+        </div>
+        <div class="feedback" id="payFeedback"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Receipt ===== -->
+<div class="modal" id="mReceipt">
+  <div class="sheet sm">
+    <button class="close" data-close="mReceipt" data-air>×</button>
+    <div class="eyebrow" style="text-align:center">Langkah 6 · Struk Belanja</div>
+    <div class="stars" id="rcStars">★★★</div>
+    <p style="text-align:center" id="rcMsg"></p>
+    <div id="rcBody"></div>
+    <div class="row-end" style="justify-content:center">
+      <button class="btn ghost" id="rcPrint" data-air>Cetak Struk</button>
+      <button class="btn" id="rcNext" data-air>Pelanggan Berikutnya →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Worksheet ===== -->
+<div class="modal" id="mSheet">
+  <div class="sheet ws">
+    <button class="close" data-close="mSheet" data-air>×</button>
+    <div class="eyebrow">Lembar Kerja Peserta Didik</div>
+    <h2>Praktikum IPS: Transaksi Jual Beli di Koperasi Sekolah</h2>
+    <div class="grid2" style="margin-top:16px">
+      <div class="field"><label>Nama</label><input id="wsName"></div>
+      <div class="field"><label>Kelas</label><input id="wsKelas"></div>
+    </div>
+    <h3>A. Tujuan Praktikum</h3>
+    <ol>
+      <li>Mempraktikkan proses transaksi jual beli antara penjual (kasir) dan pembeli.</li>
+      <li>Menghitung total belanja dan uang kembalian dengan tepat.</li>
+      <li>Memahami fungsi uang sebagai alat tukar dan struk sebagai bukti transaksi.</li>
+      <li>Menunjukkan sikap jujur, teliti, dan ramah dalam kegiatan ekonomi.</li>
+    </ol>
+    <h3>B. Dasar Teori</h3>
+    <p><b>Jual beli</b> adalah kegiatan tukar-menukar barang atau jasa dengan uang berdasarkan kesepakatan antara penjual dan pembeli. Unsurnya: <b>penjual, pembeli, barang/jasa, harga, alat pembayaran,</b> dan <b>kesepakatan</b>. Uang Rupiah berfungsi sebagai <i>alat tukar</i>, <i>satuan hitung</i>, dan <i>penyimpan nilai</i>. Bila pembeli membayar lebih dari total belanja, penjual wajib memberikan <b>kembalian = uang dibayar − total belanja</b>. <b>Struk</b> adalah bukti sah transaksi bagi kedua pihak. Koperasi sekolah menjadi wadah siswa belajar berekonomi dengan asas kekeluargaan.</p>
+    <h3>C. Alat dan Bahan</h3>
+    <ul><li>Meja kasir 3D, pemindai barcode, mesin kasir (layar, laci uang, printer struk), kantong belanja</li><li>Barang dagangan koperasi (lihat daftar harga di bawah) dan uang kertas/logam Rupiah</li><li>Kamera/webcam (untuk mode AR) atau mouse/layar sentuh, serta lembar kerja ini</li></ul>
+    <div id="wsPrice"></div>
+    <h3>D. Langkah Kerja</h3>
+    <ol><li>Isi identitas, pilih mode kamera AR atau mouse, lalu tekan Mulai Praktikum.</li><li>Sapa pembeli dengan kalimat yang sopan.</li><li>Angkat setiap barang dan lewatkan di atas pemindai hingga berbunyi, perhatikan harga di layar kasir.</li><li>Masukkan barang yang sudah di-scan ke kantong belanja.</li><li>Terima uang, hitung kembalian, dan susun pecahan uang yang tepat.</li><li>Serahkan struk, lalu ulangi untuk minimal 3 pembeli. Amati data pada tabel pengamatan.</li></ol>
+    <h3>E. Tabel Pengamatan</h3>
+    <div id="wsTable"></div>
+    <h3>F. Pertanyaan Analisis</h3>
+    <div id="wsQuestions"></div>
+    <h3>G. Kesimpulan</h3>
+    <div class="field"><textarea id="wsConclusion" data-k="kesimpulan" placeholder="Tuliskan kesimpulan dari praktikum ini…"></textarea></div>
+    <div class="row-end"><button class="btn ghost" data-close="mSheet" data-air>Tutup</button><button class="btn" id="wsPrint" data-air>Cetak / Simpan PDF</button></div>
+    <p class="credit">Didesain oleh Irfan Andi Gafur, M.Pd.</p>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* ================= Utilities ================= */
+const $ = s => document.querySelector(s);
+const fmt = new Intl.NumberFormat('id-ID');
+const rp = n => 'Rp' + fmt.format(n);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+/* ================= Data ================= */
+const PRODUCTS = [
+  { id: 'susu', name: 'Susu UHT', sub: 'Cokelat · 250 ml', price: 6500, kind: 'boxStand', size: [0.5, 0.78, 0.34], bg: '#f4ede4', accent: '#6b3f2a', fg: '#4a2a1a' },
+  { id: 'air', name: 'Air Mineral', sub: 'Botol 600 ml', price: 4000, kind: 'bottle', r: 0.17, h: 0.98, liquid: '#bfe6ff', cap: '#2d7fd3', bg: '#ffffff', accent: '#2d7fd3', fg: '#1b4f86' },
+  { id: 'mi', name: 'Mi Goreng', sub: 'Instan · 85 g', price: 3500, kind: 'boxFlat', size: [0.86, 0.15, 0.6], bg: '#ffd84d', accent: '#d33a2c', fg: '#7a1f14' },
+  { id: 'roti', name: 'Roti Tawar', sub: 'Kupas · 400 g', price: 15000, kind: 'bread', bg: '#fff6e6', accent: '#c98a3a', fg: '#7a4a14' },
+  { id: 'apel', name: 'Apel Merah', sub: 'per buah', price: 5500, kind: 'apple', bg: '#ffffff', accent: '#b5172a', fg: '#7a0f1c' },
+  { id: 'sabun', name: 'Sabun Mandi', sub: 'Lavender · 85 g', price: 4500, kind: 'boxFlat', size: [0.62, 0.22, 0.42], bg: '#efe6ff', accent: '#7b52c7', fg: '#45277d' },
+  { id: 'teh', name: 'Teh Melati', sub: 'Kaleng 330 ml', price: 7000, kind: 'can', r: 0.17, h: 0.52, bg: '#1f5e3b', accent: '#e7c36a', fg: '#fff5da' },
+  { id: 'buku', name: 'Buku Tulis', sub: '38 lembar', price: 5000, kind: 'boxFlat', size: [0.7, 0.07, 0.92], bg: '#e9f4f1', accent: '#2c8c7a', fg: '#164c42' },
+  { id: 'pensil', name: 'Pensil 2B', sub: 'Isi 2 batang', price: 3000, kind: 'boxFlat', size: [0.82, 0.09, 0.34], bg: '#ffcf3f', accent: '#2a2a2a', fg: '#222222' },
+  { id: 'biskuit', name: 'Biskuit Kelapa', sub: 'Renyah · 200 g', price: 9000, kind: 'boxStand', size: [0.74, 0.5, 0.24], bg: '#fff2d6', accent: '#a86a2c', fg: '#5c3512' },
+  { id: 'kecap', name: 'Kecap Manis', sub: 'Botol 135 ml', price: 8500, kind: 'bottle', r: 0.13, h: 0.86, liquid: '#2a120a', cap: '#c3302c', bg: '#fff8ec', accent: '#c3302c', fg: '#6b1512' },
+];
+PRODUCTS.forEach((p, i) => p.code = '899' + String(2041000000 + i * 135791));
+
+const CUSTOMERS = [
+  { name: 'Bu Sari', style: 'hijab', shirt: '#3f7d6e', hair: '#d8c49a', skin: '#e3b48f' },
+  { name: 'Pak Budi', style: 'cap', shirt: '#3a5a8c', hair: '#2a1d15', skin: '#c99068' },
+  { name: 'Dinda', style: 'long', shirt: '#d36b7c', hair: '#2b1b14', skin: '#efc29d' },
+  { name: 'Rizky', style: 'short', shirt: '#e0a33a', hair: '#1c1410', skin: '#d29c74' },
+  { name: 'Nek Ani', style: 'hijab', shirt: '#7d5ba6', hair: '#ece4d4', skin: '#deb08c' },
+  { name: 'Bang Fikri', style: 'short', shirt: '#4a8a52', hair: '#18110c', skin: '#b98260' },
+  { name: 'Kak Nisa', style: 'hijab', shirt: '#c46b4a', hair: '#f0d9c4', skin: '#f0c7a2' },
+  { name: 'Pak Rahmat', style: 'cap', shirt: '#6d6a5f', hair: '#3a2a20', skin: '#c48b62' },
+];
+const GOOD_GREET = ['Selamat datang di Koperasi Siswa! Ada yang bisa saya bantu?', 'Selamat siang, Kak. Silakan, barangnya saya hitung, ya.', 'Halo, terima kasih sudah berbelanja. Mari saya bantu.', 'Selamat pagi! Barang belanjaannya mau dibayar sekarang?'];
+const BAD_GREET = ['Cepat, taruh saja barangnya di situ.', 'Mau beli apa? Jangan lama-lama.', 'Hmm… bayar di sini.'];
+const DENOMS = [50000, 20000, 10000, 5000, 2000, 1000, 500];
+const ALL_NOTES = [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500];
+const STEPS = ['Sapa pembeli dengan ramah', 'Scan semua barang', 'Masukkan barang ke kantong', 'Terima uang pembayaran', 'Berikan uang kembalian', 'Serahkan struk belanja'];
+const moneyLabel = v => v >= 1000 ? (v / 1000) + 'rb' : String(v);
+
+const S = {
+  mode: 'hand', student: '', kelas: '', round: 0, phase: 'idle', items: [], cart: [], held: null, cust: null,
+  polite: true, errors: 0, attempts: 0, paid: 0, chg: [], changeOk: false, receiptGiven: false,
+  tStart: 0, tEnd: 0, records: [], totalScore: 0, bagCount: 0, greetOpts: [], custOrder: shuffle([...CUSTOMERS.keys()])
+};
+
+/* ================= Audio ================= */
+let actx;
+function ac() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} return actx; }
+function tone(f, d, type = 'sine', v = .12, when = 0) {
+  const a = ac(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + when;
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .03);
+}
+const sfx = {
+  scan() { tone(1900, .11, 'square', .07); },
+  pick() { tone(540, .06, 'sine', .08); },
+  drop() { tone(210, .07, 'triangle', .08); },
+  bag() { tone(660, .07, 'sine', .07); tone(880, .1, 'sine', .06, .07); },
+  err() { tone(190, .16, 'sawtooth', .06); tone(140, .22, 'sawtooth', .06, .12); },
+  ok() { [784, 988, 1318].forEach((f, i) => tone(f, .2, 'triangle', .08, i * .09)); },
+  cash() { tone(2300, .05, 'square', .04); tone(2950, .28, 'triangle', .08, .05); tone(1480, .32, 'sine', .05, .1); },
+  click() { tone(950, .04, 'sine', .06); },
+  print() { for (let i = 0; i < 8; i++) tone(320 + (i % 2) * 40, .05, 'square', .025, i * .07); }
+};
+
+/* ================= Renderer & Scene ================= */
+await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]);
+
+const canvas = $('#scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#17120e');
+scene.fog = new THREE.Fog('#17120e', 16, 34);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x241a12, 0.55));
+const key = new THREE.DirectionalLight(0xffe2b8, 1.7);
+key.position.set(3.5, 9, 5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, near: 1, far: 25 });
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; scene.add(key);
+const rim = new THREE.DirectionalLight(0x9fc4ff, 0.45); rim.position.set(-6, 5, -4); scene.add(rim);
+const warm = new THREE.PointLight(0xffc98a, 6, 12, 2); warm.position.set(-1, 3.2, -2.5); scene.add(warm);
+
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function fitFont(g, text, maxW, size, weight) { let s = size; do { g.font = `${weight} ${s}px "Plus Jakarta Sans",system-ui,sans-serif`; if (g.measureText(text).width <= maxW) break; s -= 1; } while (s > 8); return s; }
+const std = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .55, metalness: 0 }, o));
+function at(o, x, y, z) { o.position.set(x, y, z); return o; }
+function box(w, h, d, m) { const x = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); x.castShadow = x.receiveShadow = true; return x; }
+
+/* ---------- Room ---------- */
+const floorTex = canvasTex(512, 512, (g, W, H) => {
+  g.fillStyle = '#2a211a'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#2f251d' : '#271f18'; g.fillRect(i * 128 + 2, j * 128 + 2, 124, 124); }
+});
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(10, 10);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), std('#ffffff', { map: floorTex, roughness: .8 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -2.5; floor.receiveShadow = true; scene.add(floor);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 14), std('#33291f', { roughness: .9 }));
+wall.position.set(0, 4, -7.2); scene.add(wall);
+
+const PAL = ['#c8553d', '#f2a541', '#3e8ed0', '#5aa469', '#9b5de5', '#f4d35e', '#e07a5f', '#81b29a', '#e9edc9', '#ef476f'];
+function shelf(x) {
+  const g = new THREE.Group(); g.position.set(x, -2.5, -6.6);
+  const frame = std('#4a3a2c', { roughness: .7 });
+  g.add(at(box(.1, 3.4, .9, frame), -1.35, 1.7, 0));
+  g.add(at(box(.1, 3.4, .9, frame), 1.35, 1.7, 0));
+  g.add(at(box(2.8, 3.4, .06, std('#3b2e24')), 0, 1.7, -.42));
+  [0.15, 1.0, 1.85, 2.7].forEach(y => {
+    g.add(at(box(2.7, .06, .9, frame), 0, y, 0));
+    let cx = -1.2;
+    while (cx < 1.15) {
+      const w = rand(.22, .38), h = rand(.3, .62);
+      const b = box(w, h, rand(.3, .5), std(pick(PAL), { roughness: .6 }));
+      b.position.set(cx + w / 2, y + .03 + h / 2, rand(-.1, .1)); g.add(b); cx += w + .04;
+    }
+  });
+  scene.add(g);
+}
+[-7.4, -4.4, -1.4, 1.6, 4.6, 7.6].forEach(shelf);
+
+/* ---------- Counter ---------- */
+const woodTex = canvasTex(1024, 512, (g, w, h) => {
+  const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, '#8d5d38'); grd.addColorStop(1, '#704628');
+  g.fillStyle = grd; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 280; i++) {
+    const y = Math.random() * h; g.strokeStyle = `rgba(${Math.random() < .5 ? '58,30,14' : '178,126,84'},${Math.random() * .17})`;
+    g.lineWidth = Math.random() * 2.4 + .4; g.beginPath(); g.moveTo(0, y);
+    for (let x = 0; x <= w; x += 40) g.lineTo(x, y + Math.sin(x * .01 + i) * 4); g.stroke();
+  }
+  for (let p = 1; p < 6; p++) { g.fillStyle = 'rgba(30,15,5,.35)'; g.fillRect(0, p * h / 6 - 1, w, 2); }
+});
+const TOP_W = 9.6, TOP_D = 4.6;
+const top = new THREE.Mesh(new THREE.BoxGeometry(TOP_W, .24, TOP_D), std('#ffffff', { map: woodTex, roughness: .5, metalness: .03 }));
+top.position.y = -.12; top.receiveShadow = true; top.castShadow = true; scene.add(top);
+const bodyM = std('#2c231c', { roughness: .75 });
+const cbody = box(TOP_W - .3, 2.28, TOP_D - .3, bodyM); cbody.position.y = -1.38; scene.add(cbody);
+const goldM = std('#d4a45f', { metalness: .9, roughness: .3 });
+const trim = box(TOP_W + .02, .05, .05, goldM); trim.position.set(0, -.25, TOP_D / 2); scene.add(trim);
+const signTex = canvasTex(2048, 256, (g, W, H) => {
+  g.fillStyle = '#231b15'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(235,192,122,.5)'; g.lineWidth = 4; rr(g, 30, 26, W - 60, H - 52, 26); g.stroke();
+  g.fillStyle = '#ebc07a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '700 104px Fraunces, serif'; g.fillText('KOPERASI SISWA', W / 2, H / 2 - 10);
+  g.font = '700 30px "Plus Jakarta Sans",sans-serif'; g.fillStyle = 'rgba(235,192,122,.7)'; g.fillText('LABORATORIUM IPS  ·  PRAKTIKUM JUAL BELI', W / 2, H - 52);
+});
+const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.4, .8), new THREE.MeshStandardMaterial({ map: signTex, roughness: .6, emissive: '#ebc07a', emissiveIntensity: .08 }));
+sign.position.set(0, -.78, (TOP_D - .3) / 2 + .005); scene.add(sign);
+
+function makeMat(x, z, w, d, title, sub, col) {
+  const W = 512, H = Math.round(512 * d / w);
+  const tex = canvasTex(W, H, (g) => {
+    g.fillStyle = col; rr(g, 6, 6, W - 12, H - 12, 30); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.38)'; g.setLineDash([16, 12]); g.lineWidth = 4; rr(g, 24, 24, W - 48, H - 48, 22); g.stroke(); g.setLineDash([]);
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.textAlign = 'center';
+    g.font = '800 30px "Plus Jakarta Sans",sans-serif'; g.fillText(title, W / 2, H - 66);
+    g.font = '600 20px "Plus Jakarta Sans",sans-serif'; g.globalAlpha = .7; g.fillText(sub, W / 2, H - 38); g.globalAlpha = 1;
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: .85, emissive: '#000000' }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, .004, z); m.receiveShadow = true; scene.add(m); return m;
+}
+const matLeft = makeMat(-3.15, .6, 2.9, 2.5, 'AREA BARANG PEMBELI', 'Ambil barang dari sini', 'rgba(44,74,116,.62)');
+const matRight = makeMat(3.15, .6, 2.9, 2.5, 'AREA KANTONG BELANJA', 'Taruh barang yang sudah di-scan', 'rgba(38,108,78,.62)');
+
+/* ---------- Scanner ---------- */
+const SCAN = { x: 0, z: .55, hw: .85, hd: .64 };
+const scanner = new THREE.Group(); scanner.position.set(SCAN.x, 0, SCAN.z); scene.add(scanner);
+const darkMetal = std('#1c1e22', { metalness: .6, roughness: .35 });
+const sBase = box(1.6, .1, 1.15, darkMetal); sBase.position.y = .05; scanner.add(sBase);
+const glassM = std('#240606', { emissive: '#ff2020', emissiveIntensity: .25, roughness: .08, metalness: .3 });
+const sGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .82), glassM); sGlass.rotation.x = -Math.PI / 2; sGlass.position.y = .102; scanner.add(sGlass);
+const laserM = new THREE.MeshBasicMaterial({ color: 0xff3a3a, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false });
+const lasers = [];
+for (let i = 0; i < 2; i++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(1.25, .025), laserM); l.rotation.x = -Math.PI / 2; l.rotation.z = i ? .45 : -.45; l.position.y = .106; scanner.add(l); lasers.push(l); }
+const beam = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.0), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+beam.position.set(0, .6, -.05); scanner.add(beam);
+const tower = box(1.6, .95, .22, darkMetal); tower.position.set(0, .475, -.68); scanner.add(tower);
+const twin = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .45), std('#240606', { emissive: '#ff2020', emissiveIntensity: .3, roughness: .1 })); twin.position.set(0, .56, -.568); scanner.add(twin);
+const ledM = std('#300', { emissive: '#ff3030', emissiveIntensity: 1.2 });
+const led = new THREE.Mesh(new THREE.SphereGeometry(.05, 16, 12), ledM); led.position.set(.62, .88, -.56); scanner.add(led);
+const scanLabel = new THREE.Mesh(new THREE.PlaneGeometry(.9, .18), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(512, 102, (g, W, H) => { g.fillStyle = '#ffd7d7'; g.font = '800 46px "Plus Jakarta Sans",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PEMINDAI', W / 2, H / 2); }) }));
+scanLabel.position.set(-.1, .2, -.568); scanner.add(scanLabel);
+const scanLight = new THREE.PointLight(0xff3030, 0, 3, 2); scanLight.position.set(0, .5, 0); scanner.add(scanLight);
+let scanFlash = 0, ledGreen = 0;
+
+/* ---------- Cash register ---------- */
+const reg = new THREE.Group(); reg.position.set(3.2, 0, -1.65); reg.rotation.y = -.2; scene.add(reg);
+const cream = std('#ece6dc', { roughness: .45 }), cream2 = std('#ddd5c7', { roughness: .45 }), steel = std('#bfc4ca', { metalness: .85, roughness: .25 });
+const rTop = box(2.1, .16, 1.5, cream); rTop.position.set(0, .42, 0); reg.add(rTop);
+[[-1.0, 0], [1.0, 0]].forEach(([x]) => { const s = box(.1, .34, 1.5, cream); s.position.set(x, .17, 0); reg.add(s); });
+const rBack = box(2.1, .34, .1, cream); rBack.position.set(0, .17, -.7); reg.add(rBack);
+const drawer = new THREE.Group(); reg.add(drawer);
+const dFront = box(1.9, .3, .06, cream2); dFront.position.set(0, .16, .72); drawer.add(dFront);
+const dBottom = box(1.86, .03, 1.36, darkMetal); dBottom.position.set(0, .03, .03); drawer.add(dBottom);
+const handle = box(.5, .04, .05, steel); handle.position.set(0, .2, .77); drawer.add(handle);
+['#4f8fd8', '#55b07a', '#9a6fc9', '#b88a5a', '#e2545c'].forEach((c, i) => {
+  const n = box(.3, .03, .55, std(c, { roughness: .7 })); n.position.set(-.72 + i * .36, .06, .25); drawer.add(n);
+  const dv = box(.02, .14, .7, darkMetal); dv.position.set(-.9 + i * .36, .09, .25); drawer.add(dv);
+});
+const deck = box(1.25, .12, .78, std('#2a2c31', { roughness: .4, metalness: .3 })); deck.position.set(-.3, .56, .22); deck.rotation.x = -.26; reg.add(deck);
+const keyM = std('#f2efe9', { roughness: .35 }), keyO = std('#e9a23b', { roughness: .35 }), keyG = std('#4bb07f', { roughness: .35 });
+for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+  const k = box(.2, .05, .13, i === 3 ? (j === 3 ? keyG : keyO) : keyM); k.position.set(-.45 + i * .3, .08, -.26 + j * .175); deck.add(k);
+}
+const prn = box(.55, .3, .55, std('#2a2c31', { roughness: .4, metalness: .3 })); prn.position.set(.72, .65, .18); reg.add(prn);
+const slot = box(.4, .02, .05, std('#0a0a0a')); slot.position.set(0, .16, .08); prn.add(slot);
+const paperTex = canvasTex(128, 256, (g, W, H) => { g.fillStyle = '#fffdf6'; g.fillRect(0, 0, W, H); g.fillStyle = '#9a9a9a'; for (let y = 22; y < H - 10; y += 16) g.fillRect(14, y, Math.random() * 60 + 40, 4); });
+const paperGeo = new THREE.PlaneGeometry(.34, .62); paperGeo.translate(0, .31, 0);
+const paper = new THREE.Mesh(paperGeo, new THREE.MeshStandardMaterial({ map: paperTex, side: THREE.DoubleSide, roughness: .9 }));
+paper.position.set(.72, .81, .26); paper.rotation.x = -.35; paper.scale.y = .001; reg.add(paper);
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .07, .8, 16), steel); pole.position.set(-.1, .85, -.48); reg.add(pole);
+const frame = box(1.5, .95, .08, std('#1c1e22', { roughness: .3, metalness: .4 })); frame.position.set(-.1, 1.55, -.48); frame.rotation.x = -.12; reg.add(frame);
+const scrCanvas = document.createElement('canvas'); scrCanvas.width = 640; scrCanvas.height = 400;
+const sg = scrCanvas.getContext('2d');
+const scrTex = new THREE.CanvasTexture(scrCanvas); scrTex.colorSpace = THREE.SRGBColorSpace; scrTex.anisotropy = 8;
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.38, .84), new THREE.MeshBasicMaterial({ map: scrTex, toneMapped: false })); screen.position.z = .041; frame.add(screen);
+let drawerT = 0, drawerTarget = 0, paperT = 0, paperTarget = 0;
+
+/* ---------- Shopping bag ---------- */
+const BAG = { x: 3.15, z: .5 };
+const BAGZ = { x0: 1.72, x1: 4.6, z0: -.62, z1: 1.85 };
+const bag = new THREE.Group(); bag.position.set(BAG.x, 0, BAG.z); scene.add(bag);
+const kraftTex = canvasTex(256, 256, (g, W, H) => { g.fillStyle = '#c9a273'; g.fillRect(0, 0, W, H); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(90,60,30,${Math.random() * .08})`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); } g.fillStyle = 'rgba(90,55,20,.55)'; g.font = '800 34px Fraunces,serif'; g.textAlign = 'center'; g.fillText('KOPSIS', W / 2, H / 2 + 12); });
+const kraft = std('#ffffff', { map: kraftTex, roughness: .95 });
+const bw = 1.5, bd = .9, bh = .62;
+[[0, bh / 2, -bd / 2, bw, bh, .03], [0, bh / 2, bd / 2, bw, bh, .03], [-bw / 2, bh / 2, 0, .03, bh, bd], [bw / 2, bh / 2, 0, .03, bh, bd]].forEach(a => { const m = box(a[3], a[4], a[5], kraft); m.position.set(a[0], a[1], a[2]); bag.add(m); });
+const bagBottom = box(bw, .02, bd, kraft); bagBottom.position.y = .01; bag.add(bagBottom);
+[-1, 1].forEach(s => { const h = new THREE.Mesh(new THREE.TorusGeometry(.2, .025, 8, 24, Math.PI), std('#8a6a44')); h.position.set(s * .35, bh, -bd / 2); bag.add(h); });
+
+/* ---------- Customer ---------- */
+const cust = new THREE.Group(); cust.position.set(-9, -.32, -3.35); scene.add(cust);
+const skinM = std('#e3b48f', { roughness: .7 }), shirtM = std('#3f7d6e', { roughness: .8 }), hairM = std('#2a1d15', { roughness: .85 }), darkM = std('#1d1612');
+const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.55, .9, 8, 24), shirtM); cust.add(torso);
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(.14, .16, .25, 16), skinM); neck.position.y = .82; cust.add(neck);
+const head = new THREE.Group(); head.position.y = 1.2; cust.add(head);
+head.add(new THREE.Mesh(new THREE.SphereGeometry(.42, 32, 24), skinM));
+[-1, 1].forEach(s => { const e = new THREE.Mesh(new THREE.SphereGeometry(.045, 12, 10), darkM); e.position.set(s * .14, .05, .39); head.add(e); });
+const smile = new THREE.Mesh(new THREE.TorusGeometry(.1, .018, 8, 20, Math.PI), darkM); smile.rotation.z = Math.PI; smile.position.set(0, -.11, .395); head.add(smile);
+[-1, 1].forEach(s => { const c = new THREE.Mesh(new THREE.CircleGeometry(.06, 16), new THREE.MeshBasicMaterial({ color: '#f08a7a', transparent: true, opacity: .45 })); c.position.set(s * .24, -.06, .36); c.rotation.y = s * .55; head.add(c); });
+const arms = [-1, 1].map(s => { const a = new THREE.Mesh(new THREE.CapsuleGeometry(.15, .7, 6, 12), shirtM); a.position.set(s * .7, .05, .05); a.rotation.z = s * .18; cust.add(a); return a; });
+const hairShort = new THREE.Mesh(new THREE.SphereGeometry(.445, 32, 16, 0, Math.PI * 2, 0, Math.PI * .5), hairM); hairShort.rotation.x = -.3; head.add(hairShort);
+const hairLong = new THREE.Group(); hairLong.add(new THREE.Mesh(new THREE.SphereGeometry(.45, 32, 16, 0, Math.PI * 2, 0, Math.PI * .55), hairM));
+const hl = new THREE.Mesh(new THREE.CylinderGeometry(.42, .46, .8, 24, 1, true, Math.PI * .5, Math.PI), hairM); hl.position.set(0, -.3, -.05); hairLong.add(hl);
+hairLong.rotation.x = -.25; head.add(hairLong);
+const hijab = new THREE.Group();
+hijab.add(at(new THREE.Mesh(new THREE.SphereGeometry(.475, 32, 24), hairM), 0, .02, -.13));
+const drape = new THREE.Mesh(new THREE.CylinderGeometry(.38, .8, .75, 32, 1, true), hairM); drape.position.set(0, -.55, -.03); hijab.add(drape);
+head.add(hijab);
+const cap = new THREE.Group();
+cap.add(new THREE.Mesh(new THREE.SphereGeometry(.45, 32, 16, 0, Math.PI * 2, 0, Math.PI * .5), hairM));
+const brim = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .03, 24, 1, false, -Math.PI / 2, Math.PI), hairM); brim.position.set(0, .06, .3); brim.scale.z = 1.3; cap.add(brim);
+cap.rotation.x = -.15; head.add(cap);
+cust.traverse(o => { if (o.isMesh) o.castShadow = true; });
+const custMove = { target: -1.0, walking: false, cb: null };
+
+function applyCustomer(c) {
+  skinM.color.set(c.skin); shirtM.color.set(c.shirt); hairM.color.set(c.style === 'cap' ? c.shirt : c.hair);
+  hairShort.visible = c.style === 'short'; hairLong.visible = c.style === 'long'; hijab.visible = c.style === 'hijab'; cap.visible = c.style === 'cap';
+  if (c.style === 'cap') { hairM.color.set('#2b3a55'); }
+  $('#custName').textContent = c.name; $('#custAvatar').textContent = c.name.replace(/^(Bu|Pak|Nek|Bang|Kak)\s/, '')[0];
+  $('#custAvatar').style.background = `linear-gradient(140deg, ${c.shirt}, #1d1712)`;
+}
+function walkTo(x, cb) { custMove.target = x; custMove.walking = true; custMove.cb = cb; }
+
+/* ================= Products ================= */
+function drawBarcode(g, x, y, w, h, code) {
+  g.fillStyle = '#fff'; rr(g, x, y, w, h, h * .08); g.fill();
+  const pad = w * .07, bx = x + pad, bwid = w - 2 * pad, bh = h * .64, u = bwid / 95;
+  let seed = 0; for (const c of code) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  g.fillStyle = '#111'; let cx = bx;
+  while (cx < bx + bwid - u) { const lw = (1 + Math.floor(rnd() * 3)) * u; if (rnd() > .42) g.fillRect(cx, y + h * .08, Math.min(lw, bx + bwid - cx), bh); cx += lw + u; }
+  g.font = `600 ${Math.max(8, h * .17)}px monospace`; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText(code, x + w / 2, y + h - h * .02);
+}
+function drawLabel(g, W, H, p, wrap) {
+  g.fillStyle = p.bg; g.fillRect(0, 0, W, H);
+  const cw = wrap ? W * .46 : W, x0 = (W - cw) / 2;
+  g.fillStyle = p.accent;
+  g.beginPath(); g.moveTo(0, H * .7); g.bezierCurveTo(W * .3, H * .58, W * .65, H * .86, W, H * .66); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
+  g.fillRect(0, 0, W, Math.max(4, H * .045));
+  g.globalAlpha = .1; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(x0 + cw * (.1 + i * .16), H * .13, H * .05, 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1;
+  const pad = cw * .07; g.fillStyle = p.fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const nm = p.name.toUpperCase();
+  const fs = fitFont(g, nm, cw - pad * 2, Math.round(Math.min(H * .22, cw * .16)), 800); g.fillText(nm, W / 2, H * .32);
+  fitFont(g, p.sub, cw - pad * 2, Math.round(fs * .5), 600); g.globalAlpha = .85; g.fillText(p.sub, W / 2, H * .32 + fs * .85); g.globalAlpha = 1;
+  const pw = cw * .38, ph = H * .16, px = x0 + pad, py = H - ph - H * .07;
+  g.fillStyle = 'rgba(255,255,255,.96)'; rr(g, px, py, pw, ph, ph * .3); g.fill();
+  g.fillStyle = '#1b1b1b'; fitFont(g, rp(p.price), pw * .88, Math.round(ph * .58), 800); g.fillText(rp(p.price), px + pw / 2, py + ph / 2 + 1);
+  const bcw = cw * .38, bch = H * .24; drawBarcode(g, x0 + cw - pad - bcw, H - bch - H * .05, bcw, bch, p.code);
+}
+function labelMat(p, wu, hu, wrap, extra = {}) {
+  const W = wrap ? 1024 : 512, H = clamp(Math.round(W * hu / wu), 110, 1024);
+  return new THREE.MeshStandardMaterial(Object.assign({ map: canvasTex(W, H, g => drawLabel(g, W, H, p, wrap)), roughness: .42 }, extra));
+}
+const texCache = {};
+function buildProduct(p) {
+  const g = new THREE.Group(); let h = 0;
+  if (p.kind === 'boxStand' || p.kind === 'boxFlat') {
+    const [w, hh, d] = p.size; h = hh;
+    const side = std(p.accent, { roughness: .5 }), plain = std(p.bg, { roughness: .5 });
+    const mats = p.kind === 'boxStand' ? [side, side, plain, side, labelMat(p, w, hh), side] : [side, side, labelMat(p, w, d), side, side, side];
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mats); m.position.y = hh / 2; g.add(m);
+  } else if (p.kind === 'bottle') {
+    const r = p.r, H = p.h;
+    const pts = [[0, 0], [r * .9, 0], [r, r * .12], [r, H * .62], [r * .95, H * .68], [r * .5, H * .82], [r * .36, H * .86], [r * .36, H * .92]].map(a => new THREE.Vector2(a[0], a[1]));
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 40), new THREE.MeshPhysicalMaterial({ color: p.liquid, roughness: .08, transparent: true, opacity: p.id === 'kecap' ? .93 : .55, clearcoat: 1, clearcoatRoughness: .05 })));
+    const lh = H * .3, label = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.012, r * 1.012, lh, 40, 1, true, -Math.PI, Math.PI * 2), labelMat(p, 2 * Math.PI * r, lh, true));
+    label.position.y = H * .36; g.add(label);
+    const capM = new THREE.Mesh(new THREE.CylinderGeometry(r * .4, r * .4, H * .09, 24), std(p.cap, { roughness: .35 })); capM.position.y = H * .965; g.add(capM);
+    h = H * 1.01;
+  } else if (p.kind === 'can') {
+    const r = p.r, H = p.h; h = H;
+    const metal = std('#d9dde2', { metalness: .9, roughness: .25 });
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, H, 48, 1, false, -Math.PI, Math.PI * 2), [labelMat(p, 2 * Math.PI * r, H, true, { metalness: .3, roughness: .3 }), metal, metal]);
+    m.position.y = H / 2; g.add(m);
+    const rimM = new THREE.Mesh(new THREE.TorusGeometry(r * .93, r * .06, 8, 40), metal); rimM.rotation.x = Math.PI / 2; rimM.position.y = H; g.add(rimM);
+    const tab = box(.07, .012, .1, metal); tab.position.set(0, H + .01, .04); g.add(tab);
+  } else if (p.kind === 'apple') {
+    const a = new THREE.Mesh(new THREE.SphereGeometry(.25, 40, 28), new THREE.MeshPhysicalMaterial({ color: '#b5172a', roughness: .35, clearcoat: .8, clearcoatRoughness: .2 }));
+    a.scale.set(1, .9, 1); a.position.y = .225; g.add(a);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(.012, .016, .13, 8), std('#5b3a1f')); stem.position.set(0, .48, 0); stem.rotation.z = .2; g.add(stem);
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8), std('#4c9a3f')); leaf.scale.set(1, .18, .5); leaf.position.set(.07, .47, 0); leaf.rotation.z = .5; g.add(leaf);
+    const st = new THREE.Mesh(new THREE.CircleGeometry(.085, 28), new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (c, W, H) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill(); c.fillStyle = '#b5172a'; c.font = '800 22px "Plus Jakarta Sans",sans-serif'; c.textAlign = 'center'; c.fillText('APEL', 64, 54); c.fillStyle = '#222'; c.font = '800 20px "Plus Jakarta Sans",sans-serif'; c.fillText(rp(p.price), 64, 84); }), roughness: .5 }));
+    st.position.set(0, .3, .232); st.rotation.x = -.35; g.add(st);
+    h = .5;
+  } else if (p.kind === 'bread') {
+    const crust = std('#c98a45', { roughness: .8 });
+    const loaf = new THREE.Mesh(new RoundedBoxGeometry(.95, .4, .55, 4, .12), crust); loaf.position.y = .2; g.add(loaf);
+    const dome = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .9, 28, 1, false, 0, Math.PI), crust); dome.rotation.z = Math.PI / 2; dome.scale.x = .75; dome.position.y = .37; g.add(dome);
+    const wrap = new THREE.Mesh(new RoundedBoxGeometry(1.02, .7, .62, 3, .1), new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: .16, roughness: .12, clearcoat: 1 })); wrap.position.y = .35; g.add(wrap);
+    const lb = new THREE.Mesh(new THREE.PlaneGeometry(.6, .28), labelMat(p, .6, .28)); lb.position.set(0, .3, .315); g.add(lb);
+    h = .7;
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.userData = { p, h, scanned: false, state: 'idle', vy: 0, tw: null };
+  return g;
+}
+
+/* ---------- Indicators ---------- */
+const hoverRing = new THREE.Mesh(new THREE.RingGeometry(.42, .5, 48), new THREE.MeshBasicMaterial({ color: 0xebc07a, transparent: true, opacity: .85, depthWrite: false }));
+hoverRing.rotation.x = -Math.PI / 2; hoverRing.position.y = .012; hoverRing.visible = false; scene.add(hoverRing);
+const dropRing = new THREE.Mesh(new THREE.CircleGeometry(.42, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .28, depthWrite: false }));
+dropRing.rotation.x = -Math.PI / 2; dropRing.position.y = .013; dropRing.visible = false; scene.add(dropRing);
+
+/* ================= Camera framing ================= */
+const side = $('#side');
+const TARGET = new THREE.Vector3(0, -.1, -.45);
+const DIR = new THREE.Vector3(0, .56, .83).normalize();
+function layout() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
+  const wide = w >= 900;
+  let fullW = w, fullH = h, ox = 0, oy = 0, freeW = w, freeH = h;
+  if (wide) { const pw = side.offsetWidth + 28; fullW = w + pw; ox = pw; freeW = w - pw; }
+  else { const ph = Math.min(side.offsetHeight + 16, h * .5); fullH = h + ph; oy = ph; freeH = h - ph - 50; }
+  camera.fov = wide ? 36 : 44;
+  camera.aspect = fullW / fullH;
+  camera.setViewOffset(fullW, fullH, ox, oy, w, h);
+  camera.updateProjectionMatrix();
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const dW = 5.3 / (t * camera.aspect * freeW / fullW);
+  const dH = 3.5 / (t * freeH / fullH);
+  const d = Math.max(dW, dH, 9);
+  camera.position.copy(TARGET).addScaledVector(DIR, d);
+  camera.lookAt(TARGET);
+}
+addEventListener('resize', layout);
+layout();
+
+/* ================= Helpers ================= */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmpV = new THREE.Vector3();
+function planePoint(sx, sy, y) {
+  ndc.set(sx / innerWidth * 2 - 1, -(sy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -y); const out = new THREE.Vector3();
+  return ray.ray.intersectPlane(pl, out) ? out : null;
+}
+function toScreen(v) { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight, z: p.z }; }
+const inScan = v => Math.abs(v.x - SCAN.x) < SCAN.hw && Math.abs(v.z - SCAN.z) < SCAN.hd;
+const inBag = v => v.x > BAGZ.x0 && v.x < BAGZ.x1 && v.z > BAGZ.z0 && v.z < BAGZ.z1;
+function cartLines() { const m = new Map(); S.cart.forEach(p => { const l = m.get(p.id) || { p, qty: 0 }; l.qty++; m.set(p.id, l); }); return [...m.values()]; }
+const total = () => S.cart.reduce((a, p) => a + p.price, 0);
+function notesFor(n) { const out = []; for (const v of ALL_NOTES) while (n >= v) { out.push(v); n -= v; } return out; }
+
+/* ================= UI ================= */
+function toast(msg, type = '') {
+  const t = document.createElement('div'); t.className = 'toast ' + type; t.innerHTML = msg; $('#toasts').appendChild(t);
+  requestAnimationFrame(() => t.classList.add('in'));
+  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 400); }, 2900);
+}
+let bubbleUntil = 0;
+function say(text) { $('#custSay').innerHTML = text; const b = $('#bubble3d'); b.innerHTML = text; bubbleUntil = performance.now() + 5200; }
+function setHint(h) { $('#hint').innerHTML = h; }
+const floaters = [];
+function floatText(pos, text, cls = '') { const el = document.createElement('div'); el.className = 'floater ' + cls; el.textContent = text; $('#floaters').appendChild(el); floaters.push({ el, pos: pos.clone(), t: 0 }); }
+
+function renderSteps() {
+  const n = S.items.length, scanned = S.items.filter(i => i.userData.scanned).length;
+  const done = [S.phase !== 'arrive' && S.phase !== 'greet' && S.phase !== 'idle', n > 0 && scanned === n, n > 0 && S.bagCount === n, S.paid > 0, S.changeOk, S.receiptGiven];
+  const active = done.indexOf(false);
+  $('#steps').innerHTML = STEPS.map((s, i) => `<li class="${done[i] ? 'done' : i === active ? 'active' : ''}">${s}</li>`).join('');
+}
+function renderCart() {
+  const lines = cartLines();
+  $('#cartList').innerHTML = lines.length ? lines.map(l => `<li><b>${l.p.name}</b><small>${l.qty} × ${rp(l.p.price)}</small><em>${rp(l.qty * l.p.price)}</em></li>`).join('') : '<li class="empty">Belum ada barang yang di-scan</li>';
+  $('#cartTotal').textContent = rp(total());
+  const n = S.items.length; $('#progress').textContent = n ? `Scan ${S.items.filter(i => i.userData.scanned).length}/${n} · Kantong ${S.bagCount}/${n}` : '';
+  const el = $('#cartList'); el.scrollTop = el.scrollHeight;
+}
+function renderAction() {
+  const A = $('#actionArea'); const n = S.items.length, sc = S.items.filter(i => i.userData.scanned).length;
+  switch (S.phase) {
+    case 'arrive': A.innerHTML = '<div class="wait">Pembeli sedang menuju kasir…</div>'; break;
+    case 'greet':
+      A.innerHTML = '<p class="lbl">Pilih sapaan untuk pembeli</p>' + S.greetOpts.map((g, i) => `<button class="opt" data-air data-g="${i}">“${g.t}”</button>`).join('');
+      A.querySelectorAll('[data-g]').forEach(b => b.onclick = () => greet(+b.dataset.g)); break;
+    case 'scan': A.innerHTML = `<button class="primary" disabled>Scan &amp; kemas barang · ${sc}/${n} ter-scan</button>`; break;
+    case 'pay': A.innerHTML = '<button class="primary" id="actPay" data-air>Terima Pembayaran →</button>'; $('#actPay').onclick = openPay; break;
+    case 'change': A.innerHTML = '<button class="primary" id="actPay" data-air>Buka Laci Kasir</button>'; $('#actPay').onclick = openPay; break;
+    case 'receipt': A.innerHTML = '<button class="primary" id="actRc" data-air>Serahkan Struk Belanja →</button>'; $('#actRc').onclick = giveReceipt; break;
+    case 'done': A.innerHTML = '<button class="primary" id="actNext" data-air>Pelanggan Berikutnya →</button>'; $('#actNext').onclick = () => nextCustomer(false); break;
+    default: A.innerHTML = '';
+  }
+}
+function hintFor() {
+  const hand = S.mode === 'hand';
+  return {
+    arrive: 'Pembeli sedang datang ke meja kasir…',
+    greet: 'Pilih <b>sapaan yang sopan</b> di panel untuk memulai transaksi.',
+    scan: hand ? '<b>Jepit</b> barang (ibu jari + telunjuk) → lewatkan di atas <b>sinar merah</b> → <b>buka jari</b> di Area Kantong.' : '<b>Klik-tahan</b> barang → seret melewati <b>sinar merah</b> pemindai → lepas di <b>Area Kantong</b>.',
+    pay: 'Semua barang sudah dikemas. Tekan <b>Terima Pembayaran</b>.',
+    change: 'Hitung <b>kembalian = uang diterima − total</b>, lalu susun pecahan uangnya.',
+    receipt: 'Struk sedang dicetak. <b>Serahkan struk</b> kepada pembeli.',
+    done: 'Transaksi selesai! Lanjut ke <b>pembeli berikutnya</b>.'
+  }[S.phase] || '';
+}
+function setPhase(ph) { S.phase = ph; renderAction(); renderSteps(); renderCart(); setHint(hintFor()); drawScreen(); }
+
+function drawScreen() {
+  const W = 640, H = 400, g = sg;
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0d231b'); bg.addColorStop(1, '#061510'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#14372a'; g.fillRect(0, 0, W, 54);
+  g.fillStyle = '#9ff5c8'; g.font = '800 24px "Plus Jakarta Sans",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('KOPSIS · KASIR 01', 22, 28);
+  g.textAlign = 'right'; g.font = '700 22px monospace'; g.fillText(new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }), W - 22, 28);
+  const lines = cartLines();
+  if (!lines.length) { g.textAlign = 'center'; g.fillStyle = 'rgba(159,245,200,.6)'; g.font = '700 30px "Plus Jakarta Sans",sans-serif'; g.fillText(S.phase === 'scan' ? 'SIAP MEMINDAI…' : 'SELAMAT DATANG', W / 2, 170); }
+  let y = 92; g.font = '700 25px monospace';
+  lines.slice(-5).forEach(l => { g.textAlign = 'left'; g.fillStyle = '#d6ffe9'; g.fillText((l.qty > 1 ? l.qty + 'x ' : '') + l.p.name.toUpperCase(), 22, y); g.textAlign = 'right'; g.fillText(fmt.format(l.qty * l.p.price), W - 22, y); y += 40; });
+  g.strokeStyle = 'rgba(159,245,200,.35)'; g.setLineDash([8, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(22, 298); g.lineTo(W - 22, 298); g.stroke(); g.setLineDash([]);
+  g.textAlign = 'left'; g.fillStyle = '#9ff5c8'; g.font = '800 26px "Plus Jakarta Sans",sans-serif';
+  if (S.changeOk) {
+    g.fillText('TUNAI', 22, 330); g.fillText('KEMBALI', 22, 372); g.textAlign = 'right'; g.font = '800 32px monospace';
+    g.fillText(fmt.format(S.paid), W - 22, 330); g.fillStyle = '#ffe28a'; g.fillText(fmt.format(S.paid - total()), W - 22, 372);
+  } else { g.fillText('TOTAL', 22, 350); g.textAlign = 'right'; g.fillStyle = '#7CFFB2'; g.font = '800 54px monospace'; g.fillText(fmt.format(total()), W - 22, 352); }
+  scrTex.needsUpdate = true;
+}
+
+/* ================= Flow ================= */
+function nextCustomer(first) {
+  $('#mReceipt').classList.remove('show');
+  const start = () => {
+    S.round++;
+    S.cust = CUSTOMERS[S.custOrder[(S.round - 1) % S.custOrder.length]];
+    applyCustomer(S.cust);
+    cust.position.x = -9; cust.rotation.y = .9;
+    setPhase('arrive');
+    walkTo(-1.0, () => {
+      const goods = shuffle([...GOOD_GREET]);
+      S.greetOpts = shuffle([{ t: goods[0], ok: true }, { t: goods[1], ok: true }, { t: pick(BAD_GREET), ok: false }]);
+      say(pick(['Permisi, Kak. Saya mau bayar belanjaan, ya.', 'Halo! Saya sudah selesai pilih barang.', 'Siang, Kak. Kasirnya sudah buka?']));
+      setPhase('greet');
+    });
+    $('#chipRound').textContent = S.round;
+  };
+  S.items.forEach(it => scene.remove(it)); S.items = []; S.cart = []; S.held = null; S.bagCount = 0;
+  S.errors = 0; S.attempts = 0; S.paid = 0; S.chg = []; S.polite = true; S.changeOk = false; S.receiptGiven = false; S.tStart = 0; S.tEnd = 0;
+  drawerTarget = 0; paperTarget = 0;
+  renderCart(); drawScreen();
+  if (first) start();
+  else { setPhase('arrive'); say('Terima kasih, sampai jumpa!'); cust.rotation.y = -.9; walkTo(9.5, start); }
+}
+function greet(i) {
+  if (S.phase !== 'greet') return;
+  const o = S.greetOpts[i]; S.polite = o.ok; ac();
+  if (o.ok) { sfx.ok(); say(pick(['Terima kasih, Kak. Ini belanjaan saya.', 'Wah, ramah sekali. Ini barangnya, ya.', 'Baik, Kak. Tolong dihitung, ya.'])); }
+  else { sfx.err(); say('Hmm… kasirnya kurang ramah, ya. Ini barangnya.'); toast('Sapaan kurang sopan (−10). Kasir yang baik selalu ramah kepada pembeli.', 'err'); }
+  spawnItems(); S.tStart = performance.now(); setPhase('scan');
+}
+function spawnItems() {
+  const count = Math.min(3 + Math.floor(S.round / 2), 6);
+  let list = shuffle([...PRODUCTS]).slice(0, count);
+  if (S.round >= 3 && Math.random() < .5) list[list.length - 1] = list[0];
+  const slots = shuffle([[-4.05, .05], [-3.1, .05], [-2.15, .05], [-4.05, 1.2], [-3.1, 1.2], [-2.15, 1.2]]);
+  list.forEach((p, i) => {
+    const it = buildProduct(p); const [x, z] = slots[i];
+    it.position.set(x + rand(-.08, .08), 3 + i * .5, z + rand(-.08, .08)); it.rotation.y = rand(-.35, .35);
+    it.userData.state = 'falling'; scene.add(it); S.items.push(it);
+  });
+}
+function scanItem(it) {
+  it.userData.scanned = true; S.cart.push(it.userData.p);
+  sfx.scan(); scanFlash = 1; ledGreen = 1;
+  floatText(it.position.clone().add(new THREE.Vector3(0, it.userData.h + .3, 0)), '+' + rp(it.userData.p.price));
+  renderCart(); renderAction(); renderSteps(); drawScreen();
+  if (Math.random() < .25) say(pick(['Harganya sesuai, Kak.', 'Bip! Sudah masuk, ya?', 'Oke, lanjut, Kak.']));
+}
+function bagItem(it) {
+  const i = S.bagCount; const col = i % 3, row = Math.floor(i / 3) % 2, layer = Math.floor(i / 6);
+  const to = new THREE.Vector3(BAG.x - .45 + col * .45, .03 + layer * .4, BAG.z - .18 + row * .36);
+  it.userData.state = 'tween';
+  it.userData.tw = { from: it.position.clone(), to, t: 0, dur: .55, arc: .5, s0: 1, s1: .82, done: () => { it.userData.state = 'bagged'; S.bagCount++; sfx.bag(); renderCart(); renderSteps(); checkComplete(); } };
+}
+function checkComplete() {
+  const n = S.items.length;
+  if (S.phase === 'scan' && n && S.bagCount === n && S.items.every(i => i.userData.scanned)) {
+    S.tEnd = performance.now();
+    say(`Semuanya berapa, Kak?`); toast('Semua barang sudah di-scan dan dikemas!', 'ok'); setPhase('pay');
+  }
+}
+
+/* ---------- Payment ---------- */
+$('#denoms').innerHTML = DENOMS.map(v => `<button class="denom money m${v}" data-air data-v="${v}">${moneyLabel(v)}</button>`).join('');
+$('#denoms').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { if (S.changeOk) return; S.chg.push(+b.dataset.v); sfx.click(); renderChange(); });
+$('#chgUndo').onclick = () => { S.chg.pop(); renderChange(); };
+$('#chgReset').onclick = () => { S.chg = []; renderChange(); };
+$('#chgSubmit').onclick = submitChange;
+function renderChange() {
+  const sum = S.chg.reduce((a, b) => a + b, 0);
+  $('#chgArea').innerHTML = S.chg.length ? S.chg.map(v => `<span class="money m${v}">${moneyLabel(v)}</span>`).join('') : '<span class="ph">Ketuk pecahan uang di atas untuk menyiapkan kembalian. Bila uangnya pas, langsung tekan Serahkan.</span>';
+  $('#chgSum').textContent = rp(sum);
+}
+function choosePayment(t) {
+  const singles = [5000, 10000, 20000, 50000, 100000].filter(v => v >= t);
+  const opts = new Set();
+  if (singles[0]) opts.add(singles[0]); if (singles[1]) opts.add(singles[1]);
+  opts.add(Math.ceil(t / 10000) * 10000); opts.add(Math.ceil(t / 5000) * 5000);
+  if (t % 1000 === 500 && Math.random() < .3) opts.add(Math.ceil(t / 10000) * 10000 + 500);
+  if (Math.random() < .1) opts.add(t);
+  return pick([...opts].filter(v => v >= t));
+}
+function openPay() {
+  if (S.phase === 'pay') {
+    S.paid = choosePayment(total()); S.chg = []; S.attempts = 0;
+    say(`Ini uangnya, Kak, ${rp(S.paid)}.`); setPhase('change');
+  }
+  if (S.phase !== 'change') return;
+  drawerTarget = 1; sfx.cash();
+  $('#payTotal').textContent = rp(total()); $('#payPaid').textContent = rp(S.paid);
+  $('#payNotes').innerHTML = notesFor(S.paid).map(v => `<span class="money m${v}">${v >= 1000 ? rp(v) : v}</span>`).join('');
+  $('#payHint').innerHTML = S.attempts >= 2 ? `Petunjuk: Kembalian = ${rp(S.paid)} − ${rp(total())}` : 'Perhatikan uang yang diberikan pembeli, lalu hitung kembaliannya.';
+  $('#payFeedback').textContent = ''; $('#payFeedback').className = 'feedback';
+  renderChange(); $('#mPay').classList.add('show');
+}
+function submitChange() {
+  if (S.phase !== 'change') return;
+  const sum = S.chg.reduce((a, b) => a + b, 0), need = S.paid - total();
+  S.attempts++;
+  const fb = $('#payFeedback');
+  if (sum === need) {
+    S.changeOk = true; sfx.cash(); setTimeout(sfx.ok, 200);
+    const secs = Math.round(((S.tEnd || performance.now()) - S.tStart) / 1000);
+    const score = clamp(100 - (S.polite ? 0 : 10) - S.errors * 10 - (S.attempts - 1) * 15, 30, 100);
+    const stars = score >= 90 ? 3 : score >= 70 ? 2 : 1;
+    S.records.push({ no: S.round, nama: S.cust.name, jml: S.items.length, total: total(), paid: S.paid, change: need, attempts: S.attempts, errors: S.errors, polite: S.polite, secs, score, stars, lines: cartLines(), time: new Date() });
+    S.totalScore += score; $('#chipScore').textContent = S.totalScore;
+    fb.className = 'feedback ok'; fb.textContent = `Tepat! Kembaliannya ${rp(need)}.`;
+    say('Kembaliannya pas. Terima kasih, Kak!');
+    setTimeout(() => { $('#mPay').classList.remove('show'); drawerTarget = 0; paperTarget = 1; sfx.print(); setPhase('receipt'); }, 900);
+  } else {
+    sfx.err(); fb.className = 'feedback err';
+    fb.textContent = (sum > need ? 'Kembalian yang kamu siapkan terlalu banyak.' : 'Kembalian yang kamu siapkan masih kurang.') + ' Hitung ulang, ya (−15).';
+    if (S.attempts >= 2) $('#payHint').innerHTML = `Petunjuk: Kembalian = ${rp(S.paid)} − ${rp(total())}`;
+    say('Hmm, sepertinya kembaliannya belum pas, Kak.');
+  }
+}
+function receiptHTML(r) {
+  const d = r.time;
+  return `<div class="struk"><div class="c big">KOPERASI SISWA</div><div class="c">Laboratorium IPS · Kasir 01</div>
+  <div class="c">${d.toLocaleDateString('id-ID')} ${d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</div><div class="hr"></div>
+  <div class="r"><span>Kasir</span><span>${esc(S.student || 'Siswa')}</span></div><div class="r"><span>Pembeli</span><span>${r.nama}</span></div><div class="hr"></div>
+  ${r.lines.map(l => `<div>${l.p.name}</div><div class="r"><span>&nbsp;${l.qty} x ${fmt.format(l.p.price)}</span><span>${fmt.format(l.qty * l.p.price)}</span></div>`).join('')}
+  <div class="hr"></div><div class="r big"><span>TOTAL</span><span>${fmt.format(r.total)}</span></div>
+  <div class="r"><span>TUNAI</span><span>${fmt.format(r.paid)}</span></div><div class="r"><span>KEMBALI</span><span>${fmt.format(r.change)}</span></div>
+  <div class="hr"></div><div class="c">Terima kasih atas kunjungan Anda</div><div class="c">Simpan struk sebagai bukti transaksi</div></div>`;
+}
+function giveReceipt() {
+  if (S.phase !== 'receipt') return;
+  S.receiptGiven = true; paperTarget = 0; const r = S.records[S.records.length - 1];
+  $('#rcStars').textContent = '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars);
+  $('#rcMsg').innerHTML = `Skor transaksi: <b>${r.score}</b> · Waktu ${r.secs} detik${r.errors ? ` · ${r.errors} kesalahan kemas` : ''}${r.attempts > 1 ? ` · ${r.attempts} kali menghitung` : ''}`;
+  $('#rcBody').innerHTML = receiptHTML(r);
+  $('#mReceipt').classList.add('show'); sfx.ok(); setPhase('done');
+}
+$('#rcNext').onclick = () => nextCustomer(false);
+$('#rcPrint').onclick = () => printHTML(receiptHTML(S.records[S.records.length - 1]));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- Worksheet ---------- */
+const QUESTIONS = [
+  'Siapa saja pihak yang terlibat dalam transaksi jual beli yang kamu praktikkan? Jelaskan peran masing-masing!',
+  'Mengapa setiap barang harus di-scan sebelum dimasukkan ke kantong belanja?',
+  'Bagaimana cara menghitung uang kembalian? Tuliskan rumusnya dan berikan satu contoh dari tabel pengamatan!',
+  'Apa fungsi struk belanja bagi penjual dan bagi pembeli?',
+  'Sebutkan sikap yang perlu dimiliki seorang kasir dalam melayani pembeli dan jelaskan alasannya!'
+];
+function tableHTML() {
+  if (!S.records.length) return '<p class="lead">Belum ada data. Selesaikan minimal satu transaksi.</p>';
+  return `<table><tr><th>No</th><th>Pembeli</th><th>Jml Barang</th><th>Total Belanja</th><th>Uang Diterima</th><th>Kembalian</th><th>Sikap</th><th>Waktu</th><th>Skor</th></tr>
+  ${S.records.map((r, i) => `<tr><td>${i + 1}</td><td>${r.nama}</td><td>${r.jml}</td><td>${rp(r.total)}</td><td>${rp(r.paid)}</td><td>${rp(r.change)}</td><td>${r.polite ? 'Ramah' : 'Kurang ramah'}</td><td>${r.secs} dtk</td><td>${r.score}</td></tr>`).join('')}
+  <tr><td colspan="8"><b>Rata-rata skor</b></td><td><b>${Math.round(S.totalScore / S.records.length)}</b></td></tr></table>`;
+}
+function openSheet() {
+  $('#wsName').value = S.student; $('#wsKelas').value = S.kelas;
+  $('#wsPrice').innerHTML = `<table style="margin-top:12px"><tr><th>Barang</th><th>Keterangan</th><th>Harga</th></tr>${PRODUCTS.map(p => `<tr><td>${p.name}</td><td>${p.sub}</td><td>${rp(p.price)}</td></tr>`).join('')}</table>`;
+  $('#wsTable').innerHTML = tableHTML();
+  const saved = store.get('labips-jb-ans', {});
+  $('#wsQuestions').innerHTML = QUESTIONS.map((q, i) => `<div class="q field"><p>${i + 1}. ${q}</p><textarea data-k="q${i}">${esc(saved['q' + i] || '')}</textarea></div>`).join('');
+  $('#wsConclusion').value = saved.kesimpulan || '';
+  document.querySelectorAll('#mSheet textarea').forEach(t => t.oninput = () => { const a = store.get('labips-jb-ans', {}); a[t.dataset.k] = t.value; store.set('labips-jb-ans', a); });
+  $('#wsName').oninput = e => S.student = e.target.value; $('#wsKelas').oninput = e => S.kelas = e.target.value;
+  $('#mSheet').classList.add('show');
+}
+$('#btnSheet').onclick = openSheet;
+$('#wsPrint').onclick = () => {
+  const a = store.get('labips-jb-ans', {});
+  printHTML(`<h1>Lembar Kerja Praktikum IPS: Transaksi Jual Beli</h1>
+  <p><b>Nama:</b> ${esc(S.student || '-')} &nbsp;&nbsp; <b>Kelas:</b> ${esc(S.kelas || '-')} &nbsp;&nbsp; <b>Tanggal:</b> ${new Date().toLocaleDateString('id-ID', { dateStyle: 'long' })}</p>
+  <h2>Tabel Pengamatan</h2>${tableHTML()}
+  <h2>Pertanyaan Analisis</h2>${QUESTIONS.map((q, i) => `<p><b>${i + 1}. ${q}</b></p><div class="ans">${esc(a['q' + i] || '')}</div>`).join('')}
+  <h2>Kesimpulan</h2><div class="ans">${esc(a.kesimpulan || '')}</div>
+  <p style="margin-top:8mm;font-size:9pt;color:#666">Didesain oleh Irfan Andi Gafur, M.Pd.</p>`);
+};
+function printHTML(html) { $('#printArea').innerHTML = html; setTimeout(() => window.print(), 50); }
+
+/* ---------- Modals & buttons ---------- */
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { const id = b.dataset.close; $('#' + id).classList.remove('show'); if (id === 'mPay' && S.phase === 'change') drawerTarget = 0; });
+addEventListener('keydown', e => { if (e.key === 'Escape') ['mGuide', 'mSheet'].forEach(id => $('#' + id).classList.remove('show')); });
+$('#btnGuide').onclick = () => $('#mGuide').classList.add('show');
+$('#startGuide').onclick = () => $('#mGuide').classList.add('show');
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => { document.querySelectorAll('.mode').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); S.mode = b.dataset.mode; });
+$('#startGo').onclick = () => {
+  ac(); S.student = $('#inName').value.trim(); S.kelas = $('#inKelas').value.trim();
+  $('#mStart').classList.remove('show');
+  setMode(S.mode); nextCustomer(true); layout();
+};
+$('#btnMode').onclick = () => setMode(S.mode === 'hand' ? 'mouse' : 'hand');
+function setMode(m) {
+  S.mode = m; $('#modeLabel').textContent = m === 'hand' ? 'Mode Kamera AR' : 'Mode Mouse';
+  $('#cursor').classList.toggle('on', m === 'hand'); $('#cam').classList.toggle('on', m === 'hand');
+  if (S.held) release();
+  if (m === 'hand' && !handStarted) startHand();
+  setHint(hintFor());
+}
+
+/* ================= Interaction ================= */
+const P = { x: innerWidth / 2, y: innerHeight / 2, sx: innerWidth / 2, sy: innerHeight / 2, visible: false };
+const HOLD_Y = .85;
+const anyModal = () => !!document.querySelector('.modal.show');
+function nearestItem(sx, sy) {
+  const thr = Math.max(70, innerWidth * .045); let best = null, bd = thr;
+  for (const it of S.items) {
+    if (it.userData.state !== 'idle') continue;
+    const s = toScreen(it.position.clone().add(new THREE.Vector3(0, it.userData.h / 2, 0)));
+    const d = Math.hypot(s.x - sx, s.y - sy); if (d < bd) { bd = d; best = it; }
+  }
+  return best;
+}
+function onPress() {
+  ac();
+  if (anyModal()) { airClick(); return; }
+  const it = S.phase === 'scan' ? nearestItem(P.sx, P.sy) : null;
+  if (it) { S.held = it; it.userData.state = 'held'; it.userData.vy = 0; sfx.pick(); canvas.className = 'grabbing'; }
+  else airClick();
+}
+function release() {
+  const it = S.held; if (!it) return; S.held = null; canvas.className = '';
+  if (inBag(it.position)) {
+    if (it.userData.scanned) { bagItem(it); return; }
+    S.errors++; sfx.err(); toast('Barang <b>belum di-scan</b>! Scan dulu sebelum dimasukkan ke kantong (−10).', 'err');
+    say('Lho, Kak, barang itu belum di-scan.');
+    floatText(it.position.clone().add(new THREE.Vector3(0, .9, 0)), 'Belum di-scan!', 'err');
+    it.userData.state = 'tween';
+    it.userData.tw = { from: it.position.clone(), to: new THREE.Vector3(1.25, 0, clamp(it.position.z, -.3, 1.6)), t: 0, dur: .45, arc: .3, s0: 1, s1: 1, done: () => { it.userData.state = 'idle'; } };
+    return;
+  }
+  it.userData.state = 'falling'; it.userData.vy = 0;
+}
+function airClick() {
+  if (S.mode !== 'hand') return;
+  const el = document.elementFromPoint(P.sx, P.sy); if (!el) return;
+  const t = el.closest('button,[data-air],input,textarea');
+  if (!t || t.disabled) return;
+  if (t.matches('input,textarea')) t.focus(); else { t.click(); sfx.click(); }
+}
+canvas.addEventListener('pointerdown', e => { if (S.mode !== 'mouse') return; P.x = P.sx = e.clientX; P.y = P.sy = e.clientY; P.visible = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} onPress(); });
+canvas.addEventListener('pointermove', e => { if (S.mode !== 'mouse') return; P.x = e.clientX; P.y = e.clientY; P.visible = true; });
+canvas.addEventListener('pointerup', () => { if (S.mode === 'mouse') release(); });
+canvas.addEventListener('pointercancel', () => { if (S.mode === 'mouse') release(); });
+canvas.addEventListener('pointerleave', () => { if (S.mode === 'mouse' && !S.held) P.visible = false; });
+
+/* ================= Hand tracking (MediaPipe) ================= */
+let handLandmarker = null, handStarted = false, lastVT = -1, handSeen = 0, pinching = false;
+const video = $('#camVideo'), ov = $('#camOverlay'), og = ov.getContext('2d');
+function camStatus(t, c = '') { const el = $('#camStatus'); el.textContent = t; el.className = 'cam-status ' + c; }
+async function startHand() {
+  handStarted = true;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Browser tidak mendukung kamera (gunakan https).');
+    camStatus('Meminta izin kamera…');
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    video.srcObject = stream; await video.play();
+    camStatus('Memuat pelacak tangan…');
+    const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+    const vision = await import(V + '/vision_bundle.mjs');
+    const fileset = await vision.FilesetResolver.forVisionTasks(V + '/wasm');
+    const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: .5, minHandPresenceConfidence: .5, minTrackingConfidence: .5 });
+    try { handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, opts('GPU')); }
+    catch (e) { handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, opts('CPU')); }
+    camStatus('Siap · angkat tangan ke kamera', 'ok'); toast('Kamera AR aktif. Jepit dengan 2 jari untuk mengangkat barang.', 'ok');
+  } catch (e) {
+    console.warn(e); handStarted = false; camStatus('Kamera tidak tersedia', 'err');
+    toast('Kamera tidak dapat dibuka (' + (e.message || e.name) + '). Beralih ke Mode Mouse.', 'err');
+    setMode('mouse');
+  }
+}
+const CONN = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+const d3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z - b.z) * .6);
+function updateHand() {
+  if (!handLandmarker || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  let res; try { res = handLandmarker.detectForVideo(video, performance.now()); } catch (e) { return; }
+  if (ov.width !== video.videoWidth) { ov.width = video.videoWidth; ov.height = video.videoHeight; }
+  og.clearRect(0, 0, ov.width, ov.height);
+  const lm = res.landmarks && res.landmarks[0];
+  if (!lm) {
+    if (performance.now() - handSeen > 380) { P.visible = false; if (pinching) { pinching = false; release(); } }
+    return;
+  }
+  handSeen = performance.now(); P.visible = true;
+  const W = ov.width, H = ov.height;
+  og.strokeStyle = 'rgba(255,255,255,.75)'; og.lineWidth = 3;
+  CONN.forEach(([a, b]) => { og.beginPath(); og.moveTo(lm[a].x * W, lm[a].y * H); og.lineTo(lm[b].x * W, lm[b].y * H); og.stroke(); });
+  lm.forEach((p, i) => { og.fillStyle = (i === 4 || i === 8) ? '#ebc07a' : '#6fdcae'; og.beginPath(); og.arc(p.x * W, p.y * H, (i === 4 || i === 8) ? 8 : 4, 0, 7); og.fill(); });
+  const mx = (lm[4].x + lm[8].x) / 2, my = (lm[4].y + lm[8].y) / 2, m = .14;
+  P.x = clamp((1 - mx - m) / (1 - 2 * m), 0, 1) * innerWidth;
+  P.y = clamp((my - m) / (1 - 2 * m), 0, 1) * innerHeight;
+  const ratio = d3(lm[4], lm[8]) / Math.max(.001, d3(lm[0], lm[9]));
+  if (!pinching && ratio < .3) { pinching = true; P.sx = P.x; P.sy = P.y; onPress(); }
+  else if (pinching && ratio > .46) { pinching = false; release(); }
+  if (pinching) { og.strokeStyle = '#ebc07a'; og.lineWidth = 5; og.beginPath(); og.moveTo(lm[4].x * W, lm[4].y * H); og.lineTo(lm[8].x * W, lm[8].y * H); og.stroke(); }
+}
+
+/* ================= Loop ================= */
+const cursorEl = $('#cursor'), cursorLabel = $('#cursorLabel'), bubbleEl = $('#bubble3d');
+let airHoverEl = null;
+const clock = new THREE.Clock(); let T = 0, lastSec = -1;
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), .05); T += dt;
+  if (S.mode === 'hand') updateHand();
+  const k = S.mode === 'hand' ? Math.min(1, dt * 16) : 1;
+  P.sx += (P.x - P.sx) * k; P.sy += (P.y - P.sy) * k;
+
+  // cursor & air hover
+  if (S.mode === 'hand') {
+    cursorEl.style.transform = `translate(${P.sx}px,${P.sy}px)`;
+    cursorEl.classList.toggle('pinch', pinching); cursorEl.classList.toggle('lost', !P.visible);
+    cursorLabel.textContent = !P.visible ? 'Tangan tidak terlihat' : S.held ? S.held.userData.p.name : '';
+    let h = null;
+    if (P.visible) { const el = document.elementFromPoint(P.sx, P.sy); h = el && el.closest('button:not(:disabled),[data-air]'); }
+    if (h !== airHoverEl) { airHoverEl?.classList.remove('air-hover'); h?.classList.add('air-hover'); airHoverEl = h; }
+  }
+
+  // held item
+  hoverRing.visible = false; dropRing.visible = false;
+  matRight.material.emissive.setRGB(0, 0, 0);
+  if (S.held) {
+    const it = S.held, pt = planePoint(P.sx, P.sy, HOLD_Y);
+    if (pt) {
+      pt.x = clamp(pt.x, -4.5, 4.5); pt.z = clamp(pt.z, pt.x > 1.9 ? -.5 : -.9, 2.05);
+      const f = Math.min(1, dt * 18), px = it.position.x;
+      it.position.x += (pt.x - it.position.x) * f; it.position.z += (pt.z - it.position.z) * f;
+      it.rotation.z += (clamp((px - it.position.x) * 6, -.35, .35) - it.rotation.z) * Math.min(1, dt * 10);
+    }
+    it.position.y += (HOLD_Y - it.position.y) * Math.min(1, dt * 12);
+    dropRing.visible = true; dropRing.position.x = it.position.x; dropRing.position.z = it.position.z;
+    if (inScan(it.position) && !it.userData.scanned) scanItem(it);
+    if (inBag(it.position)) { if (it.userData.scanned) matRight.material.emissive.setRGB(.05, .22, .12); else matRight.material.emissive.setRGB(.25, .04, .03); }
+  } else if (S.phase === 'scan' && P.visible && !anyModal()) {
+    const it = nearestItem(P.sx, P.sy);
+    if (it) { hoverRing.visible = true; hoverRing.position.x = it.position.x; hoverRing.position.z = it.position.z; hoverRing.scale.setScalar(1 + Math.sin(T * 6) * .06); }
+    if (S.mode === 'mouse') canvas.className = it ? 'grab' : '';
+  }
+
+  // items physics / tweens
+  for (const it of S.items) {
+    const u = it.userData;
+    if (u.state === 'falling') {
+      const rest = inScan(it.position) ? .1 : 0;
+      u.vy -= 22 * dt; it.position.y += u.vy * dt;
+      it.rotation.z *= .9; it.rotation.x *= .9;
+      if (it.position.y <= rest) { it.position.y = rest; if (Math.abs(u.vy) > 2.2) u.vy = -u.vy * .28; else { u.vy = 0; u.state = 'idle'; sfx.drop(); } }
+    } else if (u.state === 'tween' && u.tw) {
+      const w = u.tw; w.t += dt / w.dur; const e = ease(Math.min(1, w.t));
+      it.position.lerpVectors(w.from, w.to, e); it.position.y += Math.sin(Math.PI * e) * w.arc;
+      it.scale.setScalar(w.s0 + (w.s1 - w.s0) * e); it.rotation.z *= .85;
+      if (w.t >= 1) { u.tw = null; w.done && w.done(); }
+    }
+  }
+
+  // scanner
+  scanFlash = Math.max(0, scanFlash - dt * 3); ledGreen = Math.max(0, ledGreen - dt * 1.6);
+  lasers.forEach((l, i) => { l.position.z = Math.sin(T * 2.4 + i * 1.7) * .28; l.material.opacity = .7 + Math.random() * .25; });
+  glassM.emissiveIntensity = .25 + scanFlash * 2.2; scanLight.intensity = scanFlash * 5;
+  beam.material.opacity = .04 + scanFlash * .2;
+  ledM.emissive.setRGB(ledGreen > .05 ? .1 : 1, ledGreen > .05 ? 1 : .15, ledGreen > .05 ? .4 : .15);
+
+  // register
+  drawerT += (drawerTarget - drawerT) * Math.min(1, dt * 7); drawer.position.z = drawerT * .78;
+  paperT += (paperTarget - paperT) * Math.min(1, dt * (paperTarget ? 1.6 : 6)); paper.scale.y = Math.max(.001, paperT);
+
+  // customer
+  if (custMove.walking) {
+    const dx = custMove.target - cust.position.x, step = 4.2 * dt;
+    if (Math.abs(dx) <= step) { cust.position.x = custMove.target; custMove.walking = false; const cb = custMove.cb; custMove.cb = null; cb && cb(); }
+    else cust.position.x += Math.sign(dx) * step;
+    cust.position.y = -.32 + Math.abs(Math.sin(T * 9)) * .07;
+    arms[0].rotation.x = Math.sin(T * 9) * .5; arms[1].rotation.x = -Math.sin(T * 9) * .5;
+  } else {
+    cust.position.y = -.32 + Math.sin(T * 1.8) * .02; cust.rotation.y += (0.12 - cust.rotation.y) * Math.min(1, dt * 4);
+    arms.forEach(a => a.rotation.x *= .9);
+    head.rotation.z = Math.sin(T * .9) * .04;
+  }
+
+  // floaters & bubble
+  for (let i = floaters.length - 1; i >= 0; i--) {
+    const f = floaters[i]; f.t += dt; const s = toScreen(f.pos.clone().add(tmpV.set(0, f.t * .8, 0)));
+    f.el.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-50%)`;
+    f.el.style.opacity = f.t < .15 ? f.t / .15 : Math.max(0, 1 - (f.t - .8) / .6);
+    if (f.t > 1.4) { f.el.remove(); floaters.splice(i, 1); }
+  }
+  const showB = performance.now() < bubbleUntil && !custMove.walking && innerWidth >= 700;
+  bubbleEl.classList.toggle('show', showB);
+  if (showB) { const s = toScreen(cust.position.clone().add(tmpV.set(.35, 1.85, 0))); bubbleEl.style.transform = `translate(${s.x}px,${s.y}px) translate(0,-100%)`; }
+
+  // timer
+  const sec = Math.floor(S.tStart ? ((S.tEnd || performance.now()) - S.tStart) / 1000 : 0);
+  if (sec !== lastSec) { lastSec = sec; $('#chipTime').textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); }
+
+  renderer.render(scene, camera);
+}
+renderSteps(); renderCart(); drawScreen(); renderChange();
+setInterval(drawScreen, 30000);
+loop();
+</script>
+</body>
+</html>

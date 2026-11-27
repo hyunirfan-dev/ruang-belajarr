@@ -1,0 +1,582 @@
+<!-- ============================================================
+  GAME KEPAK SAYAP BURUNG  (versi 2 - tahan error)
+  Didesain oleh Irfan Andi Gafur, M.Pd
+  Bisa dibuka langsung di Chrome, diunggah ke Netlify,
+  atau ditempel di Blogger (mode HTML halaman/postingan).
+============================================================ -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kepak Sayap Burung</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+#kg{position:fixed;inset:0;z-index:2147483000;background:#0d2236;font-family:'Nunito','Segoe UI',Arial,sans-serif;color:#fff;overflow:hidden;-webkit-user-select:none;user-select:none}
+#kg *{box-sizing:border-box}
+#kg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0}
+#kg #kgGame{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#kg #kgMini{position:absolute;right:14px;bottom:14px;width:200px;height:150px;border-radius:14px;border:3px solid #fff;background:#000;transform:scaleX(-1);box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#kg .hud{position:absolute;top:12px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 16px;pointer-events:none}
+#kg .skor{font-family:'Baloo 2','Trebuchet MS',sans-serif;font-weight:800;font-size:64px;line-height:1;text-shadow:0 4px 0 #16324f}
+#kg .chip{background:rgba(16,40,66,.8);border-radius:999px;padding:8px 14px;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center}
+#kg .dot{width:12px;height:12px;border-radius:50%;background:#e03131;display:inline-block}
+#kg .dot.on{background:#51cf66}
+#kg .panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,30,50,.4)}
+#kg .kartu{background:#fff;color:#16324f;border-radius:24px;padding:24px 26px;max-width:560px;width:100%;box-shadow:0 12px 0 rgba(22,50,79,.25);text-align:center;max-height:94vh;overflow:auto}
+#kg h1{font-family:'Baloo 2','Trebuchet MS',sans-serif;font-weight:800;font-size:40px;margin:0;line-height:1.05;color:#16324f}
+#kg h1 span{color:#ff7a2f}
+#kg h2{font-family:'Baloo 2','Trebuchet MS',sans-serif;font-size:28px;margin:0 0 4px;color:#16324f}
+#kg .sub{margin:6px 0 14px;font-size:16px;color:#3d5a78}
+#kg .cara{display:flex;gap:10px;margin:12px 0 16px}
+#kg .cara div{flex:1;background:#eef8ff;border-radius:14px;padding:10px 8px;font-size:13.5px;line-height:1.35}
+#kg .cara b{display:block;font-family:'Baloo 2',sans-serif;font-size:26px;color:#ff7a2f}
+#kg .grup{display:flex;gap:8px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+#kg .grup button{border:3px solid #cfe6f5;background:#fff;color:#16324f;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:16px;padding:6px 16px;border-radius:12px;cursor:pointer}
+#kg .grup button.pilih{border-color:#ff7a2f;background:#fff3ea}
+#kg .btn{border:0;background:#ff7a2f;color:#fff;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:22px;padding:12px 30px;border-radius:16px;cursor:pointer;box-shadow:0 6px 0 #c4501a;margin:4px}
+#kg .btn.biru{background:#228be6;box-shadow:0 6px 0 #1864ab;font-size:17px;padding:10px 20px}
+#kg .btn:disabled{opacity:.6;cursor:wait}
+#kg .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c4501a}
+#kg .kecil{font-size:13px;color:#5b7690;margin-top:12px;line-height:1.4}
+#kg .galat{color:#c92a2a;font-weight:800}
+#kg .kredit{position:absolute;left:14px;bottom:12px;font-size:13px;font-weight:800;background:rgba(16,40,66,.8);padding:6px 12px;border-radius:10px;pointer-events:none}
+#kg .fakta{background:#fff8e1;border-radius:14px;padding:12px 14px;margin:12px 0 14px;font-size:15px;line-height:1.45;text-align:left;border-left:6px solid #ffc93c}
+#kg .fakta b{color:#b7791f}
+#kg .angka{display:flex;justify-content:center;gap:14px;margin:8px 0 4px}
+#kg .angka div{background:#eef8ff;border-radius:14px;padding:8px 18px}
+#kg .angka b{display:block;font-family:'Baloo 2',sans-serif;font-size:36px;line-height:1}
+#kg #kgToast{position:absolute;top:96px;left:50%;transform:translateX(-50%);background:#ffc93c;color:#16324f;font-weight:800;padding:10px 18px;border-radius:14px;width:max-content;max-width:92vw;text-align:center;font-size:16px;transition:opacity .4s}
+#kg #kgHitung{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Baloo 2',sans-serif;font-size:130px;font-weight:800;text-shadow:0 6px 0 #16324f;pointer-events:none}
+#kg #kgSensor{position:absolute;right:14px;bottom:172px;font-size:12px;font-weight:800;background:rgba(16,40,66,.8);padding:4px 10px;border-radius:8px;pointer-events:none}
+#kg .sembunyi{display:none!important}
+@media (max-width:600px){#kg h1{font-size:30px}#kg .cara{flex-direction:column}#kg #kgMini{width:120px;height:90px}#kg #kgSensor{bottom:112px}#kg .skor{font-size:48px}}
+</style>
+
+<div id="kg">
+  <video id="kgVideo" playsinline muted autoplay></video>
+  <canvas id="kgGame"></canvas>
+  <canvas id="kgMini" width="320" height="240" class="sembunyi"></canvas>
+  <div id="kgSensor" class="sembunyi"></div>
+
+  <div class="hud">
+    <div class="chip"><span class="dot" id="kgDot"></span><span id="kgTangan">Kamera mati</span></div>
+    <div class="skor" id="kgSkor">0</div>
+    <div class="chip">Terbaik: <span id="kgTerbaik">0</span></div>
+  </div>
+  <div id="kgToast" class="sembunyi"></div>
+  <div id="kgHitung" class="sembunyi"></div>
+  <div class="kredit">Didesain oleh Irfan Andi Gafur, M.Pd</div>
+
+  <div class="panel" id="kgAwal">
+    <div class="kartu">
+      <h1>Kepak <span>Sayap</span> Burung</h1>
+      <p class="sub">Jadilah burung! Kepakkan kedua tanganmu di depan kamera untuk terbang melewati tiang-tiang.</p>
+      <div class="cara">
+        <div><b>1</b>Berdiri &plusmn;1 meter dari kamera, kedua tangan terlihat</div>
+        <div><b>2</b>Angkat kedua tangan, lalu ayunkan ke bawah seperti sayap</div>
+        <div><b>3</b>Setiap kepakan, burung naik. Hindari tiang!</div>
+      </div>
+      <div class="grup" id="kgLevel">
+        <button data-lv="mudah" class="pilih">Mudah</button>
+        <button data-lv="sedang">Sedang</button>
+        <button data-lv="sulit">Sulit</button>
+      </div>
+      <div class="grup" id="kgMode">
+        <button data-md="2" class="pilih">Pakai 2 tangan</button>
+        <button data-md="1">Boleh 1 tangan</button>
+      </div>
+      <button class="btn" id="kgMulai">Nyalakan Kamera &amp; Main</button><br>
+      <button class="btn biru" id="kgTanpa">Main tanpa kamera</button>
+      <p class="kecil" id="kgStatus">Izinkan akses kamera saat diminta. Tanpa kamera, tekan Spasi atau sentuh layar untuk mengepak.</p>
+    </div>
+  </div>
+
+  <div class="panel sembunyi" id="kgKalah">
+    <div class="kartu">
+      <h2>Aduh, burungnya menabrak!</h2>
+      <div class="angka">
+        <div>Skor<b id="kgSkorAkhir">0</b></div>
+        <div>Terbaik<b id="kgSkorBest">0</b></div>
+      </div>
+      <div class="fakta" id="kgFakta"></div>
+      <button class="btn" id="kgUlang">Main Lagi</button>
+      <p class="kecil">Tips: ayunkan tangan lebar dari atas bahu ke bawah, lalu angkat lagi.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var lapor = function(pesan){
+    var st = $('kgStatus');
+    if(st){ st.innerHTML = '<span class="galat">' + pesan + '</span>'; }
+  };
+  window.addEventListener('error', function(e){ lapor('Terjadi error: ' + (e.message || 'tidak diketahui') + '. Kirimkan pesan ini ke pembuat game.'); });
+
+  // ---------- Polyfill untuk browser lama ----------
+  if(typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect){
+    CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r){
+      r = Math.min(r, w/2, h/2);
+      this.moveTo(x+r,y); this.arcTo(x+w,y,x+w,y+h,r); this.arcTo(x+w,y+h,x,y+h,r);
+      this.arcTo(x,y+h,x,y,r); this.arcTo(x,y,x+w,y,r); this.closePath();
+    };
+  }
+  function kotak(c,x,y,w,h,r){ c.beginPath(); c.roundRect(x,y,w,h,r); }
+
+  // ---------- Fakta sains ----------
+  var FAKTA = [
+    "Tulang burung berongga sehingga ringan, tapi tetap kuat untuk terbang.",
+    "Sayap burung melengkung (aerofoil). Udara di atas sayap mengalir lebih cepat sehingga menghasilkan gaya angkat.",
+    "Burung punya otot dada yang sangat besar untuk mengayunkan sayap ke bawah.",
+    "Bulu ekor membantu burung mengatur arah dan mengerem, seperti kemudi.",
+    "Burung bernapas dengan paru-paru yang dibantu kantong udara, sehingga oksigen cukup saat terbang.",
+    "Burung tidak punya gigi. Makanan dihaluskan di ampela (lambung otot).",
+    "Burung enggang (rangkong) adalah burung khas hutan Riau. Ia membantu menyebarkan biji tumbuhan di hutan.",
+    "Burung berdarah panas (endoterm) dan berkembang biak dengan bertelur (ovipar).",
+    "Elang punya penglihatan sangat tajam dan menjadi konsumen puncak dalam rantai makanan.",
+    "Saat menukik, burung melipat sayapnya agar hambatan udara kecil.",
+    "Burung walet membuat sarang dari air liurnya sendiri.",
+    "Saat terbang bekerja empat gaya: gaya angkat, gaya berat, gaya dorong, dan gaya hambat."
+  ];
+
+  // ---------- Kanvas ----------
+  var cv = $('kgGame'), ctx = cv.getContext('2d');
+  var mini = $('kgMini'), mctx = mini.getContext('2d');
+  var video = $('kgVideo');
+  var W = 0, H = 0;
+  function ukur(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth || window.innerWidth; H = cv.clientHeight || window.innerHeight;
+    cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize', ukur); ukur();
+
+  // ---------- Pengaturan ----------
+  var LEVEL = {
+    mudah:  { celah:0.40, laju:2.6, grav:0.30, angkat:-7.2, jarak:330 },
+    sedang: { celah:0.32, laju:3.3, grav:0.36, angkat:-7.6, jarak:300 },
+    sulit:  { celah:0.26, laju:4.1, grav:0.42, angkat:-8.0, jarak:270 }
+  };
+  var lv = 'mudah', perluDua = true;
+  function pilihan(idGrup, attr, fn){
+    var tombol = $(idGrup).querySelectorAll('button');
+    for(var i=0;i<tombol.length;i++){
+      tombol[i].addEventListener('click', function(){
+        for(var j=0;j<tombol.length;j++) tombol[j].classList.remove('pilih');
+        this.classList.add('pilih'); fn(this.getAttribute(attr));
+      });
+    }
+  }
+  pilihan('kgLevel','data-lv',function(v){ lv = v; });
+  pilihan('kgMode','data-md',function(v){ perluDua = (v === '2'); });
+
+  var terbaik = 0;
+  try { terbaik = parseInt(localStorage.getItem('kepakBest'),10) || 0; } catch(e){}
+  $('kgTerbaik').textContent = terbaik;
+
+  // ---------- Suara ----------
+  var ac = null;
+  function bunyi(f,d,tipe,vol){
+    if(!ac) return;
+    try{
+      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = tipe || 'square'; o.frequency.setValueAtTime(f,t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(60,f*0.6), t+d);
+      g.gain.setValueAtTime(vol || 0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t+d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+d);
+    }catch(e){}
+  }
+
+  // ---------- Status game ----------
+  var keadaan = 'menu', burung = null, tiang = [], skor = 0, waktu = 0, kepakVis = 0, getar = 0, partikel = [];
+  var awan = [];
+  for(var a=0;a<7;a++) awan.push({ x:Math.random()*1600, y:40+Math.random()*260, s:0.6+Math.random()*0.9 });
+  function tanahT(){ return Math.max(50, H*0.09); }
+
+  function reset(){
+    burung = { x:W*0.28, y:H*0.45, vy:0, r:Math.max(18, Math.min(W,H)*0.035) };
+    tiang = []; skor = 0; partikel = [];
+    $('kgSkor').textContent = 0;
+    tambahTiang(W + 120);
+  }
+  function tambahTiang(x){
+    var L = LEVEL[lv], celah = H*L.celah, atas = 70, bawah = H - tanahT() - 70;
+    var tengah = atas + celah/2 + Math.random()*Math.max(1, bawah-atas-celah);
+    tiang.push({ x:x, tengah:tengah, celah:celah, lebar:Math.max(70, W*0.07), lewat:false });
+  }
+  function kepak(){
+    if(keadaan !== 'main') return;
+    burung.vy = LEVEL[lv].angkat; kepakVis = 1;
+    bunyi(520,0.1,'triangle',0.09);
+    for(var i=0;i<6;i++) partikel.push({x:burung.x-10,y:burung.y+8,vx:-1-Math.random()*2,vy:Math.random()*2,h:1});
+  }
+  function tampil(id, ya){ $(id).classList.toggle('sembunyi', !ya); }
+
+  var timerHitung = null;
+  function mulaiHitung(){
+    reset(); keadaan = 'hitung';
+    tampil('kgAwal',false); tampil('kgKalah',false);
+    var n = 3, el = $('kgHitung'); tampil('kgHitung',true); el.textContent = n;
+    bunyi(440,0.15,'sine',0.1);
+    clearInterval(timerHitung);
+    timerHitung = setInterval(function(){
+      n--;
+      if(n > 0){ el.textContent = n; bunyi(440,0.15,'sine',0.1); }
+      else {
+        clearInterval(timerHitung); el.textContent = 'Terbang!'; bunyi(880,0.25,'sine',0.1);
+        setTimeout(function(){ tampil('kgHitung',false); }, 600);
+        keadaan = 'main'; burung.vy = LEVEL[lv].angkat*0.6;
+      }
+    }, 900);
+  }
+  function kalah(){
+    if(keadaan !== 'main') return;
+    keadaan = 'kalah'; getar = 14; bunyi(200,0.4,'sawtooth',0.1);
+    if(skor > terbaik){ terbaik = skor; try{ localStorage.setItem('kepakBest', terbaik); }catch(e){} }
+    $('kgTerbaik').textContent = terbaik;
+    setTimeout(function(){
+      $('kgSkorAkhir').textContent = skor; $('kgSkorBest').textContent = terbaik;
+      $('kgFakta').innerHTML = '<b>Tahukah kamu?</b> ' + FAKTA[Math.floor(Math.random()*FAKTA.length)];
+      tampil('kgKalah',true);
+    }, 900);
+  }
+  var toastT = null;
+  function toast(teks){
+    var t = $('kgToast'); t.textContent = 'Tahukah kamu? ' + teks; tampil('kgToast',true); t.style.opacity = 1;
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ t.style.opacity = 0; setTimeout(function(){ tampil('kgToast',false); },400); }, 4500);
+  }
+
+  // ---------- Fisika ----------
+  function update(){
+    waktu++;
+    var L = LEVEL[lv];
+    for(var i=0;i<awan.length;i++){
+      var aw = awan[i]; aw.x -= (keadaan==='main'?L.laju:0.8)*0.25*aw.s;
+      if(aw.x < -200){ aw.x = W+100; aw.y = 40+Math.random()*260; }
+    }
+    kepakVis *= 0.88; if(getar > 0) getar *= 0.85;
+    partikel = partikel.filter(function(p){ p.x+=p.vx; p.y+=p.vy; p.h-=0.04; return p.h>0; });
+    if(!burung) return;
+    if(keadaan === 'menu' || keadaan === 'hitung'){ burung.y = H*0.45 + Math.sin(waktu/15)*12; return; }
+
+    burung.vy = Math.min(burung.vy + L.grav, 11);
+    burung.y += burung.vy;
+
+    if(keadaan === 'main'){
+      var laju = L.laju + Math.min(skor*0.04, 1.6);
+      for(var k=0;k<tiang.length;k++) tiang[k].x -= laju;
+      var akhir = tiang[tiang.length-1];
+      if(!akhir || akhir.x < W - L.jarak) tambahTiang(W + 40);
+      tiang = tiang.filter(function(t){ return t.x + t.lebar > -20; });
+      var r = burung.r*0.82;
+      for(var m=0;m<tiang.length;m++){
+        var t = tiang[m];
+        if(!t.lewat && t.x + t.lebar < burung.x){
+          t.lewat = true; skor++; $('kgSkor').textContent = skor; bunyi(990,0.12,'square',0.06);
+          if(skor % 5 === 0) toast(FAKTA[(skor/5 - 1) % FAKTA.length]);
+        }
+        if(burung.x + r > t.x && burung.x - r < t.x + t.lebar){
+          if(burung.y - r < t.tengah - t.celah/2 || burung.y + r > t.tengah + t.celah/2) kalah();
+        }
+      }
+      if(burung.y + burung.r > H - tanahT()) kalah();
+      if(burung.y - burung.r < 0){ burung.y = burung.r; burung.vy = 0; }
+    } else if(burung.y + burung.r > H - tanahT()){
+      burung.y = H - tanahT() - burung.r; burung.vy = 0;
+    }
+  }
+
+  // ---------- Gambar ----------
+  function gambarLangit(){
+    var g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0, kameraAktif ? 'rgba(90,190,240,.55)' : '#5bc0eb');
+    g.addColorStop(1, kameraAktif ? 'rgba(200,239,255,.45)' : '#c9efff');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = 'rgba(255,214,90,.9)'; ctx.beginPath(); ctx.arc(W-110,110,46,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for(var i=0;i<awan.length;i++){
+      var a = awan[i], s = 30*a.s; ctx.beginPath();
+      ctx.arc(a.x,a.y,s,0,7); ctx.arc(a.x+s*1.1,a.y-s*0.4,s*1.2,0,7); ctx.arc(a.x+s*2.3,a.y,s*0.9,0,7); ctx.fill();
+    }
+  }
+  function gambarTiang(t){
+    var atasY = t.tengah - t.celah/2, bawahY = t.tengah + t.celah/2, tanahY = H - tanahT(), kepala = 26, lb = 8;
+    var bagian = [[0,atasY,true],[bawahY,tanahY,false]];
+    for(var i=0;i<2;i++){
+      var y1 = bagian[i][0], y2 = bagian[i][1], atas = bagian[i][2];
+      var g = ctx.createLinearGradient(t.x,0,t.x+t.lebar,0);
+      g.addColorStop(0,'#8b4a1f'); g.addColorStop(0.35,'#c97a3d'); g.addColorStop(0.65,'#b5652c'); g.addColorStop(1,'#6e3815');
+      ctx.fillStyle = g; ctx.fillRect(t.x,y1,t.lebar,y2-y1);
+      ctx.fillStyle = 'rgba(0,0,0,.12)';
+      for(var y = y1 + (atas?0:40); y < y2; y += 46) ctx.fillRect(t.x,y,t.lebar,6);
+      ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.strokeRect(t.x,y1,t.lebar,y2-y1);
+      var ky = atas ? y2-kepala : y1;
+      var gk = ctx.createLinearGradient(t.x-lb,0,t.x+t.lebar+lb,0);
+      gk.addColorStop(0,'#c92a2a'); gk.addColorStop(0.4,'#ff6b6b'); gk.addColorStop(1,'#a51111');
+      ctx.fillStyle = gk; kotak(ctx,t.x-lb,ky,t.lebar+lb*2,kepala,8); ctx.fill();
+      ctx.fillStyle = '#ffd43b'; ctx.fillRect(t.x-lb,ky+kepala/2-3,t.lebar+lb*2,6);
+    }
+  }
+  function gambarTanah(){
+    var y = H - tanahT();
+    ctx.fillStyle = '#3fae4f'; ctx.fillRect(0,y,W,14);
+    ctx.fillStyle = '#c8954f'; ctx.fillRect(0,y+14,W,tanahT());
+    ctx.fillStyle = 'rgba(0,0,0,.12)';
+    var geser = keadaan==='main' ? (waktu*LEVEL[lv].laju)%40 : 0;
+    for(var x=-geser; x<W; x+=40){ ctx.beginPath(); ctx.moveTo(x,y+14); ctx.lineTo(x+20,y+14); ctx.lineTo(x+10,y+40); ctx.fill(); }
+  }
+  function gambarBurung(){
+    var b = burung; if(!b) return;
+    var diam = (keadaan==='menu'||keadaan==='hitung');
+    ctx.save(); ctx.translate(b.x,b.y);
+    ctx.rotate(diam ? 0 : Math.max(-0.5, Math.min(1.1, b.vy/10)));
+    var r = b.r;
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#7a4a00';
+    ctx.fillStyle = '#e8590c'; ctx.beginPath(); ctx.moveTo(-r*0.8,0); ctx.lineTo(-r*1.7,-r*0.5); ctx.lineTo(-r*1.5,0); ctx.lineTo(-r*1.7,r*0.5); ctx.closePath(); ctx.fill();
+    var g = ctx.createRadialGradient(-r*0.2,-r*0.3,r*0.2,0,0,r*1.2);
+    g.addColorStop(0,'#ffe066'); g.addColorStop(1,'#f59f00');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0,0,r*1.15,r,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff4cc'; ctx.beginPath(); ctx.ellipse(r*0.15,r*0.4,r*0.7,r*0.45,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(r*0.5,-r*0.3,r*0.34,0,7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#16324f'; ctx.beginPath(); ctx.arc(r*0.6,-r*0.28,r*0.15,0,7); ctx.fill();
+    ctx.fillStyle = '#ff6b00'; ctx.beginPath(); ctx.moveTo(r*0.95,-r*0.05); ctx.lineTo(r*1.65,r*0.12); ctx.lineTo(r*0.95,r*0.32); ctx.closePath(); ctx.fill(); ctx.stroke();
+    var ayun = diam ? Math.sin(waktu/5)*0.6 : (-1.1*kepakVis + Math.sin(waktu/4)*0.15);
+    ctx.save(); ctx.translate(-r*0.2,0); ctx.rotate(ayun);
+    ctx.fillStyle = '#fab005'; ctx.beginPath(); ctx.ellipse(-r*0.25,r*0.1,r*0.85,r*0.42,-0.3,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.restore(); ctx.restore();
+  }
+  function render(){
+    ctx.save();
+    if(getar > 0.5) ctx.translate((Math.random()-0.5)*getar,(Math.random()-0.5)*getar);
+    ctx.clearRect(-20,-20,W+40,H+40);
+    gambarLangit();
+    for(var i=0;i<tiang.length;i++) gambarTiang(tiang[i]);
+    gambarTanah();
+    for(var j=0;j<partikel.length;j++){ var p = partikel[j]; ctx.fillStyle = 'rgba(255,255,255,'+p.h+')'; ctx.beginPath(); ctx.arc(p.x,p.y,4*p.h+1,0,7); ctx.fill(); }
+    gambarBurung();
+    if(keadaan==='main' && skor===0){
+      var teks = !kameraAktif ? 'Tekan Spasi / sentuh layar untuk mengepak' : (perluDua ? 'Ayunkan KEDUA tangan ke bawah!' : 'Ayunkan tangan ke bawah!');
+      ctx.font = '800 20px Nunito, Arial, sans-serif';
+      var lw = ctx.measureText(teks).width + 30;
+      ctx.fillStyle = 'rgba(16,40,66,.75)'; kotak(ctx,W/2-lw/2,H-tanahT()-70,lw,42,12); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(teks, W/2, H-tanahT()-42); ctx.textAlign = 'left';
+    }
+    ctx.restore();
+  }
+  var galatLoop = false;
+  function loop(){
+    try{ update(); render(); }
+    catch(e){ if(!galatLoop){ galatLoop = true; lapor('Error saat menggambar: ' + e.message); } }
+    requestAnimationFrame(loop);
+  }
+  reset(); loop();
+
+  // ---------- Kontrol cadangan ----------
+  window.addEventListener('keydown', function(e){
+    if(e.code==='Space' || e.keyCode===32 || e.code==='ArrowUp'){ e.preventDefault(); kepak(); }
+  });
+  cv.addEventListener('pointerdown', function(){ kepak(); });
+  cv.addEventListener('touchstart', function(e){ e.preventDefault(); kepak(); }, {passive:false});
+
+  // ============================================================
+  // SENSOR KAMERA
+  // Utama : MediaPipe Hands (membaca titik-titik tangan)
+  // Cadangan : deteksi gerak sederhana (tanpa pustaka luar)
+  // ============================================================
+  var kameraAktif = false, sensor = '', hands = null, sibuk = false;
+  var kepakTerakhir = 0;
+
+  function setIndikator(n, teks){
+    $('kgTangan').textContent = teks;
+    $('kgDot').classList.toggle('on', n >= (perluDua?2:1));
+  }
+  function picuKepak(){
+    var now = Date.now();
+    if(now - kepakTerakhir < 230) return;
+    kepakTerakhir = now;
+    kepak();
+  }
+
+  // ---- Sensor utama: MediaPipe Hands ----
+  var jejak = { kiri:null, kanan:null }, siap = { kiri:true, kanan:true }, turun = { kiri:0, kanan:0 };
+  function onResults(res){
+    mctx.drawImage(res.image, 0, 0, mini.width, mini.height);
+    var daftar = res.multiHandLandmarks || [], label = res.multiHandedness || [];
+    var now = Date.now(), terlihat = {};
+    setIndikator(daftar.length, 'Tangan ' + daftar.length + '/2');
+    for(var i=0;i<daftar.length;i++){
+      var lm = daftar[i];
+      mctx.fillStyle = '#ffd43b';
+      for(var k=0;k<lm.length;k++){ mctx.beginPath(); mctx.arc(lm[k].x*mini.width, lm[k].y*mini.height, 3, 0, 7); mctx.fill(); }
+      var y = (lm[0].y + lm[9].y)/2;
+      var sisi = (label[i] && label[i].label === 'Left') ? 'kiri' : 'kanan';
+      if(terlihat[sisi]) sisi = (sisi === 'kiri') ? 'kanan' : 'kiri';
+      terlihat[sisi] = true;
+      if(jejak[sisi] !== null){
+        var v = y - jejak[sisi];
+        if(v > 0.025 && siap[sisi]){ turun[sisi] = now; siap[sisi] = false; }
+        if(v < -0.010) siap[sisi] = true;
+      }
+      jejak[sisi] = y;
+    }
+    if(!terlihat.kiri) jejak.kiri = null;
+    if(!terlihat.kanan) jejak.kanan = null;
+    var ok = perluDua
+      ? (daftar.length >= 2 && now - turun.kiri < 300 && now - turun.kanan < 300)
+      : (now - Math.max(turun.kiri, turun.kanan) < 150);
+    if(ok){ turun = { kiri:0, kanan:0 }; picuKepak(); }
+  }
+
+  function muatSkrip(url, batasMs){
+    return new Promise(function(resolve, reject){
+      var s = document.createElement('script');
+      var t = setTimeout(function(){ reject(new Error('waktu habis')); }, batasMs);
+      s.src = url; s.crossOrigin = 'anonymous';
+      s.onload = function(){ clearTimeout(t); resolve(); };
+      s.onerror = function(){ clearTimeout(t); reject(new Error('gagal dimuat')); };
+      document.head.appendChild(s);
+    });
+  }
+  function batasWaktu(p, ms){
+    return Promise.race([p, new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('waktu habis')); }, ms); })]);
+  }
+
+  function cobaMediaPipe(){
+    var versi = '0.4.1675469240';
+    var sumber = [
+      'https://cdn.jsdelivr.net/npm/@mediapipe/hands@' + versi + '/',
+      'https://unpkg.com/@mediapipe/hands@' + versi + '/'
+    ];
+    var idx = 0;
+    function coba(){
+      if(idx >= sumber.length) return Promise.reject(new Error('semua sumber gagal'));
+      var base = sumber[idx++];
+      var muat = (typeof window.Hands === 'function') ? Promise.resolve() : muatSkrip(base + 'hands.js', 15000);
+      return muat.then(function(){
+        hands = new window.Hands({ locateFile: function(f){ return base + f; } });
+        hands.setOptions({ maxNumHands:2, modelComplexity:0, minDetectionConfidence:0.6, minTrackingConfidence:0.5 });
+        hands.onResults(onResults);
+        return batasWaktu(hands.initialize(), 25000);
+      }).catch(function(){ hands = null; return coba(); });
+    }
+    return coba();
+  }
+
+  function jalankanMediaPipe(){
+    var gagalBeruntun = 0;
+    function kirim(){
+      if(sensor !== 'mediapipe') return;
+      if(!sibuk && video.readyState >= 2){
+        sibuk = true;
+        hands.send({ image: video }).then(function(){ gagalBeruntun = 0; sibuk = false; })
+          .catch(function(){ sibuk = false; if(++gagalBeruntun > 30){ pakaiGerak('Sensor tangan berhenti, beralih ke sensor gerak.'); } });
+      }
+      requestAnimationFrame(kirim);
+    }
+    kirim();
+  }
+
+  // ---- Sensor cadangan: deteksi gerak (frame difference) ----
+  var GW = 64, GH = 48, kecil = document.createElement('canvas');
+  kecil.width = GW; kecil.height = GH;
+  var kctx = kecil.getContext('2d', { willReadFrequently:true });
+  var bingkaiLama = null, cyLama = null, siapGerak = true;
+  function pakaiGerak(alasan){
+    sensor = 'gerak';
+    $('kgSensor').textContent = 'Sensor: gerak';
+    if(alasan) toast(alasan);
+    function langkah(){
+      if(sensor !== 'gerak') return;
+      if(video.readyState >= 2){
+        kctx.drawImage(video, 0, 0, GW, GH);
+        var data = kctx.getImageData(0,0,GW,GH).data;
+        var abu = new Uint8Array(GW*GH);
+        for(var i=0,j=0;i<data.length;i+=4,j++) abu[j] = (data[i]*3 + data[i+1]*6 + data[i+2]) / 10;
+        mctx.drawImage(video, 0, 0, mini.width, mini.height);
+        if(bingkaiLama){
+          var n=0, sy=0, kiri=0, kanan=0;
+          mctx.fillStyle = 'rgba(255,212,59,.8)';
+          var sx = mini.width/GW, syk = mini.height/GH;
+          for(var y=0;y<GH;y++) for(var x=0;x<GW;x++){
+            var p = y*GW+x;
+            if(Math.abs(abu[p]-bingkaiLama[p]) > 28){
+              n++; sy += y; if(x < GW/2) kiri++; else kanan++;
+              mctx.fillRect(x*sx, y*syk, sx, syk);
+            }
+          }
+          var ambang = GW*GH*0.04;
+          var adaDua = kiri > ambang*0.3 && kanan > ambang*0.3;
+          setIndikator(n > ambang ? (adaDua?2:1) : 0, n > ambang ? 'Gerakan terbaca' : 'Gerakkan tangan');
+          if(n > ambang){
+            var cy = sy / n / GH;
+            if(cyLama !== null){
+              var v = cy - cyLama;
+              if(v > 0.025 && siapGerak && (!perluDua || adaDua)){ siapGerak = false; picuKepak(); }
+              if(v < -0.01) siapGerak = true;
+            }
+            cyLama = cy;
+          } else { cyLama = null; siapGerak = true; }
+        }
+        bingkaiLama = abu;
+      }
+      requestAnimationFrame(langkah);
+    }
+    langkah();
+  }
+
+  function nyalakanKamera(){
+    var st = $('kgStatus');
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      lapor('Browser ini tidak mendukung kamera, atau halaman tidak dibuka lewat https. Gunakan Google Chrome terbaru. Kamu tetap bisa klik "Main tanpa kamera".');
+      return Promise.resolve(false);
+    }
+    st.textContent = 'Menyalakan kamera...';
+    return navigator.mediaDevices.getUserMedia({ video:{ width:{ideal:640}, height:{ideal:480}, facingMode:'user' }, audio:false })
+      .then(function(stream){
+        video.srcObject = stream;
+        return video.play().catch(function(){});
+      })
+      .then(function(){
+        video.style.opacity = 1; kameraAktif = true;
+        tampil('kgMini', true); tampil('kgSensor', true);
+        $('kgSensor').textContent = 'Memuat sensor tangan...';
+        st.textContent = 'Kamera menyala. Memuat sensor tangan (butuh internet, 5-20 detik)...';
+        return cobaMediaPipe().then(function(){
+          sensor = 'mediapipe'; $('kgSensor').textContent = 'Sensor: tangan';
+          jalankanMediaPipe(); return true;
+        }).catch(function(){
+          pakaiGerak('Sensor tangan tidak termuat, memakai sensor gerak. Ayunkan kedua tangan ke bawah.');
+          return true;
+        });
+      })
+      .catch(function(e){
+        var nama = e && e.name;
+        var pesan = nama === 'NotAllowedError' ? 'Izin kamera ditolak. Klik ikon kamera/gembok di bilah alamat, pilih Izinkan, lalu muat ulang halaman.'
+                  : nama === 'NotFoundError' ? 'Kamera tidak ditemukan di perangkat ini.'
+                  : nama === 'NotReadableError' ? 'Kamera sedang dipakai aplikasi lain (Zoom/Meet). Tutup aplikasi itu lalu coba lagi.'
+                  : 'Kamera tidak bisa dinyalakan (' + (nama || 'galat') + ').';
+        lapor(pesan + ' Kamu tetap bisa klik "Main tanpa kamera".');
+        return false;
+      });
+  }
+
+  function siapkanSuara(){
+    if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ ac = null; } }
+    if(ac && ac.state === 'suspended') ac.resume();
+  }
+  $('kgMulai').addEventListener('click', function(){
+    siapkanSuara();
+    var b = this;
+    if(kameraAktif){ mulaiHitung(); return; }
+    b.disabled = true; b.textContent = 'Menyiapkan...';
+    nyalakanKamera().then(function(ok){
+      b.disabled = false; b.textContent = 'Nyalakan Kamera & Main';
+      if(ok) mulaiHitung();
+    });
+  });
+  $('kgTanpa').addEventListener('click', function(){ siapkanSuara(); mulaiHitung(); });
+  $('kgUlang').addEventListener('click', function(){ mulaiHitung(); });
+})();
+</script>

@@ -1,0 +1,85 @@
+=====================================================================
+ PANDUAN UPLOAD "RUANG BELAJAR SERU" KE GITHUB PAGES (GRATIS)
+ Kamera / sensor tangan AKTIF di versi ini
+=====================================================================
+
+ISI FOLDER (upload SEMUA ini ke GitHub, susunannya jangan diubah)
+  index.html    -> halaman portal
+  foto.jpg      -> foto biodata
+  .nojekyll     -> file kosong (biarkan saja; boleh tidak terunggah)
+  games/        -> folder berisi 16 game
+
+---------------------------------------------------------------------
+LANGKAH 1 — BUAT AKUN GITHUB (lewati jika sudah punya)
+---------------------------------------------------------------------
+1. Buka https://github.com  >  Sign up.
+2. Isi email, kata sandi, dan username.
+   Username ini akan jadi alamat web, contoh: irfanandigafur
+   -> alamat web nanti: https://irfanandigafur.github.io/...
+3. Verifikasi email.
+
+---------------------------------------------------------------------
+LANGKAH 2 — BUAT REPOSITORY (TEMPAT MENYIMPAN FILE)
+---------------------------------------------------------------------
+1. Setelah login, klik tombol "+" (kanan atas)  >  New repository.
+2. Repository name : ruang-belajar      (huruf kecil, pakai tanda -)
+3. Pilih  Public   (wajib Public agar GitHub Pages gratis)
+4. Centang "Add a README file".
+5. Klik "Create repository".
+
+---------------------------------------------------------------------
+LANGKAH 3 — UPLOAD FILE
+---------------------------------------------------------------------
+1. Ekstrak (extract) file zip ini di laptop dulu.
+2. Di halaman repository, klik  Add file  >  Upload files.
+3. Buka folder hasil ekstrak, BLOK semua isinya
+   (index.html, foto.jpg, folder games), lalu SERET (drag) ke
+   halaman GitHub. Folder "games" ikut terunggah beserta isinya.
+   (Pakai Chrome/Edge di laptop. Jangan pakai tombol "choose your
+    files" karena tombol itu tidak bisa memilih folder.)
+4. Tunggu sampai semua file muncul di daftar.
+5. Klik tombol hijau "Commit changes".
+6. Periksa: di repository harus ada index.html, foto.jpg, dan
+   folder games (klik folder itu, harus ada 16 file g_....html).
+
+---------------------------------------------------------------------
+LANGKAH 4 — AKTIFKAN GITHUB PAGES
+---------------------------------------------------------------------
+1. Di repository, klik tab  Settings  (ikon roda gigi).
+2. Menu kiri: klik  Pages.
+3. Bagian "Build and deployment":
+     Source : Deploy from a branch
+     Branch : main      Folder : / (root)
+   Klik Save.
+4. Tunggu 1–3 menit, lalu muat ulang halaman Settings > Pages.
+   Akan muncul: "Your site is live at
+   https://USERNAME.github.io/ruang-belajar/"
+5. Buka alamat itu. Selesai! Bagikan link ini ke siswa.
+
+---------------------------------------------------------------------
+LANGKAH 5 — MENCOBA KAMERA
+---------------------------------------------------------------------
+1. Buka web > pilih game bertanda 📷 Kamera > Main Sekarang.
+2. Pilih mode Sensor Tangan di dalam game.
+3. Browser bertanya izin kamera > pilih  Izinkan / Allow.
+   Jika terlanjur menolak: klik ikon gembok di kiri alamat web >
+   Kamera > Izinkan > muat ulang halaman.
+
+---------------------------------------------------------------------
+MENGUBAH / MENAMBAH ISI NANTI
+---------------------------------------------------------------------
+- Ganti file: Add file > Upload files > seret file baru dengan
+  NAMA YANG SAMA > Commit changes. Web otomatis diperbarui (±1 menit).
+- Tambah game baru:
+    a. Upload file game ke folder games (masuk folder games dulu,
+       lalu Add file > Upload files). Contoh: g_game_baru.html
+    b. Edit index.html (klik file > ikon pensil), cari  "games":[
+       lalu salin satu baris game dan ubah isinya
+       (judul, file:"g_game_baru", mapel, ikon, warna, desk).
+    c. Commit changes.
+- Tambah video: edit index.html, cari "videos":[ lalu tambahkan
+  kode video, contoh "K_ZS2iC0W7I".
+  (Atau minta Claude membuatkan index.html baru.)
+
+Catatan: semua game memuat Three.js / MediaPipe dari internet,
+jadi perangkat siswa perlu terhubung internet.

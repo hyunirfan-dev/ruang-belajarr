@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pojok Baca 3D Interaktif - Gerakan Literasi Sekolah</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- MediaPipe Hands & Camera Utils -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            background-color: #0f172a;
+        }
+        .font-serif-elegant {
+            font-family: 'Playfair Display', serif;
+        }
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+        /* Virtual Finger Cursor */
+        #finger-cursor {
+            position: fixed;
+            width: 36px;
+            height: 36px;
+            margin-left: -18px;
+            margin-top: -18px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            display: none;
+            transition: transform 0.08s ease-out;
+            filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.8));
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(245, 158, 11, 0.5);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(245, 158, 11, 0.8);
+        }
+        /* Glassmorphism */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .glass-pill {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(251, 191, 36, 0.4);
+        }
+        /* 3D Floating Pin Labels */
+        .pin-label {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s;
+            z-index: 10;
+        }
+        .pin-label:hover, .pin-label.active-pin {
+            transform: translate(-50%, -50%) scale(1.15);
+            z-index: 20;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+        .pulse-dot::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            background-color: #f59e0b;
+            animation: pulse-ring 2s infinite;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body class="text-slate-100 antialiased">
+
+    <!-- 3D Scene Container -->
+    <div id="canvas-container"></div>
+
+    <!-- Container for 3D-tracked HTML Pins -->
+    <div id="pins-container" class="absolute inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- Virtual Hand Pointer Cursor (Dwell Click Ring) -->
+    <div id="finger-cursor">
+        <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="15" fill="rgba(245, 158, 11, 0.25)" stroke="rgba(255,255,255,0.6)" stroke-width="2"/>
+            <circle id="dwell-ring" cx="18" cy="18" r="15" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-dasharray="94.2" stroke-dashoffset="94.2" stroke-linecap="round"/>
+            <circle cx="18" cy="18" r="4" fill="#ffffff"/>
+        </svg>
+    </div>
+
+    <!-- Top Header & Control Bar -->
+    <header class="fixed top-0 left-0 right-0 z-30 p-3 md:p-5 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+        <!-- Brand / Title -->
+        <div class="glass-panel px-4 py-2.5 rounded-2xl flex items-center gap-3 pointer-events-auto shadow-xl">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-slate-950 shadow-lg shadow-amber-500/20">
+                <i data-lucide="book-open-check" class="w-6 h-6 stroke-[2.2]"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">Gerakan Literasi Sekolah</span>
+                </div>
+                <h1 class="text-base md:text-lg font-bold tracking-tight text-white">Pojok Baca Kelas 3D Interaktif</h1>
+            </div>
+        </div>
+
+        <!-- Interactive Controls -->
+        <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+            <!-- Toggle Hand Sensor Button -->
+            <button id="btn-hand-sensor" onclick="toggleHandSensor()" class="glass-panel hover:bg-amber-500/20 border-amber-500/40 text-amber-200 px-3.5 py-2.5 rounded-xl text-xs md:text-sm font-semibold flex items-center gap-2 transition-all shadow-lg active:scale-95">
+                <span class="relative flex h-2.5 w-2.5">
+                    <span id="sensor-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                    <span id="sensor-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+                </span>
+                <i data-lucide="hand" class="w-4 h-4"></i>
+                <span id="sensor-btn-text">Aktifkan Sensor Jari</span>
+            </button>
+
+            <!-- Toggle Simulasi Jari (Fallback without Webcam) -->
+            <button id="btn-sim-sensor" onclick="toggleTouchFingerMode()" class="glass-panel hover:bg-slate-800 text-slate-200 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium flex items-center gap-2 transition-all shadow-lg active:scale-95" title="Gunakan kursor sebagai jari virtual jika tidak ada kamera">
+                <i data-lucide="pointer" class="w-4 h-4 text-sky-400"></i>
+                <span class="hidden sm:inline">Mode Tunjuk Kursor</span>
+            </button>
+
+            <!-- Toggle Ambience (Day / Warm Cozy) -->
+            <button onclick="toggleLightingMood()" class="glass-panel hover:bg-slate-800 text-slate-200 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium flex items-center gap-2 transition-all shadow-lg active:scale-95" title="Ubah Suasana Cahaya">
+                <i id="mood-icon" data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
+                <span id="mood-text" class="hidden md:inline">Suasana Pagi</span>
+            </button>
+
+            <!-- Reset Camera -->
+            <button onclick="resetCameraView()" class="glass-panel hover:bg-slate-800 text-slate-200 p-2.5 rounded-xl transition-all shadow-lg active:scale-95" title="Reset Sudut Pandang Kamera">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Guide Modal Trigger -->
+            <button onclick="toggleGuideModal(true)" class="glass-panel hover:bg-slate-800 text-amber-300 p-2.5 rounded-xl transition-all shadow-lg active:scale-95" title="Panduan Penggunaan & Standar Literasi">
+                <i data-lucide="help-circle" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Left Floating Bar: Quick Component Selector -->
+    <aside class="fixed left-3 md:left-5 top-24 bottom-24 z-20 flex flex-col justify-between pointer-events-none w-60 md:w-64">
+        <!-- List of Must-Have Reading Corner Items -->
+        <div class="glass-panel rounded-2xl p-3 pointer-events-auto shadow-2xl flex flex-col max-h-[62vh]">
+            <div class="flex items-center justify-between px-1 pb-2 mb-2 border-b border-slate-700/70">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">8 Komponen Wajib</h2>
+                </div>
+                <span id="explored-counter" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">0/8</span>
+            </div>
+            <p class="text-[11px] text-slate-400 px-1 mb-2 leading-relaxed">
+                Tunjuk dengan <span class="text-amber-300 font-medium">jari telunjuk</span> di depan kamera atau klik daftar di bawah:
+            </p>
+            <div id="items-list" class="space-y-1.5 overflow-y-auto pr-1 flex-1">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </div>
+
+        <!-- Webcam Hand Tracking Preview Box -->
+        <div id="webcam-panel" class="glass-panel rounded-2xl p-2.5 pointer-events-auto shadow-2xl hidden transition-all duration-300">
+            <div class="flex items-center justify-between mb-1.5 px-1">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-[11px] font-bold text-slate-200">Sensor Jari AI Aktif</span>
+                </div>
+                <button onclick="toggleHandSensor()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+            <div class="relative rounded-xl overflow-hidden bg-slate-950 aspect-[4/3] border border-amber-500/30">
+                <video id="webcam-video" class="hidden" playsinline></video>
+                <canvas id="webcam-canvas" class="w-full h-full object-cover transform -scale-x-100"></canvas>
+                <div id="hand-status-badge" class="absolute bottom-1.5 left-1.5 right-1.5 bg-slate-900/85 backdrop-blur px-2 py-1 rounded-lg text-[10px] text-center text-amber-300 font-medium truncate">
+                    Mencari tangan di kamera...
+                </div>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1.5 text-center leading-tight">
+                Arahkan <b>ujung jari telunjuk</b> ke titik objek & tahan 1 detik untuk membuka info.
+            </p>
+        </div>
+    </aside>
+
+    <!-- Right Floating Panel: Detailed Literacy Information -->
+    <aside id="detail-panel" class="fixed right-3 md:right-5 top-24 bottom-20 z-20 w-[92vw] sm:w-80 md:w-96 pointer-events-none flex flex-col justify-end sm:justify-start translate-x-[110%] transition-transform duration-300 ease-out">
+        <div class="glass-panel rounded-2xl p-5 pointer-events-auto shadow-2xl border border-amber-500/30 flex flex-col max-h-full overflow-y-auto">
+            <!-- Header -->
+            <div class="flex items-start justify-between gap-3 mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div id="detail-icon-box" class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+                        <i data-lucide="book" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span id="detail-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Komponen Utama</span>
+                        <h3 id="detail-title" class="text-lg font-bold text-white leading-snug mt-0.5">Rak Buku Berjenjang</h3>
+                    </div>
+                </div>
+                <button onclick="closeDetailPanel()" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Description -->
+            <p id="detail-desc" class="text-xs md:text-sm text-slate-300 leading-relaxed mb-4">
+                Deskripsi komponen pojok baca akan tampil di sini secara lengkap.
+            </p>
+
+            <!-- Why Must Have in Reading Corner -->
+            <div class="bg-slate-900/70 border border-slate-700/80 rounded-xl p-3.5 mb-3.5">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5 mb-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    Apa Saja yang Harus Ada?
+                </h4>
+                <ul id="detail-checklist" class="space-y-1.5 text-xs text-slate-200">
+                    <!-- Dynamic list -->
+                </ul>
+            </div>
+
+            <!-- Literacy Impact Box -->
+            <div class="bg-gradient-to-br from-emerald-950/60 to-slate-900/80 border border-emerald-500/30 rounded-xl p-3.5 mb-4">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5 mb-1">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    Dampak Peningkatan Literasi
+                </h4>
+                <p id="detail-impact" class="text-xs text-emerald-100/90 leading-relaxed">
+                    Meningkatkan minat baca siswa melalui visual yang menarik.
+                </p>
+            </div>
+
+            <!-- Navigation Footer inside Card -->
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800 mt-auto">
+                <button onclick="navigateItem(-1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1 transition">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i> Sebelumnya
+                </button>
+                <span id="detail-step-indicator" class="text-xs text-slate-400 font-medium">1 / 8</span>
+                <button onclick="navigateItem(1)" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1 transition">
+                    Selanjutnya <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Bottom Helper / Gesture Bar -->
+    <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none w-[95vw] max-w-2xl">
+        <div class="glass-panel px-4 py-2.5 rounded-2xl pointer-events-auto shadow-xl flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+            <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">Tips Kontrol</span>
+                <span id="control-hint-text">Geser layar untuk memutar ruangan 3D • Klik/Tunjuk angka untuk penjelasan komponen</span>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                <span class="flex items-center gap-1"><i data-lucide="mouse" class="w-3.5 h-3.5 text-amber-400"></i> Putar & Zoom</span>
+                <span class="flex items-center gap-1"><i data-lucide="hand" class="w-3.5 h-3.5 text-emerald-400"></i> Tunjuk Jari</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast Notification (No alert() used) -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div class="glass-panel border-amber-400/50 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs md:text-sm font-medium text-white">
+            <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span id="toast-message">Notifikasi</span>
+        </div>
+    </div>
+
+    <!-- Guide / Welcome Modal -->
+    <div id="guide-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md">
+        <div class="glass-panel max-w-lg w-full rounded-3xl p-6 md:p-7 border border-amber-500/30 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-slate-950 font-bold">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-white font-serif-elegant">Selamat Datang di Pojok Baca 3D</h2>
+                        <p class="text-xs text-amber-300">Simulasi Standar Ruang Literasi Kelas yang Elegan & Inspiratif</p>
+                    </div>
+                </div>
+                <button onclick="toggleGuideModal(false)" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs md:text-sm text-slate-300 leading-relaxed mb-6">
+                <p>
+                    Visualisasi 3 Dimensi ini dirancang sebagai referensi sekolah untuk membangun <b>Pojok Baca Kelas</b> yang nyaman, estetis, dan efektif meningkatkan minat baca siswa.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div class="bg-slate-900/80 border border-slate-700/80 p-3.5 rounded-2xl">
+                        <div class="flex items-center gap-2 font-bold text-amber-300 mb-1">
+                            <i data-lucide="hand" class="w-4 h-4"></i> 1. Sensor Jari (Webcam AI)
+                        </div>
+                        <p class="text-xs text-slate-400">
+                            Klik <b>"Aktifkan Sensor Jari"</b>, lalu arahkan jari telunjuk Anda ke depan kamera untuk menunjuk elemen di pojok baca. Tahan jari selama 1 detik pada titik objek.
+                        </p>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-700/80 p-3.5 rounded-2xl">
+                        <div class="flex items-center gap-2 font-bold text-sky-300 mb-1">
+                            <i data-lucide="pointer" class="w-4 h-4"></i> 2. Sentuh / Kursor Langsung
+                        </div>
+                        <p class="text-xs text-slate-400">
+                            Anda juga dapat langsung mengeklik titik angka (1–8) di ruangan 3D atau menggunakan <b>Mode Tunjuk Kursor</b> tanpa memerlukan kamera.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2.5">
+                <button onclick="toggleGuideModal(false)" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs md:text-sm font-semibold text-slate-200 transition">
+                    Jelajahi dengan Mouse/Layar
+                </button>
+                <button onclick="toggleGuideModal(false); toggleHandSensor();" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 text-xs md:text-sm font-bold flex items-center gap-2 shadow-lg shadow-amber-500/20 transition">
+                    <i data-lucide="camera" class="w-4 h-4"></i> Mulai dengan Sensor Jari
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Data 8 Komponen Wajib Pojok Baca Kelas (Gerakan Literasi Sekolah)
+        const LITERACY_ITEMS = [
+            {
+                id: 1,
+                title: "Rak Buku Berjenjang & Terbuka",
+                badge: "Koleksi Utama",
+                icon: "library",
+                position: { x: -2.4, y: 1.65, z: -3.1 },
+                camTarget: { x: -1.6, y: 1.5, z: -1.8 },
+                camPos: { x: 1.2, y: 2.3, z: 2.2 },
+                desc: "Rak kayu ergonomis dengan desain menghadap ke depan (front-facing display) dan rak bertingkat yang mudah dijangkau oleh tinggi badan siswa.",
+                checklist: [
+                    "Buku pengayaan fiksi (cerita rakyat, novel anak, komik edukasi) & nonfiksi (ensiklopedia, biografi).",
+                    "Sistem pelabelan warna berdasarkan jenjang kemampuan baca (Level Pemula, Menengah, Mahir).",
+                    "Sampul buku dipajang menghadap depan agar memancing rasa ingin tahu visual siswa.",
+                    "Rotasi buku berkala setiap 2 minggu bekerja sama dengan perpustakaan sekolah."
+                ],
+                impact: "Memudahkan siswa memilih buku yang sesuai minat dan tingkat keterbacaannya, sehingga menurunkan rasa bosan dan meningkatkan frekuensi membaca mandiri."
+            },
+            {
+                id: 2,
+                title: "Pohon Literasi & Daun Karya",
+                badge: "Apresiasi Membaca",
+                icon: "tree-pine",
+                position: { x: -3.2, y: 2.3, z: 0.4 },
+                camTarget: { x: -2.5, y: 1.9, z: 0.3 },
+                camPos: { x: 1.0, y: 2.3, z: 2.6 },
+                desc: "Instalasi pohon tiga dimensi di sudut dinding tempat siswa menggantungkan 'daun literasi' berisi judul buku yang telah selesai dibaca beserta intisarinya.",
+                checklist: [
+                    "Kertas catatan berbentuk daun warna-warni untuk menuliskan judul buku, pengarang, dan pesan moral.",
+                    "Target daun bulanan kelas untuk membangun semangat kolaborasi.",
+                    "Apresiasi 'Raja/Ratu Literasi Bulanan' yang ditempel pada batang pohon.",
+                    "Kutipan tokoh inspiratif di sekitar dahan pohon."
+                ],
+                impact: "Mengubah aktivitas membaca yang abstrak menjadi pencapaian visual yang membanggakan. Semakin rimbun daunnya, semakin tinggi motivasi kolektif satu kelas."
+            },
+            {
+                id: 3,
+                title: "Karpet Hangat & Beanbag Baca",
+                badge: "Kenyamanan Ergonomis",
+                icon: "sofa",
+                position: { x: -0.6, y: 0.45, z: -0.6 },
+                camTarget: { x: -0.6, y: 0.6, z: -0.6 },
+                camPos: { x: 2.6, y: 2.2, z: 2.8 },
+                desc: "Area duduk lesehan beralaskan karpet lembut, bantal duduk warna hangat, dan sofa beanbag empuk yang membedakan suasana pojok baca dari bangku belajar formal.",
+                checklist: [
+                    "Karpet bersih anti-slip dengan warna menenangkan (krem hangat / hijau sage).",
+                    "Beanbag ergonomis dan bantal duduk (floor cushion) yang mudah dicuci.",
+                    "Aturan kebersihan area (melepas alas kaki & menjaga kerapian setelah membaca).",
+                    "Kapasitas duduk santai untuk 4–6 siswa sekaligus saat jam istirahat atau sesi 15 menit membaca."
+                ],
+                impact: "Menciptakan asosiasi psikologis bahwa membaca adalah kegiatan rekreasi yang menyenangkan dan menenangkan, bukan beban tugas akademik."
+            },
+            {
+                id: 4,
+                title: "Mading & Papan Jurnal Membaca",
+                badge: "Ekspresi & Tindak Lanjut",
+                icon: "clipboard-list",
+                position: { x: 1.2, y: 2.15, z: -3.35 },
+                camTarget: { x: 0.8, y: 1.8, z: -2.4 },
+                camPos: { x: 1.8, y: 2.2, z: 1.8 },
+                desc: "Papan buletin berbingkai kayu untuk memajang resensi buku singkat, puisi, komik strip buatan siswa, serta grafik progres membaca harian (Reading Log).",
+                checklist: [
+                    "Matriks/Grafik Progres Membaca 15 Menit Sebelum Pelajaran (Permendikbud No. 23 Tahun 2015).",
+                    "Sudut Resensi Teman Sebaya: Rekomendasi buku terbaik minggu ini oleh siswa.",
+                    "Karya tulis siswa (cerpen, pantun, mind-map isi buku).",
+                    "Kamus mini / Daftar 'Kosakata Baru Minggu Ini' untuk memperkaya perbendaharaan kata."
+                ],
+                impact: "Melatih kemampuan berpikir kritis dan literasi menulis (merangkum, mengulas, dan mencipta karya baru dari hasil bacaan)."
+            },
+            {
+                id: 5,
+                title: "Meja Bundar Diskusi & Jurnal",
+                badge: "Kolaborasi Literasi",
+                icon: "edit-3",
+                position: { x: 0.5, y: 0.65, z: -0.3 },
+                camTarget: { x: 0.3, y: 0.7, z: -0.4 },
+                camPos: { x: 2.8, y: 2.1, z: 2.2 },
+                desc: "Meja kayu bundar rendah di tengah karpet lengkap dengan buku jurnal baca harian dan alat tulis warna untuk mencatat ide penting.",
+                checklist: [
+                    "Buku Jurnal Membaca Siswa (mencatat tanggal, halaman, dan refleksi singkat).",
+                    "Wadah alat tulis warna, pembatas buku (bookmark) kreatif, dan kaca pembesar sains.",
+                    "Kartu pemantik diskusi ('Siapa tokoh favoritmu?', 'Jika kamu penulisnya, bagaimana akhir ceritanya?')."
+                ],
+                impact: "Memfasilitasi budaya diskusi buku (book talk) antar-teman dan membiasakan siswa mendokumentasikan jejak literasi mereka."
+            },
+            {
+                id: 6,
+                title: "Stasiun Literasi Digital & Audio",
+                badge: "Multimoda & Inklusif",
+                icon: "tablet",
+                position: { x: 2.5, y: 1.15, z: -2.6 },
+                camTarget: { x: 2.0, y: 1.1, z: -2.0 },
+                camPos: { x: 3.2, y: 2.1, z: 1.4 },
+                desc: "Sudut literasi modern yang dilengkapi perangkat tablet e-book (perpustakaan digital Kemendikbud/iPusnas) dan headphone untuk buku cerita audio (audiobook).",
+                checklist: [
+                    "Akses terkurasi ke platform buku digital resmi (Buku Kemendikbud, Let's Read, iPusnas).",
+                    "Headphone untuk mendengarkan cerita rakyat audio atau pelafalan bahasa asing.",
+                    "Kode QR terbingkai di meja yang langsung mengarah ke koleksi e-book bulanan sekolah.",
+                    "Bola dunia (Globe) interaktif untuk menghubungkan bacaan dengan lokasi geografis nyata."
+                ],
+                impact: "Menjangkau siswa dengan gaya belajar auditori dan visual-digital serta melatih kecakapan literasi digital sejak dini."
+            },
+            {
+                id: 7,
+                title: "Pencahayaan Alami & Lampu Baca",
+                badge: "Kesehatan Visual",
+                icon: "lamp-floor",
+                position: { x: -3.25, y: 1.85, z: -2.1 },
+                camTarget: { x: -2.3, y: 1.5, z: -1.6 },
+                camPos: { x: 1.2, y: 2.2, z: 2.4 },
+                desc: "Perpaduan jendela kelas yang memberikan cahaya matahari alami tidak menyilaukan serta lampu lantai (standing lamp) bersuhu hangat (warm white).",
+                checklist: [
+                    "Posisi pojok baca dekat ventilasi/jendela agar sirkulasi udara segar dan terang alami.",
+                    "Lampu baca warm-white (3000K-4000K) yang nyaman di mata saat cuaca mendung.",
+                    "Arah datang cahaya tidak menimbulkan bayangan yang menutupi halaman buku."
+                ],
+                impact: "Menjaga kesehatan mata siswa dan menghadirkan atmosfer ruang baca layaknya perpustakaan kafe modern yang betah disinggahi."
+            },
+            {
+                id: 8,
+                title: "Tanaman Hijau & Dekorasi Estetis",
+                badge: "Suasana Asri & Segar",
+                icon: "flower-2",
+                position: { x: 2.75, y: 1.0, z: -0.5 },
+                camTarget: { x: 2.1, y: 1.0, z: -0.6 },
+                camPos: { x: 3.4, y: 2.0, z: 2.4 },
+                desc: "Kehadiran tanaman indoor hidup (seperti Lidah Mertua / Monstera) dan banner motivasi gantung yang mempercantik estetika ruangan.",
+                checklist: [
+                    "Tanaman dalam pot yang mudah dirawat dan menghasilkan oksigen di dalam kelas.",
+                    "Jadwal piket penyiraman dan perawatan pojok baca oleh siswa.",
+                    "Poster kutipan literasi dengan tipografi elegan yang mudah dibaca dari kejauhan.",
+                    "Kotak saran buku ('Buku Apa yang Ingin Kamu Baca Bulan Depan?')."
+                ],
+                impact: "Menurunkan tingkat stres siswa, menyegarkan fokus otak saat membaca, dan menumbuhkan rasa memiliki terhadap kerapian ruang kelas."
+            }
+        ];
+
+        const exploredSet = new Set();
+        let activeItemIndex = -1;
+        let isTouchFingerMode = false;
+        let isHandSensorActive = false;
+        let isCozyNightMood = false;
+
+        let scene, camera, renderer;
+        let ambientLight, sunLight, floorLampLight, fairyLight1, fairyLight2;
+        let interactiveMeshes = [];
+        let pinElements = [];
+
+        // Camera Orbit State
+        let camSpherical = {
+            radius: 6.4,
+            theta: Math.PI / 4.2, // horizontal angle
+            phi: Math.PI / 2.85,  // vertical angle
+            target: new THREE.Vector3(-0.3, 1.2, -0.8)
+        };
+        let desiredCam = {
+            radius: 6.4,
+            theta: Math.PI / 4.2,
+            phi: Math.PI / 2.85,
+            target: new THREE.Vector3(-0.3, 1.2, -0.8)
+        };
+        let isDraggingScene = false;
+        let prevPointer = { x: 0, y: 0 };
+
+        function init3DScene() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f172a);
+            scene.fog = new THREE.FogExp2(0x0f172a, 0.035);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            container.appendChild(renderer.domElement);
+
+            setupLights();
+            buildReadingCornerRoom();
+            createFloatingPins();
+            renderSidebarList();
+            setupInteractionListeners();
+
+            window.addEventListener('resize', onWindowResize);
+            animate();
+        }
+
+        function setupLights() {
+            ambientLight = new THREE.AmbientLight(0xfff8eb, 0.68);
+            scene.add(ambientLight);
+
+            // Main Sunlight coming from window/top-right
+            sunLight = new THREE.DirectionalLight(0xfffaed, 0.9);
+            sunLight.position.set(5, 8, 5);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 2048;
+            sunLight.shadow.mapSize.height = 2048;
+            sunLight.shadow.camera.near = 0.5;
+            sunLight.shadow.camera.far = 22;
+            const d = 6;
+            sunLight.shadow.camera.left = -d;
+            sunLight.shadow.camera.right = d;
+            sunLight.shadow.camera.top = d;
+            sunLight.shadow.camera.bottom = -d;
+            sunLight.shadow.bias = -0.0005;
+            scene.add(sunLight);
+
+            // Warm Standing Lamp Light
+            floorLampLight = new THREE.PointLight(0xffb74d, 1.15, 7, 1.8);
+            floorLampLight.position.set(-3.1, 2.25, -2.4);
+            floorLampLight.castShadow = true;
+            scene.add(floorLampLight);
+
+            // Decorative Warm Accents
+            fairyLight1 = new THREE.PointLight(0xffd584, 0.5, 5);
+            fairyLight1.position.set(-1.5, 2.8, -2.8);
+            scene.add(fairyLight1);
+
+            fairyLight2 = new THREE.PointLight(0x38bdf8, 0.35, 5);
+            fairyLight2.position.set(2.4, 2.0, -2.3);
+            scene.add(fairyLight2);
+        }
+
+        function buildReadingCornerRoom() {
+            const roomGroup = new THREE.Group();
+
+            // Materials
+            const floorMat = new THREE.MeshStandardMaterial({ color: 0xc89d66, roughness: 0.45, metalness: 0.05 });
+            const wallCreamMat = new THREE.MeshStandardMaterial({ color: 0xf7f3e8, roughness: 0.85 });
+            const wallSageMat = new THREE.MeshStandardMaterial({ color: 0xdbe7dd, roughness: 0.85 });
+            const woodOakMat = new THREE.MeshStandardMaterial({ color: 0xb47b44, roughness: 0.5 });
+            const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x6e4726, roughness: 0.55 });
+            const goldAccentMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.25, metalness: 0.7 });
+
+            // 1. Wooden Parquet Floor Base
+            const floorGeo = new THREE.BoxGeometry(8, 0.25, 8);
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.position.set(0, -0.125, 0);
+            floor.receiveShadow = true;
+            roomGroup.add(floor);
+
+            // Subtle floor plank lines
+            for (let i = -3.5; i <= 3.5; i += 0.5) {
+                const strip = new THREE.Mesh(
+                    new THREE.BoxGeometry(7.9, 0.005, 0.02),
+                    new THREE.MeshBasicMaterial({ color: 0xa67946, transparent: true, opacity: 0.45 })
+                );
+                strip.position.set(0, 0.003, i);
+                roomGroup.add(strip);
+            }
+
+            // 2. Back Wall (Cream with Wooden Wainscoting)
+            const backWall = new THREE.Mesh(new THREE.BoxGeometry(8, 4.2, 0.25), wallCreamMat);
+            backWall.position.set(0, 2.0, -3.875);
+            backWall.receiveShadow = true;
+            roomGroup.add(backWall);
+
+            const backWainscot = new THREE.Mesh(new THREE.BoxGeometry(7.9, 1.1, 0.06), woodOakMat);
+            backWainscot.position.set(0, 0.55, -3.73);
+            backWainscot.receiveShadow = true;
+            roomGroup.add(backWainscot);
+
+            // 3. Left Wall (Sage Green Literacy Wall)
+            const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 4.2, 8), wallSageMat);
+            leftWall.position.set(-3.875, 2.0, 0);
+            leftWall.receiveShadow = true;
+            roomGroup.add(leftWall);
+
+            const leftWainscot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.1, 7.9), woodOakMat);
+            leftWainscot.position.set(-3.73, 0.55, 0);
+            leftWainscot.receiveShadow = true;
+            roomGroup.add(leftWainscot);
+
+            // 4. Elegant Header Sign on Back Wall: "POJOK LITERASI"
+            const signBoard = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.52, 0.08), darkWoodMat);
+            signBoard.position.set(-1.0, 3.45, -3.7);
+            signBoard.castShadow = true;
+            roomGroup.add(signBoard);
+
+            const signGoldBorder = new THREE.Mesh(new THREE.BoxGeometry(3.28, 0.42, 0.09), goldAccentMat);
+            signGoldBorder.position.set(-1.0, 3.45, -3.7);
+            roomGroup.add(signGoldBorder);
+
+            // Create Canvas Texture for "POJOK BACA KELAS" Banner
+            const bannerCanvas = document.createElement('canvas');
+            bannerCanvas.width = 512;
+            bannerCanvas.height = 96;
+            const bCtx = bannerCanvas.getContext('2d');
+            bCtx.fillStyle = '#1e293b';
+            bCtx.fillRect(0, 0, 512, 96);
+            bCtx.fillStyle = '#fbbf24';
+            bCtx.font = 'bold 34px Georgia, serif';
+            bCtx.textAlign = 'center';
+            bCtx.textBaseline = 'middle';
+            bCtx.fillText('✨ POJOK BACA KELAS ✨', 256, 48);
+            const bannerTex = new THREE.CanvasTexture(bannerCanvas);
+            const signFace = new THREE.Mesh(
+                new THREE.PlaneGeometry(3.18, 0.34),
+                new THREE.MeshBasicMaterial({ map: bannerTex })
+            );
+            signFace.position.set(-1.0, 3.45, -3.65);
+            roomGroup.add(signFace);
+
+            // --- COMPONENT 1: RAK BUKU BERJENJANG (Back-left) ---
+            const shelfGroup = new THREE.Group();
+            shelfGroup.position.set(-2.35, 0, -3.35);
+
+            // Outer frame
+            const shelfBack = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.6, 0.06), woodOakMat);
+            shelfBack.position.set(0, 1.3, -0.22);
+            shelfBack.castShadow = true;
+            shelfGroup.add(shelfBack);
+
+            const sideLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.6, 0.5), darkWoodMat);
+            sideLeft.position.set(-1.01, 1.3, 0);
+            sideLeft.castShadow = true;
+            shelfGroup.add(sideLeft);
+
+            const sideRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.6, 0.5), darkWoodMat);
+            sideRight.position.set(1.01, 1.3, 0);
+            sideRight.castShadow = true;
+            shelfGroup.add(sideRight);
+
+            // 5 Horizontal Shelves + Colorful Books
+            const bookPalette = [0xef4444, 0xf59e0b, 0x10b981, 0x3b82f6, 0x8b5cf6, 0xec4899, 0x14b8a6, 0xf97316];
+            for (let s = 0; s < 5; s++) {
+                const yPos = 0.1 + s * 0.6;
+                const plank = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.06, 0.5), darkWoodMat);
+                plank.position.set(0, yPos, 0);
+                plank.castShadow = true;
+                plank.receiveShadow = true;
+                shelfGroup.add(plank);
+
+                if (s < 4) {
+                    // Populate books on this level
+                    let xCursor = -0.88;
+                    while (xCursor < 0.82) {
+                        const bWidth = 0.05 + Math.random() * 0.04;
+                        const bHeight = 0.34 + Math.random() * 0.12;
+                        const bColor = bookPalette[Math.floor(Math.random() * bookPalette.length)];
+                        const bookMesh = new THREE.Mesh(
+                            new THREE.BoxGeometry(bWidth, bHeight, 0.32),
+                            new THREE.MeshStandardMaterial({ color: bColor, roughness: 0.4 })
+                        );
+                        bookMesh.position.set(xCursor + bWidth / 2, yPos + 0.03 + bHeight / 2, 0.02);
+                        if (Math.random() > 0.82) {
+                            bookMesh.rotation.z = -0.15;
+                            xCursor += 0.06;
+                        }
+                        bookMesh.castShadow = true;
+                        shelfGroup.add(bookMesh);
+                        xCursor += bWidth + 0.015;
+                    }
+                }
+            }
+            registerInteractiveGroup(shelfGroup, 0);
+            roomGroup.add(shelfGroup);
+
+            // --- COMPONENT 2: POHON LITERASI & DAUN KARYA (Left Wall) ---
+            const treeGroup = new THREE.Group();
+            treeGroup.position.set(-3.68, 0, 0.5);
+
+            // Tree Trunk against wall
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.7 });
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.24, 2.5, 10), trunkMat);
+            trunk.position.set(0.05, 1.25, 0);
+            trunk.castShadow = true;
+            treeGroup.add(trunk);
+
+            // Branches & Leaf Canopy with Hanging Reading Notes
+            const foliageColors = [0x15803d, 0x16a34a, 0x22c55e, 0x4ade80];
+            const canopyOffsets = [
+                { x: 0.15, y: 2.5, z: 0, r: 0.65 },
+                { x: 0.18, y: 2.2, z: -0.55, r: 0.5 },
+                { x: 0.18, y: 2.25, z: 0.55, r: 0.5 },
+                { x: 0.22, y: 2.85, z: -0.25, r: 0.45 },
+                { x: 0.22, y: 2.8, z: 0.3, r: 0.45 }
+            ];
+            canopyOffsets.forEach((c, idx) => {
+                constfoliage = new THREE.Mesh(
+                    new THREE.DodecahedronGeometry(c.r, 1),
+                    new THREE.MeshStandardMaterial({ color: foliageColors[idx % foliageColors.length], roughness: 0.6 })
+                );
+                constfoliage.scale.set(0.45, 0.85, 1);
+                constfoliage.position.set(c.x, c.y, c.z);
+                constfoliage.castShadow = true;
+                treeGroup.add(constfoliage);
+            });
+
+            // Colorful Student Leaf Notes stuck on the tree
+            const noteColors = [0xfef08a, 0xfdba74, 0xf9a8d4, 0x7dd3fc, 0xfde047];
+            for (let n = 0; n < 18; n++) {
+                const note = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.02, 0.14, 0.11),
+                    new THREE.MeshStandardMaterial({ color: noteColors[n % noteColors.length], roughness: 0.3 })
+                );
+                const angleZ = (Math.random() - 0.5) * 1.4;
+                const heightY = 1.9 + Math.random() * 1.1;
+                note.position.set(0.32 + Math.random() * 0.12, heightY, angleZ);
+                note.rotation.x = (Math.random() - 0.5) * 0.4;
+                treeGroup.add(note);
+            }
+            registerInteractiveGroup(treeGroup, 1);
+            roomGroup.add(treeGroup);
+
+            // --- COMPONENT 3: KARPET HANGAT & BEANBAG BACA (Center Floor) ---
+            const seatingGroup = new THREE.Group();
+            seatingGroup.position.set(-0.3, 0, -0.4);
+
+            // Layered Circular Rug
+            const outerRug = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.25, 2.25, 0.03, 48),
+                new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.9 })
+            );
+            outerRug.position.set(0, 0.015, 0);
+            outerRug.receiveShadow = true;
+            seatingGroup.add(outerRug);
+
+            const innerRug = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.95, 1.95, 0.036, 48),
+                new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 })
+            );
+            innerRug.position.set(0, 0.018, 0);
+            innerRug.receiveShadow = true;
+            seatingGroup.add(innerRug);
+
+            // Cozy Beanbag 1 (Terracotta Orange)
+            const beanbag1 = new THREE.Mesh(
+                new THREE.SphereGeometry(0.58, 24, 20),
+                new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.75 })
+            );
+            beanbag1.scale.set(1.05, 0.68, 1.0);
+            beanbag1.position.set(-1.15, 0.35, -0.75);
+            beanbag1.castShadow = true;
+            beanbag1.receiveShadow = true;
+            seatingGroup.add(beanbag1);
+
+            // Cozy Beanbag 2 (Teal Emerald)
+            const beanbag2 = new THREE.Mesh(
+                new THREE.SphereGeometry(0.55, 24, 20),
+                new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.75 })
+            );
+            beanbag2.scale.set(1.0, 0.65, 1.05);
+            beanbag2.position.set(-1.25, 0.34, 0.65);
+            beanbag2.castShadow = true;
+            beanbag2.receiveShadow = true;
+            seatingGroup.add(beanbag2);
+
+            // Floor Pillows / Cushions
+            const cushionColors = [0xf59e0b, 0xec4899, 0x6366f1];
+            const cushionCoords = [
+                { x: 0.2, z: -1.15 },
+                { x: 1.1, z: 0.75 },
+                { x: -0.2, z: 1.15 }
+            ];
+            cushionCoords.forEach((pos, idx) => {
+                const cushion = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.36, 0.38, 0.14, 24),
+                    new THREE.MeshStandardMaterial({ color: cushionColors[idx], roughness: 0.7 })
+                );
+                cushion.position.set(pos.x, 0.09, pos.z);
+                cushion.castShadow = true;
+                seatingGroup.add(cushion);
+            });
+
+            registerInteractiveGroup(seatingGroup, 2);
+            roomGroup.add(seatingGroup);
+
+            // --- COMPONENT 4: MADING & PAPAN JURNAL MEMBACA (Back Wall Center-Right) ---
+            const boardGroup = new THREE.Group();
+            boardGroup.position.set(0.85, 2.1, -3.72);
+
+            const boardFrame = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1.45, 0.07), darkWoodMat);
+            boardFrame.castShadow = true;
+            boardGroup.add(boardFrame);
+
+            const corkSurface = new THREE.Mesh(
+                new THREE.BoxGeometry(1.98, 1.28, 0.08),
+                new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.9 })
+            );
+            boardGroup.add(corkSurface);
+
+            // Pinned colorful student review cards & chart on the board
+            const cardConfigs = [
+                { x: -0.6, y: 0.3, w: 0.5, h: 0.4, c: 0xffffff },
+                { x: 0.0, y: 0.32, w: 0.52, h: 0.38, c: 0xfef08a },
+                { x: 0.62, y: 0.28, w: 0.48, h: 0.42, c: 0xe0f2fe },
+                { x: -0.55, y: -0.28, w: 0.55, h: 0.42, c: 0xdcfce7 },
+                { x: 0.15, y: -0.28, w: 0.75, h: 0.44, c: 0xfff1f2 }
+            ];
+            cardConfigs.forEach(cfg => {
+                const card = new THREE.Mesh(
+                    new THREE.BoxGeometry(cfg.w, cfg.h, 0.02),
+                    new THREE.MeshStandardMaterial({ color: cfg.c, roughness: 0.5 })
+                );
+                card.position.set(cfg.x, cfg.y, 0.045);
+                boardGroup.add(card);
+            });
+
+            registerInteractiveGroup(boardGroup, 3);
+            roomGroup.add(boardGroup);
+
+            // --- COMPONENT 5: MEJA BUNDAR DISKUSI & JURNAL (Center Rug) ---
+            const tableGroup = new THREE.Group();
+            tableGroup.position.set(0.25, 0, -0.35);
+
+            const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.06, 32), woodOakMat);
+            tableTop.position.set(0, 0.48, 0);
+            tableTop.castShadow = true;
+            tableTop.receiveShadow = true;
+            tableGroup.add(tableTop);
+
+            // 3 Wooden Legs
+            for (let l = 0; l < 3; l++) {
+                const angle = (l * Math.PI * 2) / 3;
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.46, 12), darkWoodMat);
+                leg.position.set(Math.cos(angle) * 0.45, 0.23, Math.sin(angle) * 0.45);
+                leg.castShadow = true;
+                tableGroup.add(leg);
+            }
+
+            // Open Reading Journal on the table
+            const openBookLeft = new THREE.Mesh(
+                new THREE.BoxGeometry(0.22, 0.02, 0.3),
+                new THREE.MeshStandardMaterial({ color: 0xffffff })
+            );
+            openBookLeft.position.set(-0.1, 0.52, 0.05);
+            openBookLeft.rotation.z = 0.06;
+            tableGroup.add(openBookLeft);
+
+            const openBookRight = new THREE.Mesh(
+                new THREE.BoxGeometry(0.22, 0.02, 0.3),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+            );
+            openBookRight.position.set(0.1, 0.52, 0.05);
+            openBookRight.rotation.z = -0.06;
+            tableGroup.add(openBookRight);
+
+            // Pencil Cup Holder
+            const cup = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.07, 0.06, 0.14, 16),
+                new THREE.MeshStandardMaterial({ color: 0xf59e0b })
+            );
+            cup.position.set(0.25, 0.58, -0.2);
+            tableGroup.add(cup);
+
+            registerInteractiveGroup(tableGroup, 4);
+            roomGroup.add(tableGroup);
+
+            // --- COMPONENT 6: STASIUN LITERASI DIGITAL & AUDIO (Back-Right) ---
+            const digitalGroup = new THREE.Group();
+            digitalGroup.position.set(2.55, 0, -2.75);
+
+            // Modern Desk
+            const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.07, 0.85), woodOakMat);
+            deskTop.position.set(0, 0.82, 0);
+            deskTop.castShadow = true;
+            deskTop.receiveShadow = true;
+            digitalGroup.add(deskTop);
+
+            const deskLegL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.75), darkWoodMat);
+            deskLegL.position.set(-0.62, 0.4, 0);
+            deskLegL.castShadow = true;
+            digitalGroup.add(deskLegL);
+
+            const deskLegR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.75), darkWoodMat);
+            deskLegR.position.set(0.62, 0.4, 0);
+            deskLegR.castShadow = true;
+            digitalGroup.add(deskLegR);
+
+            // E-Book Tablet Stand
+            const tabletFrame = new THREE.Mesh(
+                new THREE.BoxGeometry(0.45, 0.32, 0.03),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.2 })
+            );
+            tabletFrame.position.set(-0.25, 1.02, 0);
+            tabletFrame.rotation.x = -0.25;
+            tabletFrame.castShadow = true;
+            digitalGroup.add(tabletFrame);
+
+            const tabletScreen = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.4, 0.27),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+            );
+            tabletScreen.position.set(-0.25, 1.025, 0.017);
+            tabletScreen.rotation.x = -0.25;
+            digitalGroup.add(tabletScreen);
+
+            // Educational World Globe on Desk
+            const globeSphere = new THREE.Mesh(
+                new THREE.SphereGeometry(0.18, 24, 24),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 })
+            );
+            globeSphere.position.set(0.35, 1.1, -0.05);
+            globeSphere.castShadow = true;
+            digitalGroup.add(globeSphere);
+
+            const globeBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.06, 16), goldAccentMat);
+            globeBase.position.set(0.35, 0.88, -0.05);
+            digitalGroup.add(globeBase);
+
+            registerInteractiveGroup(digitalGroup, 5);
+            roomGroup.add(digitalGroup);
+
+            // --- COMPONENT 7: PENCAHAYAAN ALAMI & LAMPU BACA (Left Corner) ---
+            const lampGroup = new THREE.Group();
+            lampGroup.position.set(-3.2, 0, -2.25);
+
+            const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.06, 24), darkWoodMat);
+            lampBase.position.set(0, 0.03, 0);
+            lampGroup.add(lampBase);
+
+            const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 16), goldAccentMat);
+            lampPole.position.set(0, 1.1, 0);
+            lampPole.castShadow = true;
+            lampGroup.add(lampPole);
+
+            const lampShade = new THREE.Mesh(
+                new THREE.ConeGeometry(0.38, 0.45, 24, 1, true),
+                new THREE.MeshStandardMaterial({
+                    color: 0xfef3c7,
+                    emissive: 0xf59e0b,
+                    emissiveIntensity: 0.55,
+                    side: THREE.DoubleSide
+                })
+            );
+            lampShade.position.set(0, 2.2, 0);
+            lampGroup.add(lampShade);
+
+            // Bright Window on Left Wall behind Lamp
+            const windowFrame = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.65, 1.4), darkWoodMat);
+            windowFrame.position.set(-0.55, 2.25, 0.55);
+            lampGroup.add(windowFrame);
+
+            const windowGlass = new THREE.Mesh(
+                new THREE.BoxGeometry(0.12, 1.48, 1.24),
+                new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+            );
+            windowGlass.position.set(-0.54, 2.25, 0.55);
+            lampGroup.add(windowGlass);
+
+            registerInteractiveGroup(lampGroup, 6);
+            roomGroup.add(lampGroup);
+
+            // --- COMPONENT 8: TANAMAN HIJAU & DEKORASI ESTETIS (Right Foreground) ---
+            const plantGroup = new THREE.Group();
+            plantGroup.position.set(2.75, 0, -0.45);
+
+            // Ceramic Terracotta Pot
+            const pot = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.32, 0.24, 0.55, 20),
+                new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 })
+            );
+            pot.position.set(0, 0.275, 0);
+            pot.castShadow = true;
+            plantGroup.add(pot);
+
+            // Lush Green Leaves
+            const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.4 });
+            for (let p = 0; p < 7; p++) {
+                const angle = (p * Math.PI * 2) / 7;
+                const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), leafMat);
+                leaf.scale.set(0.45, 1.9, 0.85);
+                leaf.position.set(Math.cos(angle) * 0.14, 0.78 + (p % 2) * 0.12, Math.sin(angle) * 0.14);
+                leaf.rotation.z = Math.cos(angle) * 0.35;
+                leaf.rotation.x = Math.sin(angle) * 0.35;
+                leaf.castShadow = true;
+                plantGroup.add(leaf);
+            }
+
+            registerInteractiveGroup(plantGroup, 7);
+            roomGroup.add(plantGroup);
+
+            scene.add(roomGroup);
+        }
+
+        // Helper to tag 3D meshes with item index for Raycasting
+        function registerInteractiveGroup(group, itemIndex) {
+            group.traverse(child => {
+                if (child.isMesh) {
+                    child.userData.itemIndex = itemIndex;
+                    interactiveMeshes.push(child);
+                }
+            });
+        }
+
+        function createFloatingPins() {
+            const container = document.getElementById('pins-container');
+            container.innerHTML = '';
+            pinElements = [];
+
+            LITERACY_ITEMS.forEach((item, index) => {
+                const pin = document.createElement('div');
+                pin.className = 'pin-label group';
+                pin.dataset.index = index;
+                pin.onclick = () => selectLiteracyItem(index);
+
+                pin.innerHTML = `
+                    <div class="glass-pill px-2.5 py-1.5 rounded-full shadow-xl flex items-center gap-2 border-2 border-amber-400/80 hover:border-amber-500 transition-all">
+                        <span class="pulse-dot relative w-6 h-6 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs flex items-center justify-center shadow">
+                            ${item.id}
+                        </span>
+                        <span class="text-xs font-bold text-slate-800 pr-1.5 hidden sm:inline whitespace-nowrap">
+                            ${item.title.split('&')[0].trim()}
+                        </span>
+                    </div>
+                `;
+                container.appendChild(pin);
+                pinElements.push(pin);
+            });
+        }
+
+        function renderSidebarList() {
+            const listEl = document.getElementById('items-list');
+            listEl.innerHTML = '';
+
+            LITERACY_ITEMS.forEach((item, index) => {
+                const isExplored = exploredSet.has(index);
+                const isActive = activeItemIndex === index;
+
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-center justify-between gap-2 transition-all ${
+                    isActive
+                        ? 'bg-amber-500 text-slate-950 font-bold shadow-lg shadow-amber-500/25'
+                        : 'hover:bg-slate-800/80 text-slate-200'
+                }`;
+                btn.onclick = () => selectLiteracyItem(index);
+
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2.5 truncate">
+                        <span class="w-5 h-5 rounded-lg text-[11px] font-bold flex items-center justify-center shrink-0 ${
+                            isActive ? 'bg-slate-950 text-amber-400' : 'bg-slate-800 text-amber-400'
+                        }">${item.id}</span>
+                        <span class="truncate">${item.title}</span>
+                    </div>
+                    ${isExplored ? `<i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0 ${isActive ? 'text-slate-950' : 'text-emerald-400'}"></i>` : ''}
+                `;
+                listEl.appendChild(btn);
+            });
+
+            document.getElementById('explored-counter').textContent = `${exploredSet.size}/${LITERACY_ITEMS.length}`;
+            lucide.createIcons();
+        }
+
+        function selectLiteracyItem(index) {
+            if (index < 0 || index >= LITERACY_ITEMS.length) return;
+            activeItemIndex = index;
+            exploredSet.add(index);
+
+            const item = LITERACY_ITEMS[index];
+
+            // Smoothly move camera towards selected item
+            desiredCam.target.set(item.camTarget.x, item.camTarget.y, item.camTarget.z);
+            const dx = item.camPos.x - item.camTarget.x;
+            const dy = item.camPos.y - item.camTarget.y;
+            const dz = item.camPos.z - item.camTarget.z;
+            desiredCam.radius = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            desiredCam.theta = Math.atan2(dx, dz);
+            desiredCam.phi = Math.acos(Math.min(Math.max(dy / desiredCam.radius, -1), 1));
+
+            // Update Detail Panel UI
+            document.getElementById('detail-badge').textContent = `Komponen #${item.id} • ${item.badge}`;
+            document.getElementById('detail-title').textContent = item.title;
+            document.getElementById('detail-desc').textContent = item.desc;
+            document.getElementById('detail-impact').textContent = item.impact;
+            document.getElementById('detail-step-indicator').textContent = `${index + 1} / ${LITERACY_ITEMS.length}`;
+
+            const iconBox = document.getElementById('detail-icon-box');
+            iconBox.innerHTML = `<i data-lucide="${item.icon}" class="w-5 h-5"></i>`;
+
+            const checklistEl = document.getElementById('detail-checklist');
+            checklistEl.innerHTML = item.checklist.map(point => `
+                <li class="flex items-start gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0"></span>
+                    <span>${point}</span>
+                </li>
+            `).join('');
+
+            // Highlight active pin
+            pinElements.forEach((el, i) => {
+                el.classList.toggle('active-pin', i === index);
+            });
+
+            renderSidebarList();
+
+            // Slide in Detail Panel
+            const panel = document.getElementById('detail-panel');
+            panel.classList.remove('translate-x-[110%]');
+            lucide.createIcons();
+        }
+
+        function closeDetailPanel() {
+            document.getElementById('detail-panel').classList.add('translate-x-[110%]');
+            activeItemIndex = -1;
+            pinElements.forEach(el => el.classList.remove('active-pin'));
+            renderSidebarList();
+        }
+
+        function navigateItem(direction) {
+            let nextIdx = activeItemIndex + direction;
+            if (nextIdx < 0) nextIdx = LITERACY_ITEMS.length - 1;
+            if (nextIdx >= LITERACY_ITEMS.length) nextIdx = 0;
+            selectLiteracyItem(nextIdx);
+        }
+
+        function resetCameraView() {
+            desiredCam.radius = 6.4;
+            desiredCam.theta = Math.PI / 4.2;
+            desiredCam.phi = Math.PI / 2.85;
+            desiredCam.target.set(-0.3, 1.2, -0.8);
+            closeDetailPanel();
+            showToast("Sudut pandang kamera direset ke tampilan penuh");
+        }
+
+        function toggleLightingMood() {
+            isCozyNightMood = !isCozyNightMood;
+            const moodText = document.getElementById('mood-text');
+            const moodIcon = document.getElementById('mood-icon');
+
+            if (isCozyNightMood) {
+                ambientLight.intensity = 0.28;
+                sunLight.intensity = 0.25;
+                floorLampLight.intensity = 1.9;
+                scene.background.setHex(0x090d16);
+                moodText.textContent = "Suasana Sore Hangat";
+                moodIcon.setAttribute('data-lucide', 'moon');
+                showToast("Mode Pencahayaan: Sore Hangat (Lampu Baca Menyala Terang)");
+            } else {
+                ambientLight.intensity = 0.68;
+                sunLight.intensity = 0.9;
+                floorLampLight.intensity = 1.15;
+                scene.background.setHex(0x0f172a);
+                moodText.textContent = "Suasana Pagi";
+                moodIcon.setAttribute('data-lucide', 'sun');
+                showToast("Mode Pencahayaan: Pagi Cerah Alami");
+            }
+            lucide.createIcons();
+        }
+
+        let handsDetector = null;
+        let cameraFeed = null;
+        let fingerPointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        let smoothedFinger = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        let hoveredItemIndex = -1;
+        let dwellStartTime = 0;
+        const DWELL_DURATION = 950; // ms to trigger selection by pointing
+
+        async function toggleHandSensor() {
+            const webcamPanel = document.getElementById('webcam-panel');
+            const btnText = document.getElementById('sensor-btn-text');
+            const fingerCursor = document.getElementById('finger-cursor');
+
+            if (isHandSensorActive) {
+                isHandSensorActive = false;
+                if (cameraFeed) cameraFeed.stop();
+                webcamPanel.classList.add('hidden');
+                fingerCursor.style.display = 'none';
+                btnText.textContent = "Aktifkan Sensor Jari";
+                showToast("Sensor Jari Kamera dinonaktifkan");
+                return;
+            }
+
+            try {
+                showToast("Memulai kamera & AI Sensor Jari...");
+                webcamPanel.classList.remove('hidden');
+                btnText.textContent = "Matikan Sensor Jari";
+                isHandSensorActive = true;
+                fingerCursor.style.display = 'block';
+
+                const videoElement = document.getElementById('webcam-video');
+                const canvasElement = document.getElementById('webcam-canvas');
+                const canvasCtx = canvasElement.getContext('2d');
+                const statusBadge = document.getElementById('hand-status-badge');
+
+                if (!handsDetector) {
+                    handsDetector = new Hands({
+                        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+                    });
+                    handsDetector.setOptions({
+                        maxNumHands: 1,
+                        modelComplexity: 1,
+                        minDetectionConfidence: 0.65,
+                        minTrackingConfidence: 0.65
+                    });
+
+                    handsDetector.onResults((results) => {
+                        canvasCtx.save();
+                        canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+                        canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+
+                        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                            const landmarks = results.multiHandLandmarks[0];
+                            drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, { color: '#f59e0b', lineWidth: 2 });
+                            drawLandmarks(canvasCtx, landmarks, { color: '#ffffff', lineWidth: 1, radius: 2.5 });
+
+                            // Index Finger Tip is landmark #8
+                            const indexTip = landmarks[8];
+                            // Mirror X coordinate so pointing left/right matches screen naturally
+                            fingerPointer.x = (1 - indexTip.x) * window.innerWidth;
+                            fingerPointer.y = indexTip.y * window.innerHeight;
+
+                            statusBadge.textContent = "Jari Telunjuk Terdeteksi ✨";
+                            statusBadge.className = "absolute bottom-1.5 left-1.5 right-1.5 bg-emerald-950/90 px-2 py-1 rounded-lg text-[10px] text-center text-emerald-300 font-semibold";
+                        } else {
+                            statusBadge.textContent = "Arahkan tangan ke kamera...";
+                            statusBadge.className = "absolute bottom-1.5 left-1.5 right-1.5 bg-slate-900/85 px-2 py-1 rounded-lg text-[10px] text-center text-amber-300 font-medium";
+                        }
+                        canvasCtx.restore();
+                    });
+                }
+
+                cameraFeed = new Camera(videoElement, {
+                    onFrame: async () => {
+                        if (isHandSensorActive) {
+                            await handsDetector.send({ image: videoElement });
+                        }
+                    },
+                    width: 320,
+                    height: 240
+                });
+                await cameraFeed.start();
+                showToast("Sensor Jari Aktif! Arahkan jari telunjuk ke komponen pojok baca.");
+            } catch (err) {
+                isHandSensorActive = false;
+                webcamPanel.classList.add('hidden');
+                btnText.textContent = "Aktifkan Sensor Jari";
+                toggleTouchFingerMode(true);
+                showToast("Kamera tidak ditemukan/ditolak. Beralih ke Mode Tunjuk Kursor Virtual!");
+            }
+        }
+
+        // Fallback Virtual Finger Mode using Mouse/Touch Hover Dwell
+        function toggleTouchFingerMode(forceState) {
+            isTouchFingerMode = typeof forceState === 'boolean' ? forceState : !isTouchFingerMode;
+            const btn = document.getElementById('btn-sim-sensor');
+            const fingerCursor = document.getElementById('finger-cursor');
+
+            if (isTouchFingerMode) {
+                fingerCursor.style.display = 'block';
+                btn.classList.add('border-sky-400', 'bg-sky-500/20');
+                showToast("Mode Tunjuk Kursor Aktif: Arahkan kursor ke objek & tahan 1 detik untuk menunjuk.");
+            } else {
+                if (!isHandSensorActive) fingerCursor.style.display = 'none';
+                btn.classList.remove('border-sky-400', 'bg-sky-500/20');
+                showToast("Mode Tunjuk Kursor dinonaktifkan.");
+            }
+        }
+
+        const raycaster = new THREE.Raycaster();
+        const normalizedPointer = new THREE.Vector2();
+
+        function updateFingerPointingLogic() {
+            if (!isHandSensorActive && !isTouchFingerMode) return;
+
+            // Smooth interpolation of finger cursor
+            smoothedFinger.x += (fingerPointer.x - smoothedFinger.x) * 0.28;
+            smoothedFinger.y += (fingerPointer.y - smoothedFinger.y) * 0.28;
+
+            const cursorEl = document.getElementById('finger-cursor');
+            cursorEl.style.left = `${smoothedFinger.x}px`;
+            cursorEl.style.top = `${smoothedFinger.y}px`;
+
+            // Check if pointing near any 2D Pin or 3D Interactive Mesh
+            let detectedIndex = -1;
+
+            // 1. Check proximity to 2D floating pins first (easy to hit with finger)
+            for (let i = 0; i < pinElements.length; i++) {
+                const rect = pinElements[i].getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const dist = Math.hypot(smoothedFinger.x - centerX, smoothedFinger.y - centerY);
+                if (dist < 44) {
+                    detectedIndex = i;
+                    break;
+                }
+            }
+
+            // 2. If not on a pin badge, check 3D Raycast
+            if (detectedIndex === -1) {
+                normalizedPointer.x = (smoothedFinger.x / window.innerWidth) * 2 - 1;
+                normalizedPointer.y = -(smoothedFinger.y / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(normalizedPointer, camera);
+                const hits = raycaster.intersectObjects(interactiveMeshes, false);
+                if (hits.length > 0 && hits[0].object.userData.itemIndex !== undefined) {
+                    detectedIndex = hits[0].object.userData.itemIndex;
+                }
+            }
+
+            const dwellRing = document.getElementById('dwell-ring');
+            const circumference = 94.2;
+
+            if (detectedIndex !== -1) {
+                if (hoveredItemIndex !== detectedIndex) {
+                    hoveredItemIndex = detectedIndex;
+                    dwellStartTime = performance.now();
+                } else {
+                    const elapsed = performance.now() - dwellStartTime;
+                    const progress = Math.min(elapsed / DWELL_DURATION, 1);
+                    dwellRing.style.strokeDashoffset = circumference * (1 - progress);
+
+                    if (progress >= 1 && activeItemIndex !== detectedIndex) {
+                        selectLiteracyItem(detectedIndex);
+                        dwellStartTime = performance.now() + 1000; // cooldown
+                        showToast(`Menunjuk: ${LITERACY_ITEMS[detectedIndex].title}`);
+                    }
+                }
+            } else {
+                hoveredItemIndex = -1;
+                dwellRing.style.strokeDashoffset = circumference;
+            }
+        }
+
+        function setupInteractionListeners() {
+            const dom = renderer.domElement;
+
+            dom.addEventListener('pointerdown', (e) => {
+                isDraggingScene = true;
+                prevPointer.x = e.clientX;
+                prevPointer.y = e.clientY;
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (isTouchFingerMode && !isHandSensorActive) {
+                    fingerPointer.x = e.clientX;
+                    fingerPointer.y = e.clientY;
+                }
+
+                if (!isDraggingScene) return;
+                const deltaX = e.clientX - prevPointer.x;
+                const deltaY = e.clientY - prevPointer.y;
+                prevPointer.x = e.clientX;
+                prevPointer.y = e.clientY;
+
+                // Limit rotation so camera stays inside the reading corner room nicely
+                desiredCam.theta = Math.max(-0.25, Math.min(Math.PI / 1.85, desiredCam.theta - deltaX * 0.006));
+                desiredCam.phi = Math.max(0.45, Math.min(Math.PI / 2.15, desiredCam.phi - deltaY * 0.006));
+            });
+
+            window.addEventListener('pointerup', () => {
+                isDraggingScene = false;
+            });
+
+            dom.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                desiredCam.radius = Math.max(3.0, Math.min(8.5, desiredCam.radius + e.deltaY * 0.004));
+            }, { passive: false });
+
+            // Direct Click on 3D object
+            let clickDownPos = { x: 0, y: 0 };
+            dom.addEventListener('mousedown', (e) => {
+                clickDownPos = { x: e.clientX, y: e.clientY };
+            });
+            dom.addEventListener('mouseup', (e) => {
+                const moveDist = Math.hypot(e.clientX - clickDownPos.x, e.clientY - clickDownPos.y);
+                if (moveDist < 6) {
+                    normalizedPointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+                    normalizedPointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                    raycaster.setFromCamera(normalizedPointer, camera);
+                    const hits = raycaster.intersectObjects(interactiveMeshes, false);
+                    if (hits.length > 0 && hits[0].object.userData.itemIndex !== undefined) {
+                        selectLiteracyItem(hits[0].object.userData.itemIndex);
+                    }
+                }
+            });
+        }
+
+        function updateFloatingPinPositions() {
+            const tempVec = new THREE.Vector3();
+            LITERACY_ITEMS.forEach((item, index) => {
+                const pinEl = pinElements[index];
+                if (!pinEl) return;
+
+                tempVec.set(item.position.x, item.position.y, item.position.z);
+                tempVec.project(camera);
+
+                // Hide if behind camera
+                if (tempVec.z > 1) {
+                    pinEl.style.display = 'none';
+                    return;
+                }
+                pinEl.style.display = 'block';
+
+                const x = (tempVec.x * 0.5 + 0.5) * window.innerWidth;
+                const y = (-(tempVec.y * 0.5) + 0.5) * window.innerHeight;
+                pinEl.style.left = `${x}px`;
+                pinEl.style.top = `${y}px`;
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Smooth camera damping
+            camSpherical.radius += (desiredCam.radius - camSpherical.radius) * 0.08;
+            camSpherical.theta += (desiredCam.theta - camSpherical.theta) * 0.08;
+            camSpherical.phi += (desiredCam.phi - camSpherical.phi) * 0.08;
+            camSpherical.target.lerp(desiredCam.target, 0.08);
+
+            camera.position.x = camSpherical.target.x + camSpherical.radius * Math.sin(camSpherical.phi) * Math.sin(camSpherical.theta);
+            camera.position.y = camSpherical.target.y + camSpherical.radius * Math.cos(camSpherical.phi);
+            camera.position.z = camSpherical.target.z + camSpherical.radius * Math.sin(camSpherical.phi) * Math.cos(camSpherical.theta);
+            camera.lookAt(camSpherical.target);
+
+            updateFloatingPinPositions();
+            updateFingerPointingLogic();
+
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function toggleGuideModal(show) {
+            const modal = document.getElementById('guide-modal');
+            modal.style.display = show ? 'flex' : 'none';
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-message').textContent = msg;
+            box.classList.remove('opacity-0', '-translate-y-2');
+            box.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0', '-translate-y-2');
+                box.classList.remove('opacity-100', 'translate-y-0');
+            }, 3400);
+        }
+
+        // Start 3D Application on Window Load
+        window.onload = function () {
+            init3DScene();
+        };
+    </script>
+</body>
+</html>

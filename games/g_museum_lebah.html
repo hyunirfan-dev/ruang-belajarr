@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apis Mellifera — Pameran Anatomi Museum 3D</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['Cinzel', 'serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        amber: {
+                            350: '#fbbf24',
+                            450: '#f59e0b',
+                            950: '#291502',
+                        },
+                        obsidian: '#070709',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #070709;
+            color: #f4f4f6;
+        }
+        #canvas-container {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            background: radial-gradient(circle at 50% 45%, #1f170b 0%, #0b0a0e 60%, #050507 100%);
+        }
+        .glass-panel {
+            background: rgba(14, 14, 18, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(245, 158, 11, 0.22);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        .glass-pill {
+            background: rgba(20, 19, 24, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .glass-pill:hover {
+            border-color: rgba(251, 191, 36, 0.8);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.2);
+        }
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #fef3c7 0%, #fbbf24 50%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        /* Custom range slider for dissection */
+        input[type=range].museum-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type=range].museum-slider::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(245,158,11,0.2) 0%, rgba(245,158,11,0.8) 100%);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+        }
+        input[type=range].museum-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #fbbf24;
+            border: 3px solid #09090b;
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.9);
+            margin-top: -8px;
+            transition: transform 0.15s ease;
+        }
+        input[type=range].museum-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        /* 3D Floating Callout Pin */
+        .hotspot-pin {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            z-index: 10;
+        }
+        .hotspot-pin:hover .pin-core {
+            transform: scale(1.3);
+            background-color: #fef08a;
+        }
+        .pulse-ring {
+            animation: pulse-ring 2.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.7); opacity: 0.9; }
+            80%, 100% { transform: scale(2.4); opacity: 0; }
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(245, 158, 11, 0.35);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-amber-500 selection:text-black">
+
+    <div id="canvas-container"></div>
+    <div id="hotspots-container" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
+
+    <header class="relative z-20 flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-8 md:py-5 pointer-events-none">
+        <div class="flex items-center gap-3.5 pointer-events-auto">
+            <div class="w-11 h-11 rounded-xl glass-panel flex items-center justify-center border border-amber-500/40 shadow-lg shadow-amber-500/10">
+                <svg class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L19 6.5V17.5L12 22L5 17.5V6.5L12 2Z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8V16M8 10L16 14M16 10L8 14"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[10px] uppercase tracking-[0.25em] text-amber-400/90 font-semibold">Koleksi Entomologi Kerajaan</span>
+                    <span class="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                </div>
+                <h1 class="font-serif text-lg md:text-2xl font-bold gold-gradient-text tracking-wide">
+                    APIS MELLIFERA <span class="font-sans text-xs md:text-sm font-normal text-zinc-400 italic ml-1">Anatomi Interaktif 3D</span>
+                </h1>
+            </div>
+        </div>
+
+        <!-- Quick Controls Bar -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <button id="btn-toggle-pins" class="glass-pill px-3.5 py-2 rounded-xl text-xs font-medium text-amber-200 flex items-center gap-2">
+                <span id="pin-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span>Titik Anatomi</span>
+            </button>
+            <button id="btn-auto-rotate" class="glass-pill px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-300 flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span class="hidden sm:inline">Putar Otomatis</span>
+            </button>
+            <button id="btn-reset-view" class="glass-pill px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white flex items-center gap-1.5" title="Reset Sudut Kamera">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                </svg>
+                <span class="hidden md:inline">Reset Kamera</span>
+            </button>
+        </div>
+    </header>
+
+    <aside class="fixed left-4 top-20 md:left-8 md:top-24 z-20 flex flex-col gap-3 w-72 md:w-80 pointer-events-none">
+        <!-- Camera Hand Sensor Card -->
+        <div class="glass-panel rounded-2xl p-4 pointer-events-auto transition-all duration-300">
+            <div class="flex items-center justify-between mb-2.5">
+                <div class="flex items-center gap-2">
+                    <div id="sensor-led" class="w-2.5 h-2.5 rounded-full bg-zinc-500 transition-colors"></div>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-amber-300">Sensor Tangan AI</h2>
+                </div>
+                <span id="sensor-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700">Nonaktif</span>
+            </div>
+
+            <p class="text-[11px] text-zinc-300 leading-relaxed mb-3">
+                Gunakan kamera untuk membuka & menutup anatomi lebah. <strong class="text-amber-300">Rentangkan jari / buka telapak tangan</strong> untuk membedah, dan <strong class="text-amber-300">kepalkan / cubit jari</strong> untuk menutup.
+            </p>
+
+            <!-- Webcam Preview Container -->
+            <div id="webcam-wrapper" class="hidden relative w-full h-36 rounded-xl overflow-hidden bg-black/80 border border-amber-500/30 mb-3">
+                <video id="webcam-video" class="hidden" playsinline></video>
+                <canvas id="webcam-canvas" class="w-full h-full object-cover transform -scale-x-100"></canvas>
+                <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[10px]">
+                    <span id="gesture-state-text" class="text-amber-300 font-medium">Mencari tangan...</span>
+                    <span id="gesture-pct-text" class="font-mono text-white font-bold">0%</span>
+                </div>
+            </div>
+
+            <!-- Error / Info Message Box -->
+            <div id="camera-msg-box" class="hidden mb-3 p-2.5 rounded-xl bg-red-950/60 border border-red-500/40 text-[11px] text-red-200"></div>
+
+            <button id="btn-toggle-camera" class="w-full py-2.5 px-4 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black shadow-lg shadow-amber-500/20 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                <span id="btn-camera-label">Aktifkan Sensor Tangan</span>
+            </button>
+        </div>
+
+        <!-- Layer Filter / Quick Organ List (Collapsible on Mobile) -->
+        <div class="glass-panel rounded-2xl p-4 pointer-events-auto hidden sm:flex flex-col max-h-[44vh]">
+            <div class="flex items-center justify-between mb-2.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300">Katalog Struktur</h3>
+                <span class="text-[10px] text-zinc-400">Klik untuk Fokus</span>
+            </div>
+            <div id="organ-list" class="overflow-y-auto space-y-1.5 pr-1">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </div>
+    </aside>
+
+    <aside id="info-drawer" class="fixed right-4 top-20 md:right-8 md:top-24 z-20 w-80 md:w-96 pointer-events-none transition-all duration-300">
+        <div class="glass-panel rounded-2xl p-5 pointer-events-auto border-t-2 border-t-amber-400/70">
+            <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                    <span id="info-category" class="inline-block text-[10px] uppercase tracking-[0.2em] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold mb-1">
+                        Eksoskeleton & Organ Dalam
+                    </span>
+                    <h2 id="info-title" class="font-serif text-xl font-bold text-white leading-tight">
+                        Spesimen Utuh Apis Mellifera
+                    </h2>
+                    <p id="info-latin" class="text-xs italic text-amber-400/80 font-serif">
+                        Lebah Madu Pekerja Betina
+                    </p>
+                </div>
+                <button id="btn-focus-part" class="glass-pill p-2 rounded-xl text-amber-300 hover:text-white" title="Fokus ke Bagian Ini">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="h-px w-full bg-gradient-to-r from-amber-500/40 via-amber-500/10 to-transparent my-3"></div>
+
+            <p id="info-description" class="text-xs md:text-sm text-zinc-300 leading-relaxed mb-4">
+                Selamat datang di Pameran Virtual Anatomi Lebah Madu. Klik pada bagian tubuh lebah atau gunakan tombol <strong class="text-amber-300">Buka Anatomi</strong> di bawah untuk memisahkan cangkang kitin dan mengamati sistem saraf, kantung madu, otot terbang, serta sengat secara mendetail.
+            </p>
+
+            <!-- Museum Curatorial Metadata Grid -->
+            <div class="grid grid-cols-2 gap-2.5 bg-black/40 rounded-xl p-3 border border-white/5 mb-3">
+                <div>
+                    <span class="text-[10px] uppercase tracking-wider text-zinc-400 block">Sistem Biologis</span>
+                    <span id="info-system" class="text-xs font-semibold text-amber-200">Multisistem Terpadu</span>
+                </div>
+                <div>
+                    <span class="text-[10px] uppercase tracking-wider text-zinc-400 block">Fungsi Utama</span>
+                    <span id="info-function" class="text-xs font-semibold text-amber-200">Polinasi & Koloni</span>
+                </div>
+            </div>
+
+            <!-- Interactive Fact Callout -->
+            <div class="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p id="info-fact" class="text-[11px] text-amber-100/90 leading-relaxed">
+                    Sayap lebah madu mengepak sekitar 230 kali per detik, digerakkan oleh kontraksi otot toraks tidak langsung yang memenuhi hampir seluruh rongga dada.
+                </p>
+            </div>
+        </div>
+    </aside>
+
+    <footer class="fixed bottom-4 left-4 right-4 md:bottom-7 z-20 flex justify-center pointer-events-none">
+        <div class="glass-panel rounded-2xl px-5 py-3.5 w-full max-w-2xl pointer-events-auto flex flex-col sm:flex-row items-center gap-4">
+            <!-- Quick Open/Close Toggle Button -->
+            <button id="btn-dissect-toggle" class="w-full sm:w-auto shrink-0 px-5 py-2.5 rounded-xl font-serif font-bold text-xs tracking-wider uppercase bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-black shadow-lg shadow-amber-500/25 hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2">
+                <svg id="icon-dissect" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                </svg>
+                <span id="label-dissect-btn">Buka Anatomi</span>
+            </button>
+
+            <!-- Slider Track -->
+            <div class="flex-1 w-full flex flex-col gap-1.5">
+                <div class="flex justify-between items-center text-[11px]">
+                    <span class="text-zinc-400 font-medium">Tingkat Eksplorasi Bedah Anatomi</span>
+                    <span id="dissect-percentage" class="font-mono font-bold text-amber-400">0% (Tertutup)</span>
+                </div>
+                <input id="dissect-slider" type="range" min="0" max="100" value="0" class="museum-slider w-full">
+            </div>
+
+            <!-- Wing Beat Toggle -->
+            <button id="btn-wing-beat" class="glass-pill px-3.5 py-2.5 rounded-xl text-xs font-medium text-amber-200 shrink-0 flex items-center gap-2" title="Aktifkan/Matikan Kepakan Sayap">
+                <span id="wing-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                <span>Simulasi Kepak</span>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        const ANATOMY_DATA = [
+            {
+                id: 'head_shell',
+                name: 'Kapsul Kepala (Caput)',
+                latin: 'Cranium Exoskeleton',
+                category: 'Eksoskeleton Luar',
+                system: 'Sensorik & Ingesti',
+                func: 'Pelindung Otak & Sensor',
+                description: 'Kapsul kitin keras berbentuk segitiga yang melindungi ganglion supraesofagus (otak lebah), menopang sepasang mata majemuk, tiga mata tunggal (ocelli), antena, serta rahang.',
+                fact: 'Lebah memiliki 5 mata: 2 mata majemuk besar untuk mendeteksi gerakan serta sinar UV, dan 3 mata kecil (ocelli) di puncak kepala untuk navigasi cahaya matahari.',
+                explodeVec: { x: 2.3, y: 0.7, z: 0 },
+                explodeRot: { x: 0, y: 0, z: -0.15 },
+                pinOffset: { x: 2.35, y: 0.55, z: 0 }
+            },
+            {
+                id: 'compound_eyes',
+                name: 'Mata Majemuk & Antena',
+                latin: 'Ommatidia & Antennae',
+                category: 'Organ Sensorik',
+                system: 'Penglihatan & Penciuman',
+                func: 'Deteksi UV & Feromon',
+                description: 'Setiap mata majemuk tersusun atas ribuan lensa faset heksagonal mikroskopis (ommatidia). Sepasang antena berengsel di depannya memiliki 170 reseptor bau untuk mengenali nektar dan komunikasi koloni.',
+                fact: 'Lebah tidak dapat melihat warna merah, namun mereka melihat pola ultraviolet tersembunyi pada kelopak bunga yang berfungsi sebagai "landasan pacu" menuju nektar.',
+                explodeVec: { x: 3.2, y: 0.9, z: 0 },
+                explodeRot: { x: 0, y: 0, z: 0 },
+                pinOffset: { x: 2.6, y: 0.3, z: 0.55 }
+            },
+            {
+                id: 'proboscis',
+                name: 'Probosis & Mandibula',
+                latin: 'Glossa & Mandibulae',
+                category: 'Aparatus Mulut',
+                system: 'Pencernaan Awal',
+                func: 'Penghisap Nektar &Pembentuk Lilin',
+                description: 'Kombinasi rahang kuat (mandibula) untuk membentuk sarang lilin dan belalai lidah berbulu (glossa) yang dapat dijulurkan seperti pipa kapiler untuk menghisap nektar dari dasar bunga.',
+                fact: 'Saat tidak digunakan, probosis lebah dilipat rapi ke belakang di bawah dagu agar aerodinamis ketika terbang.',
+                explodeVec: { x: 2.8, y: -1.1, z: 0 },
+                explodeRot: { x: 0, y: 0, z: 0.25 },
+                pinOffset: { x: 2.35, y: -0.65, z: 0 }
+            },
+            {
+                id: 'thorax_dorsal',
+                name: 'Perisai Toraks Atas (Notum)',
+                latin: 'Mesoscutum & Scutellum',
+                category: 'Eksoskeleton Luar',
+                system: 'Struktur Penopang',
+                func: 'Jangkar Otot Terbang',
+                description: 'Pelat punggung toraks yang dilapisi bulu-bulu halus bercabang (plumose hairs) berwarna keemasan. Struktur kaku tetapi elastis ini bergetar cepat saat otot terbang berkontraksi.',
+                fact: 'Bulu-bulu toraks lebah mengumpulkan muatan listrik statis positif saat terbang, sehingga serbuk sari bermuatan negatif langsung menempel secara otomatis.',
+                explodeVec: { x: 0, y: 2.3, z: 0 },
+                explodeRot: { x: 0, y: 0, z: 0 },
+                pinOffset: { x: 0.2, y: 1.15, z: 0 }
+            },
+            {
+                id: 'wings',
+                name: 'Sayap Membran Ganda',
+                latin: 'Alae Anteriores & Posteriores',
+                category: 'Lokomosi Udara',
+                system: 'Aerodinamika',
+                func: 'Penerbangan & Termoregulasi',
+                description: 'Dua pasang sayap membran transparan yang diperkuat pembuluh kitin. Saat terbang, sayap depan dan belakang saling mengait menggunakan kait mikroskopis bernama hamuli sehingga bergerak sebagai satu kesatuan.',
+                fact: 'Selain untuk terbang hingga kecepatan 24 km/jam, kepakan sayap digunakan sebagai kipas pendingin sarang dan penguap air dari nektar hingga menjadi madu kental.',
+                explodeVec: { x: 0.1, y: 3.1, z: 0 },
+                explodeRot: { x: 0, y: 0, z: 0 },
+                pinOffset: { x: -0.3, y: 1.55, z: 1.4 }
+            },
+            {
+                id: 'flight_muscles',
+                name: 'Otot Terbang Toraks',
+                latin: 'Musculi Indirecti Volatus',
+                category: 'Anatomi Internal',
+                system: 'Muskuloskeletal',
+                func: 'Generator Tenaga Terbang',
+                description: 'Massa otot merah-oranye raksasa yang terdiri dari otot dorso-ventral (vertikal) dan longitudinal (horizontal). Otot ini tidak menarik sayap secara langsung, melainkan mengubah bentuk kubah toraks secara bergantian.',
+                fact: 'Otot terbang lebah memiliki tingkat metabolisme tertinggi di dunia hewan dan mampu menghasilkan panas hingga 40°C sebelum lebah lepas landas.',
+                explodeVec: { x: 0.1, y: 0.55, z: 0 },
+                explodeRot: { x: 0, y: 0, z: 0 },
+                pinOffset: { x: 0.2, y: 0.4, z: 0 }
+            },
+            {
+                id: 'legs',
+                name: 'Enam Kaki & Keranjang Polen',
+                latin: 'Pedes & Corbicula',
+                category: 'Eksoskeleton Bawah',
+                system: 'Lokomosi & Pengumpul',
+                func: 'Pijakan & Angkutan Serbuk Sari',
+                description: 'Tiga pasang kaki bersegmen yang dilengkapi sikat pembersih antena pada kaki depan serta cekungan dikelilingi bulu kaku (corbicula atau keranjang polen) pada tibia kaki belakang.',
+                fact: 'Seekor lebah pekerja dapat membawa beban bola serbuk sari di kedua kaki belakangnya yang setara dengan sepertiga berat tubuhnya sendiri.',
+                explodeVec: { x: 0, y: -2.0, z: 0 },
+                explodeRot: { x: 0, y: 0, z: 0 },
+                pinOffset: { x: 0.1, y: -1.25, z: 0.9 }
+            },
+            {
+                id: 'abdomen_left',
+                name: 'Cangkang Abdomen Kiri',
+                latin: 'Tergites & Sternites Sinistra',
+                category: 'Eksoskeleton Luar',
+                system: 'Pelindung Viseral',
+                func: 'Ekspansi & Respirasi Spirakel',
+                description: 'Rangkaian pelat cincin kitin belang hitam-kuning keemasan yang dihubungkan oleh membran fleksibel, memungkinkan perut lebah mengembang besar saat penuh madu dan memompa udara lewat lubang spirakel.',
+                fact: 'Pola belang kuning-hitam adalah sinyal aposematik alami yang memperingatkan predator bahwa lebah memiliki pertahanan sengat berbisa.',
+                explodeVec: { x: -0.4, y: 0.8, z: 2.6 },
+                explodeRot: { x: 0.35, y: 0.2, z: 0 },
+                pinOffset: { x: -2.2, y: 0.4, z: 1.05 }
+            },
+            {
+                id: 'abdomen_right',
+                name: 'Cangkang Abdomen Kanan',
+                latin: 'Tergites & Sternites Dextra',
+                category: 'Eksoskeleton Luar',
+                system: 'Pelindung Viseral',
+                func: 'Kelenjar Lilin & Pelindung Organ',
+                description: 'Belahan pelindung abdomen sisi kanan. Di bagian bawah abdomen (sternit) terdapat kelenjar lilin khusus yang mengeluarkan kepingan lilin cair yang mengeras untuk membangun sel sarang heksagonal.',
+                fact: 'Untuk menghasilkan 1 kilogram lilin sarang, koloni lebah harus mengonsumsi sekitar 8 kilogram madu.',
+                explodeVec: { x: -0.4, y: 0.8, z: -2.6 },
+                explodeRot: { x: -0.35, y: -0.2, z: 0 },
+                pinOffset: { x: -2.2, y: 0.4, z: -1.05 }
+            },
+            {
+                id: 'dorsal_heart',
+                name: 'Jantung Dorsal & Aorta',
+                latin: 'Vas Dorsale & Ostia',
+                category: 'Anatomi Internal',
+                system: 'Sirkulasi Terbuka',
+                func: 'Pemompa Hemolimfa',
+                description: 'Pembuluh panjang berdenyut yang membentang di sepanjang punggung atas dari abdomen menembus toraks hingga ke kepala. Lebah memiliki sistem peredaran darah terbuka dengan cairan bening bernama hemolimfa.',
+                fact: 'Darah lebah (hemolimfa) tidak berwarna merah karena tidak mengandung hemoglobin; oksigen disalurkan langsung ke jaringan lewat pipa udara mikroskopis (trakea).',
+                explodeVec: { x: -0.5, y: 1.65, z: 0 },
+                explodeRot: { x: 0, y: 0, z: 0 },
+                pinOffset: { x: -1.5, y: 0.75, z: 0 }
+            },
+            {
+                id: 'digestive_crop',
+                name: 'Kantung Madu & Ventrikulus',
+                latin: 'Ingluvies & Ventriculus',
+                category: 'Anatomi Internal',
+                system: 'Pencernaan & Enzimatik',
+                func: 'Penyimpanan Nektar & Pencernaan',
+                description: 'Kantung madu (honey stomach) adalah organ bulat transparan keemasan tempat nektar disimpan sementara dan dicampur enzim invertase. Katup proventrikulus memisahkannya dari lambung pencernaan sejati (ventrikulus).',
+                fact: 'Kantung madu dapat menampung hingga 70 miligram nektar—hampir menyamai berat badan lebah itu sendiri—dan untuk mengisinya lebah harus mengunjungi hingga 1.000 bunga.',
+                explodeVec: { x: -0.3, y: 0.1, z: 0 },
+                explodeRot: { x: 0, y: 0, z: 0 },
+                pinOffset: { x: -1.9, y: 0.1, z: 0 }
+            },
+            {
+                id: 'nervous_system',
+                name: 'Otak & Rantai Ganglion Saraf',
+                latin: 'Systema Nervosum Ventrale',
+                category: 'Anatomi Internal',
+                system: 'Neurologi',
+                func: 'Komputasi Navigasi & Memori',
+                description: 'Berbeda dengan vertebrata, tali saraf utama lebah berjalan di sepanjang bagian bawah (ventral) tubuh, menghubungkan otak di kepala dengan simpul-simpul saraf (ganglia) di toraks dan abdomen.',
+                fact: 'Meskipun otak lebah hanya seukuran biji wijen (~1 juta neuron), ia mampu menghitung jarak tempuh, mengenali wajah manusia, dan menerjemahkan bahasa tarian waggle.',
+                explodeVec: { x: 0.2, y: -1.15, z: 0 },
+                explodeRot: { x: 0, y: 0, z: 0 },
+                pinOffset: { x: 0.6, y: -0.35, z: 0 }
+            },
+            {
+                id: 'venom_stinger',
+                name: 'Kantung Bisa & Aparatus Sengat',
+                latin: 'Saccus Veneni & Aculeus',
+                category: 'Anatomi Internal',
+                system: 'Pertahanan Koloni',
+                func: 'Injeksi Apitoksin (Melittin)',
+                description: 'Terletak di ujung posterior abdomen, terdiri dari kelenjar asam, kantung penyimpan bisa (apitoksin) yang berkilau kehijauan, serta jarum sengat berduri balik yang merupakan modifikasi ovipositor.',
+                fact: 'Jarum sengat lebah pekerja memiliki duri mikroskopis yang mengait di kulit mamalia, namun lebah ratu memiliki sengat mulus tanpa duri sehingga dapat menyengat berkali-kali.',
+                explodeVec: { x: -2.1, y: -0.3, z: 0 },
+                explodeRot: { x: 0, y: 0, z: 0 },
+                pinOffset: { x: -3.7, y: -0.15, z: 0 }
+            }
+        ];
+
+        let scene, camera, renderer, raycaster, mouse;
+        let beeRootGroup, pedestalGroup, particleSystem;
+        let wingPivots = [];
+        let organGroups = {};
+        let interactiveMeshes = [];
+        let hotspotElements = [];
+
+        // State Variables
+        let targetExplode = 0;      // 0.0 (Closed) to 1.0 (Fully Dissected)
+        let currentExplode = 0;
+        let selectedOrganId = null;
+        let hoveredOrganId = null;
+        let autoRotate = false;
+        let showPins = true;
+        let wingBeatActive = true;
+
+        // Camera Orbit State
+        let cameraSpherical = {
+            radius: 10.5,
+            theta: 0.55,
+            phi: 1.22,
+            targetRadius: 10.5,
+            targetTheta: 0.55,
+            targetPhi: 1.22
+        };
+        let cameraLookTarget = new THREE.Vector3(-0.3, 0.0, 0);
+        let currentLookTarget = new THREE.Vector3(-0.3, 0.0, 0);
+        let isDragging = false;
+        let pointerDownPos = { x: 0, y: 0 };
+        let previousPointerPos = { x: 0, y: 0 };
+
+        function createAbdomenStripeTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            // Rich honey-gold and obsidian-brown banding along UV
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0.00, '#120c07');
+            grad.addColorStop(0.12, '#d97706');
+            grad.addColorStop(0.22, '#f59e0b');
+            grad.addColorStop(0.28, '#160e08');
+            grad.addColorStop(0.40, '#160e08');
+            grad.addColorStop(0.44, '#f59e0b');
+            grad.addColorStop(0.55, '#fbbf24');
+            grad.addColorStop(0.61, '#120c07');
+            grad.addColorStop(0.73, '#120c07');
+            grad.addColorStop(0.77, '#d97706');
+            grad.addColorStop(0.86, '#b45309');
+            grad.addColorStop(0.91, '#0c0805');
+            grad.addColorStop(1.00, '#090604');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Subtle fine hair grain texture
+            ctx.strokeStyle = 'rgba(255, 225, 130, 0.08)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 1600; i++) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + (Math.random() - 0.5) * 6, y + 14);
+                ctx.stroke();
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.ClampToEdgeWrapping;
+            return tex;
+        }
+
+        function createCompoundEyeTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#090707';
+            ctx.fillRect(0, 0, 256, 256);
+            ctx.strokeStyle = '#3b2818';
+            ctx.lineWidth = 1.5;
+
+            const r = 8;
+            const dx = r * 1.5;
+            const dy = r * Math.sqrt(3);
+            for (let y = 0; y < 256 + dy; y += dy) {
+                for (let x = 0; x < 256 + dx * 2; x += dx * 2) {
+                    drawHex(ctx, x, y, r);
+                    drawHex(ctx, x + dx, y + dy / 2, r);
+                }
+            }
+            function drawHex(c, cx, cy, rad) {
+                c.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    const ang = (Math.PI / 3) * i;
+                    const px = cx + rad * Math.cos(ang);
+                    const py = cy + rad * Math.sin(ang);
+                    if (i === 0) c.moveTo(px, py);
+                    else c.lineTo(px, py);
+                }
+                c.closePath();
+                c.stroke();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(3, 3);
+            return tex;
+        }
+
+        function initThreeScene() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x070709, 0.032);
+
+            camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.25;
+            container.appendChild(renderer.domElement);
+
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            // Museum Dramatic Lighting Setup
+            const ambientLight = new THREE.HemisphereLight(0xffedd5, 0x18141c, 0.75);
+            scene.add(ambientLight);
+
+            const keySpotlight = new THREE.SpotLight(0xfffbeb, 2.8);
+            keySpotlight.position.set(6, 11, 8);
+            keySpotlight.angle = Math.PI / 4;
+            keySpotlight.penumbra = 0.65;
+            keySpotlight.castShadow = true;
+            keySpotlight.shadow.mapSize.width = 2048;
+            keySpotlight.shadow.mapSize.height = 2048;
+            scene.add(keySpotlight);
+
+            const rimLightGold = new THREE.DirectionalLight(0xf59e0b, 1.65);
+            rimLightGold.position.set(-8, 4, -7);
+            scene.add(rimLightGold);
+
+            const underFillLight = new THREE.PointLight(0x38bdf8, 0.75, 18);
+            underFillLight.position.set(0, -4, 4);
+            scene.add(underFillLight);
+
+            const internalGlowLight = new THREE.PointLight(0xfbbf24, 1.2, 8);
+            internalGlowLight.position.set(-0.5, 0.2, 0);
+            scene.add(internalGlowLight);
+
+            buildMuseumPedestal();
+            buildAnatomicalBee();
+            buildFloatingPollenParticles();
+            createHotspotDOMElements();
+            populateOrganCatalogUI();
+            setupInteractionListeners();
+        }
+
+        function buildMuseumPedestal() {
+            pedestalGroup = new THREE.Group();
+            pedestalGroup.position.set(-0.3, -2.55, 0);
+
+            const brassMat = new THREE.MeshStandardMaterial({
+                color: 0xd97706,
+                metalness: 0.85,
+                roughness: 0.25
+            });
+            const obsidianMat = new THREE.MeshStandardMaterial({
+                color: 0x0d0d12,
+                metalness: 0.4,
+                roughness: 0.2
+            });
+
+            // Main Dark Marble Base Disc
+            const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 0.35, 64), obsidianMat);
+            baseDisc.receiveShadow = true;
+            pedestalGroup.add(baseDisc);
+
+            // Outer & Inner Golden Astrolabe Calibration Rings
+            const outerRing = new THREE.Mesh(new THREE.TorusGeometry(4.25, 0.045, 16, 100), brassMat);
+            outerRing.rotation.x = Math.PI / 2;
+            outerRing.position.y = 0.18;
+            pedestalGroup.add(outerRing);
+
+            const midRing = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.025, 16, 100), brassMat);
+            midRing.rotation.x = Math.PI / 2;
+            midRing.position.y = 0.19;
+            pedestalGroup.add(midRing);
+
+            // Honeycomb Hexagonal Center Inlay
+            const hexRing = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.48, 6), new THREE.MeshBasicMaterial({
+                color: 0xfbbf24,
+                side: THREE.DoubleSide
+            }));
+            hexRing.rotation.x = -Math.PI / 2;
+            hexRing.position.y = 0.19;
+            pedestalGroup.add(hexRing);
+
+            scene.add(pedestalGroup);
+        }
+
+        function createOrganGroup(id) {
+            const group = new THREE.Group();
+            group.name = id;
+            const meta = ANATOMY_DATA.find(item => item.id === id);
+            group.userData = {
+                id: id,
+                meta: meta,
+                basePos: new THREE.Vector3(0, 0, 0),
+                baseRot: new THREE.Euler(0, 0, 0)
+            };
+            organGroups[id] = group;
+            beeRootGroup.add(group);
+            return group;
+        }
+
+        function registerClickableMesh(mesh, organId) {
+            mesh.userData.organId = organId;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            interactiveMeshes.push(mesh);
+        }
+
+        function buildAnatomicalBee() {
+            beeRootGroup = new THREE.Group();
+            scene.add(beeRootGroup);
+
+            const stripeTex = createAbdomenStripeTexture();
+            const eyeTex = createCompoundEyeTexture();
+
+            // Shared High-Craft Materials
+            const darkChitinMat = new THREE.MeshStandardMaterial({
+                color: 0x1c140d,
+                roughness: 0.35,
+                metalness: 0.25
+            });
+            const goldenFurThoraxMat = new THREE.MeshStandardMaterial({
+                color: 0xb46914,
+                roughness: 0.65,
+                metalness: 0.1,
+                emissive: 0x291502,
+                emissiveIntensity: 0.25
+            });
+            const abdomenShellMat = new THREE.MeshStandardMaterial({
+                map: stripeTex,
+                roughness: 0.28,
+                metalness: 0.18,
+                side: THREE.DoubleSide
+            });
+            const compoundEyeMat = new THREE.MeshStandardMaterial({
+                color: 0x120b07,
+                bumpMap: eyeTex,
+                bumpScale: 0.03,
+                roughness: 0.12,
+                metalness: 0.65
+            });
+            const wingMembraneMat = new THREE.MeshPhysicalMaterial({
+                color: 0xfef3c7,
+                transparent: true,
+                opacity: 0.36,
+                roughness: 0.1,
+                metalness: 0.1,
+                transmission: 0.6,
+                side: THREE.DoubleSide
+            });
+            const veinMat = new THREE.MeshStandardMaterial({
+                color: 0x92400e,
+                roughness: 0.4,
+                metalness: 0.3
+            });
+
+            // ---------------------------------------------------------
+            // 1. HEAD CAPSULE (head_shell)
+            // ---------------------------------------------------------
+            const headGroup = createOrganGroup('head_shell');
+            const headGeo = new THREE.SphereGeometry(0.75, 32, 32);
+            headGeo.scale(0.82, 1.05, 0.95);
+            const headMesh = new THREE.Mesh(headGeo, darkChitinMat.clone());
+            headMesh.position.set(1.95, 0.1, 0);
+            registerClickableMesh(headMesh, 'head_shell');
+            headGroup.add(headMesh);
+
+            // 3 Ocelli (Simple Eyes on vertex of head)
+            const ocellusMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.1, metalness: 0.8 });
+            [[-0.06, 0.76, 0], [0.05, 0.72, 0.12], [0.05, 0.72, -0.12]].forEach(offset => {
+                const ocellus = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), ocellusMat);
+                ocellus.position.set(1.95 + offset[0], 0.1 + offset[1], offset[2]);
+                registerClickableMesh(ocellus, 'head_shell');
+                headGroup.add(ocellus);
+            });
+
+            // ---------------------------------------------------------
+            // 2. COMPOUND EYES & ANTENNAE (compound_eyes)
+            // ---------------------------------------------------------
+            const eyesGroup = createOrganGroup('compound_eyes');
+            [-1, 1].forEach(side => {
+                const eyeGeo = new THREE.SphereGeometry(0.42, 32, 24);
+                eyeGeo.scale(0.65, 1.25, 0.62);
+                const eyeMesh = new THREE.Mesh(eyeGeo, compoundEyeMat.clone());
+                eyeMesh.position.set(2.08, 0.16, side * 0.56);
+                eyeMesh.rotation.x = side * -0.22;
+                registerClickableMesh(eyeMesh, 'compound_eyes');
+                eyesGroup.add(eyeMesh);
+
+                // Geniculate (Elbowed) Antennae: Scape + Flagellum
+                const scapeCurve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(2.45, 0.15, side * 0.18),
+                    new THREE.Vector3(2.85, 0.42, side * 0.36),
+                    new THREE.Vector3(3.25, 0.12, side * 0.58)
+                ]);
+                const antennaGeo = new THREE.TubeGeometry(scapeCurve, 20, 0.042, 10, false);
+                const antennaMesh = new THREE.Mesh(antennaGeo, darkChitinMat.clone());
+                registerClickableMesh(antennaMesh, 'compound_eyes');
+                eyesGroup.add(antennaMesh);
+
+                // Golden Sensory Tip
+                const tipMesh = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 12), ocellusMat);
+                tipMesh.position.set(3.25, 0.12, side * 0.58);
+                registerClickableMesh(tipMesh, 'compound_eyes');
+                eyesGroup.add(tipMesh);
+            });
+
+            // ---------------------------------------------------------
+            // 3. PROBOSCIS & MANDIBLES (proboscis)
+            // ---------------------------------------------------------
+            const proboscisGroup = createOrganGroup('proboscis');
+            [-1, 1].forEach(side => {
+                const mandGeo = new THREE.ConeGeometry(0.14, 0.48, 16);
+                const mandMesh = new THREE.Mesh(mandGeo, darkChitinMat.clone());
+                mandMesh.position.set(2.22, -0.58, side * 0.2);
+                mandMesh.rotation.z = -0.35;
+                mandMesh.rotation.x = side * -0.35;
+                registerClickableMesh(mandMesh, 'proboscis');
+                proboscisGroup.add(mandMesh);
+            });
+            const glossaCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(2.1, -0.5, 0),
+                new THREE.Vector3(2.38, -0.95, 0),
+                new THREE.Vector3(2.15, -1.25, 0)
+            ]);
+            const glossaMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.3 });
+            const glossaMesh = new THREE.Mesh(new THREE.TubeGeometry(glossaCurve, 20, 0.055, 12, false), glossaMat);
+            registerClickableMesh(glossaMesh, 'proboscis');
+            proboscisGroup.add(glossaMesh);
+
+            // ---------------------------------------------------------
+            // 4. DORSAL THORAX SHIELD (thorax_dorsal)
+            // ---------------------------------------------------------
+            const thoraxDorsalGroup = createOrganGroup('thorax_dorsal');
+            const thoraxTopGeo = new THREE.SphereGeometry(1.12, 36, 24, 0, Math.PI * 2, 0, Math.PI * 0.58);
+            thoraxTopGeo.scale(1.22, 0.96, 1.02);
+            const thoraxTopMesh = new THREE.Mesh(thoraxTopGeo, goldenFurThoraxMat.clone());
+            thoraxTopMesh.position.set(0.25, 0.05, 0);
+            registerClickableMesh(thoraxTopMesh, 'thorax_dorsal');
+            thoraxDorsalGroup.add(thoraxTopMesh);
+
+            // Collar Ring (Pronotum)
+            const pronotumGeo = new THREE.TorusGeometry(0.76, 0.14, 16, 32, Math.PI * 1.2);
+            const pronotumMesh = new THREE.Mesh(pronotumGeo, goldenFurThoraxMat.clone());
+            pronotumMesh.position.set(1.25, 0.1, 0);
+            pronotumMesh.rotation.y = Math.PI / 2;
+            pronotumMesh.rotation.z = Math.PI * 0.4;
+            registerClickableMesh(pronotumMesh, 'thorax_dorsal');
+            thoraxDorsalGroup.add(pronotumMesh);
+
+            // ---------------------------------------------------------
+            // 5. DOUBLE WINGS (wings)
+            // ---------------------------------------------------------
+            const wingsGroup = createOrganGroup('wings');
+            wingPivots = [];
+
+            function buildSingleWing(length, width, isForewing, side) {
+                const wrapper = new THREE.Group();
+                const shape = new THREE.Shape();
+                shape.moveTo(0, 0);
+                shape.bezierCurveTo(length * 0.25, width * 0.9, length * 0.75, width * 1.1, length, width * 0.25);
+                shape.bezierCurveTo(length * 0.85, -width * 0.45, length * 0.35, -width * 0.55, 0, 0);
+
+                const geo = new THREE.ShapeGeometry(shape, 24);
+                const mesh = new THREE.Mesh(geo, wingMembraneMat.clone());
+                registerClickableMesh(mesh, 'wings');
+                wrapper.add(mesh);
+
+                // Structural Golden Wing Veins
+                const veinCurve1 = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, 0, 0.01),
+                    new THREE.Vector3(length * 0.5, width * 0.42, 0.01),
+                    new THREE.Vector3(length * 0.95, width * 0.22, 0.01)
+                ]);
+                const veinCurve2 = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(length * 0.2, width * 0.15, 0.01),
+                    new THREE.Vector3(length * 0.55, -width * 0.12, 0.01),
+                    new THREE.Vector3(length * 0.82, 0.05, 0.01)
+                ]);
+                const v1 = new THREE.Mesh(new THREE.TubeGeometry(veinCurve1, 16, 0.022, 6, false), veinMat);
+                const v2 = new THREE.Mesh(new THREE.TubeGeometry(veinCurve2, 12, 0.015, 6, false), veinMat);
+                registerClickableMesh(v1, 'wings');
+                registerClickableMesh(v2, 'wings');
+                wrapper.add(v1, v2);
+
+                // Orient wing backward and outward
+                wrapper.rotation.x = Math.PI / 2;
+                wrapper.rotation.z = Math.PI * 0.82;
+                if (side < 0) {
+                    wrapper.scale.y = -1;
+                }
+                return wrapper;
+            }
+
+            [-1, 1].forEach(side => {
+                const pivotFore = new THREE.Group();
+                pivotFore.position.set(0.35, 0.88, side * 0.58);
+                const foreWing = buildSingleWing(3.25, 0.95, true, side);
+                pivotFore.add(foreWing);
+                wingsGroup.add(pivotFore);
+
+                const pivotHind = new THREE.Group();
+                pivotHind.position.set(-0.05, 0.82, side * 0.52);
+                const hindWing = buildSingleWing(2.25, 0.68, false, side);
+                hindWing.rotation.z = Math.PI * 0.76;
+                pivotHind.add(hindWing);
+                wingsGroup.add(pivotHind);
+
+                wingPivots.push({ pivot: pivotFore, side: side, phase: 0, amp: 0.35 });
+                wingPivots.push({ pivot: pivotHind, side: side, phase: -0.2, amp: 0.28 });
+            });
+
+            // ---------------------------------------------------------
+            // 6. INDIRECT FLIGHT MUSCLES (flight_muscles)
+            // ---------------------------------------------------------
+            const muscleGroup = createOrganGroup('flight_muscles');
+            const muscleMat = new THREE.MeshStandardMaterial({
+                color: 0xdc2626,
+                roughness: 0.38,
+                metalness: 0.1,
+                emissive: 0x7f1d1d,
+                emissiveIntensity: 0.35
+            });
+            // Longitudinal muscle bundles
+            for (let i = -2; i <= 2; i++) {
+                const bundleGeo = new THREE.CylinderGeometry(0.18, 0.18, 1.55, 16);
+                bundleGeo.rotateZ(Math.PI / 2);
+                const bundle = new THREE.Mesh(bundleGeo, muscleMat.clone());
+                bundle.position.set(0.25, 0.28 + Math.abs(i) * -0.06, i * 0.18);
+                registerClickableMesh(bundle, 'flight_muscles');
+                muscleGroup.add(bundle);
+            }
+            // Dorso-ventral vertical muscle pillars
+            [-1, 1].forEach(side => {
+                for (let j = -1; j <= 1; j++) {
+                    const vGeo = new THREE.CylinderGeometry(0.14, 0.14, 1.15, 14);
+                    const vMesh = new THREE.Mesh(vGeo, muscleMat.clone());
+                    vMesh.position.set(0.25 + j * 0.35, 0.12, side * 0.45);
+                    registerClickableMesh(vMesh, 'flight_muscles');
+                    muscleGroup.add(vMesh);
+                }
+            });
+
+            // ---------------------------------------------------------
+            // 7. SIX SEGMENTED LEGS & POLLEN BASKETS (legs)
+            // ---------------------------------------------------------
+            const legsGroup = createOrganGroup('legs');
+            // Lower Thorax Sternum Cradle
+            const sternumGeo = new THREE.SphereGeometry(1.05, 28, 18, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45);
+            sternumGeo.scale(1.2, 0.85, 0.95);
+            const sternumMesh = new THREE.Mesh(sternumGeo, darkChitinMat.clone());
+            sternumMesh.position.set(0.25, 0.0, 0);
+            registerClickableMesh(sternumMesh, 'legs');
+            legsGroup.add(sternumMesh);
+
+            const pollenMat = new THREE.MeshStandardMaterial({
+                color: 0xfbbf24,
+                roughness: 0.7,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.3
+            });
+
+            const legConfigs = [
+                { x: 0.95, spreadX: 0.55, spreadZ: 0.95, isHind: false },
+                { x: 0.25, spreadX: -0.05, spreadZ: 1.25, isHind: false },
+                { x: -0.45, spreadX: -0.85, spreadZ: 1.15, isHind: true }
+            ];
+
+            [-1, 1].forEach(side => {
+                legConfigs.forEach(cfg => {
+                    const p0 = new THREE.Vector3(cfg.x, -0.55, side * 0.48);
+                    const p1 = new THREE.Vector3(cfg.x + cfg.spreadX * 0.4, -0.95, side * (0.48 + cfg.spreadZ * 0.55));
+                    const p2 = new THREE.Vector3(cfg.x + cfg.spreadX * 0.8, -1.72, side * (0.48 + cfg.spreadZ * 0.85));
+                    const p3 = new THREE.Vector3(cfg.x + cfg.spreadX * 1.1, -2.18, side * (0.48 + cfg.spreadZ * 1.08));
+
+                    const legCurve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+                    const legGeo = new THREE.TubeGeometry(legCurve, 20, cfg.isHind ? 0.085 : 0.065, 10, false);
+                    const legMesh = new THREE.Mesh(legGeo, darkChitinMat.clone());
+                    registerClickableMesh(legMesh, 'legs');
+                    legsGroup.add(legMesh);
+
+                    // Golden Corbicula (Pollen Basket) on Hind Tibia
+                    if (cfg.isHind) {
+                        const pollenBall = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 18), pollenMat.clone());
+                        pollenBall.scale.set(1.2, 0.85, 0.7);
+                        pollenBall.position.copy(p1).lerp(p2, 0.55);
+                        registerClickableMesh(pollenBall, 'legs');
+                        legsGroup.add(pollenBall);
+                    }
+                });
+            });
+
+            // ---------------------------------------------------------
+            // 8 & 9. ABDOMEN EXOSKELETON SHELL HALVES (abdomen_left & abdomen_right)
+            // ---------------------------------------------------------
+            const abdLeftGroup = createOrganGroup('abdomen_left');
+            const abdRightGroup = createOrganGroup('abdomen_right');
+
+            // Custom profile lathe geometry for sleek anatomical bee abdomen
+            const lathePoints = [];
+            const numSteps = 32;
+            for (let i = 0; i <= numSteps; i++) {
+                const t = i / numSteps; // 0 = petiole waist, 1 = stinger apex
+                const y = (t - 0.5) * 3.35;
+                // Natural tear-drop curve with subtle tergite segment ridges
+                const baseProfile = Math.sin(Math.pow(t, 0.68) * Math.PI) * 1.18;
+                const tergiteRidge = Math.sin(t * Math.PI * 12) * 0.028;
+                const r = Math.max(0.02, baseProfile + tergiteRidge);
+                lathePoints.push(new THREE.Vector2(r, y));
+            }
+
+            // Left Half Shell (+Z side)
+            const leftShellGeo = new THREE.LatheGeometry(lathePoints, 36, 0, Math.PI);
+            leftShellGeo.rotateZ(Math.PI / 2);
+            const leftShellMesh = new THREE.Mesh(leftShellGeo, abdomenShellMat.clone());
+            leftShellMesh.position.set(-2.35, -0.05, 0.01);
+            registerClickableMesh(leftShellMesh, 'abdomen_left');
+            abdLeftGroup.add(leftShellMesh);
+
+            // Right Half Shell (-Z side)
+            const rightShellGeo = new THREE.LatheGeometry(lathePoints, 36, Math.PI, Math.PI);
+            rightShellGeo.rotateZ(Math.PI / 2);
+            const rightShellMesh = new THREE.Mesh(rightShellGeo, abdomenShellMat.clone());
+            rightShellMesh.position.set(-2.35, -0.05, -0.01);
+            registerClickableMesh(rightShellMesh, 'abdomen_right');
+            abdRightGroup.add(rightShellMesh);
+
+            // ---------------------------------------------------------
+            // 10. DORSAL HEART & AORTA (dorsal_heart)
+            // ---------------------------------------------------------
+            const heartGroup = createOrganGroup('dorsal_heart');
+            const heartCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-3.4, 0.55, 0),
+                new THREE.Vector3(-2.1, 0.82, 0),
+                new THREE.Vector3(-0.75, 0.35, 0),
+                new THREE.Vector3(0.4, 0.62, 0),
+                new THREE.Vector3(1.75, 0.25, 0)
+            ]);
+            const heartMat = new THREE.MeshStandardMaterial({
+                color: 0xf43f5e,
+                roughness: 0.25,
+                metalness: 0.1,
+                emissive: 0xbe123c,
+                emissiveIntensity: 0.45
+            });
+            const aortaMesh = new THREE.Mesh(new THREE.TubeGeometry(heartCurve, 40, 0.068, 12, false), heartMat);
+            registerClickableMesh(aortaMesh, 'dorsal_heart');
+            heartGroup.add(aortaMesh);
+
+            // Pulsating Ostia Chambers along Abdomen Dorsal Vessel
+            [-3.0, -2.5, -2.0, -1.5].forEach(xPos => {
+                const chamber = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), heartMat.clone());
+                chamber.scale.set(1.5, 0.9, 0.9);
+                chamber.position.set(xPos, 0.75, 0);
+                registerClickableMesh(chamber, 'dorsal_heart');
+                heartGroup.add(chamber);
+            });
+
+            // ---------------------------------------------------------
+            // 11. HONEY CROP & DIGESTIVE VENTRICULUS (digestive_crop)
+            // ---------------------------------------------------------
+            const digestiveGroup = createOrganGroup('digestive_crop');
+
+            // Esophagus Tube
+            const esoCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(1.9, -0.05, 0),
+                new THREE.Vector3(0.2, 0.02, 0),
+                new THREE.Vector3(-1.35, 0.05, 0)
+            ]);
+            const esoMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.3 });
+            const esoMesh = new THREE.Mesh(new THREE.TubeGeometry(esoCurve, 24, 0.05, 10, false), esoMat);
+            registerClickableMesh(esoMesh, 'digestive_crop');
+            digestiveGroup.add(esoMesh);
+
+            // Translucent Glowing Golden Honey Stomach (Crop)
+            const honeyCropMat = new THREE.MeshPhysicalMaterial({
+                color: 0xf59e0b,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.4,
+                roughness: 0.12,
+                transmission: 0.65,
+                transparent: true,
+                opacity: 0.88
+            });
+            const cropMesh = new THREE.Mesh(new THREE.SphereGeometry(0.46, 28, 28), honeyCropMat);
+            cropMesh.scale.set(1.32, 0.95, 0.92);
+            cropMesh.position.set(-1.68, 0.12, 0);
+            registerClickableMesh(cropMesh, 'digestive_crop');
+            digestiveGroup.add(cropMesh);
+
+            // Midgut (Ventriculus) folded digestive tract
+            const midgutCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-2.15, 0.1, 0),
+                new THREE.Vector3(-2.55, 0.25, 0.18),
+                new THREE.Vector3(-2.95, -0.05, -0.15),
+                new THREE.Vector3(-3.35, -0.12, 0)
+            ]);
+            const midgutMat = new THREE.MeshStandardMaterial({
+                color: 0xd97706,
+                roughness: 0.45,
+                bumpScale: 0.05
+            });
+            const midgutMesh = new THREE.Mesh(new THREE.TubeGeometry(midgutCurve, 32, 0.21, 16, false), midgutMat);
+            registerClickableMesh(midgutMesh, 'digestive_crop');
+            digestiveGroup.add(midgutMesh);
+
+            // ---------------------------------------------------------
+            // 12. BRAIN & VENTRAL NERVE CORD (nervous_system)
+            // ---------------------------------------------------------
+            const nerveGroup = createOrganGroup('nervous_system');
+            const nerveMat = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                emissive: 0x0284c7,
+                emissiveIntensity: 0.75,
+                roughness: 0.2
+            });
+
+            const nerveCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(1.98, 0.22, 0),
+                new THREE.Vector3(1.5, -0.35, 0),
+                new THREE.Vector3(0.3, -0.45, 0),
+                new THREE.Vector3(-0.8, -0.25, 0),
+                new THREE.Vector3(-1.8, -0.52, 0),
+                new THREE.Vector3(-3.1, -0.42, 0)
+            ]);
+            const cordMesh = new THREE.Mesh(new THREE.TubeGeometry(nerveCurve, 40, 0.038, 10, false), nerveMat);
+            registerClickableMesh(cordMesh, 'nervous_system');
+            nerveGroup.add(cordMesh);
+
+            // Brain & Ganglia Nodes
+            const gangliaNodes = [
+                { pos: [1.98, 0.24, 0], r: 0.22 },   // Supraesophageal Brain
+                { pos: [0.45, -0.44, 0], r: 0.16 },  // Thoracic Ganglion
+                { pos: [-0.15, -0.42, 0], r: 0.15 },
+                { pos: [-1.65, -0.5, 0], r: 0.11 },  // Abdominal Ganglia
+                { pos: [-2.35, -0.48, 0], r: 0.11 },
+                { pos: [-3.0, -0.42, 0], r: 0.10 }
+            ];
+            gangliaNodes.forEach(node => {
+                const gMesh = new THREE.Mesh(new THREE.SphereGeometry(node.r, 16, 16), nerveMat.clone());
+                gMesh.scale.set(1.2, 0.85, 1.3);
+                gMesh.position.set(...node.pos);
+                registerClickableMesh(gMesh, 'nervous_system');
+                nerveGroup.add(gMesh);
+            });
+
+            // ---------------------------------------------------------
+            // 13. VENOM SAC & BARBED STINGER (venom_stinger)
+            // ---------------------------------------------------------
+            const stingerGroup = createOrganGroup('venom_stinger');
+            const venomMat = new THREE.MeshPhysicalMaterial({
+                color: 0x10b981,
+                emissive: 0x059669,
+                emissiveIntensity: 0.55,
+                roughness: 0.15,
+                transparent: true,
+                opacity: 0.85
+            });
+            const venomSac = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 24), venomMat);
+            venomSac.scale.set(1.45, 0.9, 0.9);
+            venomSac.position.set(-3.35, 0.05, 0);
+            registerClickableMesh(venomSac, 'venom_stinger');
+            stingerGroup.add(venomSac);
+
+            // Barbed Aculeus Stinger Shaft
+            const stingerGeo = new THREE.ConeGeometry(0.08, 0.78, 16);
+            stingerGeo.rotateZ(Math.PI / 2);
+            const stingerShaftMat = new THREE.MeshStandardMaterial({
+                color: 0x090707,
+                metalness: 0.8,
+                roughness: 0.15
+            });
+            const stingerMesh = new THREE.Mesh(stingerGeo, stingerShaftMat);
+            stingerMesh.position.set(-3.95, -0.05, 0);
+            registerClickableMesh(stingerMesh, 'venom_stinger');
+            stingerGroup.add(stingerMesh);
+        }
+
+        function buildFloatingPollenParticles() {
+            const count = 140;
+            const geo = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            for (let i = 0; i < count; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 16;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 10;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 14;
+            }
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const mat = new THREE.PointsMaterial({
+                color: 0xfbbf24,
+                size: 0.055,
+                transparent: true,
+                opacity: 0.55
+            });
+            particleSystem = new THREE.Points(geo, mat);
+            scene.add(particleSystem);
+        }
+
+        function createHotspotDOMElements() {
+            const container = document.getElementById('hotspots-container');
+            container.innerHTML = '';
+            hotspotElements = [];
+
+            ANATOMY_DATA.forEach((item, index) => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-pin group';
+                el.innerHTML = `
+                    <div class="relative flex items-center justify-center">
+                        <span class="pulse-ring absolute w-6 h-6 rounded-full bg-amber-400/50"></span>
+                        <div class="pin-core relative w-5 h-5 rounded-full bg-amber-400 text-black font-bold text-[10px] flex items-center justify-center shadow-lg border border-black transition-transform">
+                            ${index + 1}
+                        </div>
+                        <div class="hidden group-hover:block absolute left-7 whitespace-nowrap px-2.5 py-1 rounded-lg bg-black/90 border border-amber-500/40 text-[11px] font-medium text-amber-200 shadow-xl">
+                            ${item.name}
+                        </div>
+                    </div>
+                `;
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectOrgan(item.id, true);
+                });
+                container.appendChild(el);
+                hotspotElements.push({ id: item.id, el: el, meta: item });
+            });
+        }
+
+        function populateOrganCatalogUI() {
+            const listEl = document.getElementById('organ-list');
+            listEl.innerHTML = '';
+
+            ANATOMY_DATA.forEach((item, idx) => {
+                const btn = document.createElement('button');
+                btn.id = `catalog-btn-${item.id}`;
+                btn.className = 'w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between transition-all hover:bg-amber-500/15 text-zinc-300 border border-transparent';
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2.5 truncate">
+                        <span class="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                        <span class="truncate font-medium">${item.name}</span>
+                    </div>
+                    <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-white/5 text-zinc-400 shrink-0 ml-1">${item.category.split(' ')[1]}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    // Automatically open anatomy if clicking an internal organ while closed
+                    if (item.category === 'Anatomi Internal' && targetExplode < 0.65) {
+                        setDissectionLevel(0.85);
+                    }
+                    selectOrgan(item.id, true);
+                });
+                listEl.appendChild(btn);
+            });
+        }
+
+        function selectOrgan(organId, focusCamera = false) {
+            selectedOrganId = organId;
+            const meta = ANATOMY_DATA.find(item => item.id === organId);
+
+            // Update Right Curatorial Panel
+            if (meta) {
+                document.getElementById('info-category').textContent = meta.category;
+                document.getElementById('info-title').textContent = meta.name;
+                document.getElementById('info-latin').textContent = meta.latin;
+                document.getElementById('info-description').textContent = meta.description;
+                document.getElementById('info-system').textContent = meta.system;
+                document.getElementById('info-function').textContent = meta.func;
+                document.getElementById('info-fact').textContent = meta.fact;
+            }
+
+            // Highlight selected organ in 3D and Catalog
+            ANATOMY_DATA.forEach(item => {
+                const btn = document.getElementById(`catalog-btn-${item.id}`);
+                if (btn) {
+                    if (item.id === organId) {
+                        btn.classList.add('bg-amber-500/20', 'border-amber-500/50', 'text-amber-200');
+                    } else {
+                        btn.classList.remove('bg-amber-500/20', 'border-amber-500/50', 'text-amber-200');
+                    }
+                }
+            });
+
+            // Highlight Mesh Emissive Glow
+            interactiveMeshes.forEach(mesh => {
+                if (!mesh.material) return;
+                if (mesh.userData.defaultEmissive === undefined && mesh.material.emissive) {
+                    mesh.userData.defaultEmissive = mesh.material.emissive.getHex();
+                    mesh.userData.defaultEmissiveIntensity = mesh.material.emissiveIntensity || 0;
+                }
+                if (mesh.userData.organId === organId && mesh.material.emissive) {
+                    mesh.material.emissive.setHex(0xf59e0b);
+                    mesh.material.emissiveIntensity = 0.65;
+                } else if (mesh.material.emissive && mesh.userData.defaultEmissive !== undefined) {
+                    mesh.material.emissive.setHex(mesh.userData.defaultEmissive);
+                    mesh.material.emissiveIntensity = mesh.userData.defaultEmissiveIntensity;
+                }
+            });
+
+            // Focus Camera smoothly toward the selected part
+            if (focusCamera && meta && organGroups[organId]) {
+                const worldPin = getOrganWorldPinPosition(meta);
+                cameraLookTarget.copy(worldPin);
+                cameraSpherical.targetRadius = 7.2;
+            }
+        }
+
+        function setDissectionLevel(normalizedValue) {
+            targetExplode = Math.max(0, Math.min(1, normalizedValue));
+            const pct = Math.round(targetExplode * 100);
+            const slider = document.getElementById('dissect-slider');
+            if (slider) slider.value = pct;
+
+            const pctLabel = document.getElementById('dissect-percentage');
+            if (pctLabel) {
+                let stateText = 'Tertutup';
+                if (pct > 80) stateText = 'Terbuka Penuh';
+                else if (pct > 15) stateText = 'Mode Bedah';
+                pctLabel.textContent = `${pct}% (${stateText})`;
+            }
+
+            const btnLabel = document.getElementById('label-dissect-btn');
+            if (btnLabel) {
+                btnLabel.textContent = targetExplode > 0.5 ? 'Tutup Anatomi' : 'Buka Anatomi';
+            }
+        }
+
+        function getOrganWorldPinPosition(meta) {
+            const grp = organGroups[meta.id];
+            const pos = new THREE.Vector3(meta.pinOffset.x, meta.pinOffset.y, meta.pinOffset.z);
+            if (grp) {
+                pos.add(grp.position);
+            }
+            if (beeRootGroup) {
+                pos.applyAxisAngle(new THREE.Vector3(0, 1, 0), beeRootGroup.rotation.y);
+                pos.add(beeRootGroup.position);
+            }
+            return pos;
+        }
+
+        function setupInteractionListeners() {
+            const domElem = renderer.domElement;
+
+            domElem.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                pointerDownPos = { x: e.clientX, y: e.clientY };
+                previousPointerPos = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (isDragging) {
+                    const dx = e.clientX - previousPointerPos.x;
+                    const dy = e.clientY - previousPointerPos.y;
+                    cameraSpherical.targetTheta -= dx * 0.007;
+                    cameraSpherical.targetPhi = Math.max(0.25, Math.min(Math.PI - 0.25, cameraSpherical.targetPhi - dy * 0.007));
+                    previousPointerPos = { x: e.clientX, y: e.clientY };
+                    return;
+                }
+
+                // Hover cursor feedback via Raycaster
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(mouse, camera);
+                const hits = raycaster.intersectObjects(interactiveMeshes, false);
+                if (hits.length > 0) {
+                    domElem.style.cursor = 'pointer';
+                } else {
+                    domElem.style.cursor = 'grab';
+                }
+            });
+
+            window.addEventListener('pointerup', (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+                if (moveDist < 6) {
+                    handleCanvasClick(e);
+                }
+            });
+
+            domElem.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                cameraSpherical.targetRadius = Math.max(4.5, Math.min(18, cameraSpherical.targetRadius + e.deltaY * 0.006));
+            }, { passive: false });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // UI Controls
+            document.getElementById('dissect-slider').addEventListener('input', (e) => {
+                setDissectionLevel(parseFloat(e.target.value) / 100);
+            });
+
+            document.getElementById('btn-dissect-toggle').addEventListener('click', () => {
+                setDissectionLevel(targetExplode > 0.5 ? 0 : 1);
+            });
+
+            document.getElementById('btn-toggle-pins').addEventListener('click', () => {
+                showPins = !showPins;
+                document.getElementById('hotspots-container').style.display = showPins ? 'block' : 'none';
+                document.getElementById('pin-status-dot').className = showPins
+                    ? 'w-2 h-2 rounded-full bg-amber-400'
+                    : 'w-2 h-2 rounded-full bg-zinc-600';
+            });
+
+            document.getElementById('btn-auto-rotate').addEventListener('click', () => {
+                autoRotate = !autoRotate;
+                const btn = document.getElementById('btn-auto-rotate');
+                btn.classList.toggle('border-amber-400', autoRotate);
+                btn.classList.toggle('text-amber-300', autoRotate);
+            });
+
+            document.getElementById('btn-wing-beat').addEventListener('click', () => {
+                wingBeatActive = !wingBeatActive;
+                document.getElementById('wing-dot').className = wingBeatActive
+                    ? 'w-2 h-2 rounded-full bg-emerald-400 animate-ping'
+                    : 'w-2 h-2 rounded-full bg-zinc-500';
+            });
+
+            document.getElementById('btn-reset-view').addEventListener('click', () => {
+                cameraLookTarget.set(-0.3, 0, 0);
+                cameraSpherical.targetRadius = 10.5;
+                cameraSpherical.targetTheta = 0.55;
+                cameraSpherical.targetPhi = 1.22;
+                selectOrgan(null, false);
+            });
+
+            document.getElementById('btn-focus-part').addEventListener('click', () => {
+                if (selectedOrganId) {
+                    selectOrgan(selectedOrganId, true);
+                } else {
+                    cameraLookTarget.set(-0.3, 0, 0);
+                    cameraSpherical.targetRadius = 8.0;
+                }
+            });
+
+            document.getElementById('btn-toggle-camera').addEventListener('click', toggleHandSensorCamera);
+        }
+
+        function handleCanvasClick(e) {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+
+            const intersects = raycaster.intersectObjects(interactiveMeshes, false);
+            if (intersects.length > 0) {
+                const hitOrganId = intersects[0].object.userData.organId;
+                if (hitOrganId) {
+                    selectOrgan(hitOrganId, false);
+                }
+            }
+        }
+
+        let handsDetector = null;
+        let cameraUtil = null;
+        let isCameraActive = false;
+
+        async function toggleHandSensorCamera() {
+            const btnLabel = document.getElementById('btn-camera-label');
+            const wrapper = document.getElementById('webcam-wrapper');
+            const led = document.getElementById('sensor-led');
+            const badge = document.getElementById('sensor-badge');
+            const msgBox = document.getElementById('camera-msg-box');
+
+            msgBox.classList.add('hidden');
+
+            if (isCameraActive) {
+                if (cameraUtil) {
+                    cameraUtil.stop();
+                }
+                const videoEl = document.getElementById('webcam-video');
+                if (videoEl && videoEl.srcObject) {
+                    videoEl.srcObject.getTracks().forEach(t => t.stop());
+                    videoEl.srcObject = null;
+                }
+                isCameraActive = false;
+                wrapper.classList.add('hidden');
+                btnLabel.textContent = 'Aktifkan Sensor Tangan';
+                led.className = 'w-2.5 h-2.5 rounded-full bg-zinc-500';
+                badge.textContent = 'Nonaktif';
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700';
+                return;
+            }
+
+            try {
+                btnLabel.textContent = 'Menyiapkan Kamera...';
+                led.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping';
+
+                const videoElement = document.getElementById('webcam-video');
+                const canvasElement = document.getElementById('webcam-canvas');
+                const canvasCtx = canvasElement.getContext('2d');
+
+                if (!handsDetector) {
+                    handsDetector = new Hands({
+                        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+                    });
+                    handsDetector.setOptions({
+                        maxNumHands: 1,
+                        modelComplexity: 1,
+                        minDetectionConfidence: 0.65,
+                        minTrackingConfidence: 0.65
+                    });
+                    handsDetector.onResults((results) => onHandResults(results, canvasElement, canvasCtx));
+                }
+
+                cameraUtil = new Camera(videoElement, {
+                    onFrame: async () => {
+                        if (isCameraActive && handsDetector) {
+                            await handsDetector.send({ image: videoElement });
+                        }
+                    },
+                    width: 320,
+                    height: 240
+                });
+
+                await cameraUtil.start();
+                isCameraActive = true;
+                wrapper.classList.remove('hidden');
+                btnLabel.textContent = 'Matikan Sensor Tangan';
+                led.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400';
+                badge.textContent = 'Aktif Melacak';
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/40';
+            } catch (err) {
+                isCameraActive = false;
+                led.className = 'w-2.5 h-2.5 rounded-full bg-red-500';
+                btnLabel.textContent = 'Aktifkan Sensor Tangan';
+                msgBox.textContent = 'Akses kamera ditolak atau tidak tersedia pada perangkat ini. Anda tetap dapat menggunakan slider dan klik mouse untuk membuka anatomi lebah.';
+                msgBox.classList.remove('hidden');
+            }
+        }
+
+        function onHandResults(results, canvasElement, canvasCtx) {
+            canvasElement.width = results.image.width;
+            canvasElement.height = results.image.height;
+
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+            canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+
+            const stateTextEl = document.getElementById('gesture-state-text');
+            const pctTextEl = document.getElementById('gesture-pct-text');
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const landmarks = results.multiHandLandmarks[0];
+
+                // Draw Golden Skeletal Hand Overlay
+                drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, { color: '#f59e0b', lineWidth: 2 });
+                drawLandmarks(canvasCtx, landmarks, { color: '#fef08a', lineWidth: 1, radius: 2.5 });
+
+                // Calculate Hand Openness Ratio invariant to camera distance
+                // Reference scale: Wrist (0) to Middle Finger MCP (9)
+                const wrist = landmarks[0];
+                const midMcp = landmarks[9];
+                const palmSize = Math.hypot(midMcp.x - wrist.x, midMcp.y - wrist.y, (midMcp.z - wrist.z) * 0.5) || 0.1;
+
+                // Measure Thumb-Index Pinch + Finger Extension Spread
+                const thumbTip = landmarks[4];
+                const indexTip = landmarks[8];
+                const middleTip = landmarks[12];
+                const ringTip = landmarks[16];
+                const pinkyTip = landmarks[20];
+
+                const pinchDist = Math.hypot(thumbTip.x - indexTip.x, thumbTip.y - indexTip.y) / palmSize;
+                const avgTipToWrist = (
+                    Math.hypot(indexTip.x - wrist.x, indexTip.y - wrist.y) +
+                    Math.hypot(middleTip.x - wrist.x, middleTip.y - wrist.y) +
+                    Math.hypot(ringTip.x - wrist.x, ringTip.y - wrist.y) +
+                    Math.hypot(pinkyTip.x - wrist.x, pinkyTip.y - wrist.y)
+                ) / (4 * palmSize);
+
+                // Combine metrics into smooth [0..1] openness score
+                const rawScore = ((avgTipToWrist - 1.15) / 0.85) * 0.65 + ((pinchDist - 0.25) / 0.95) * 0.35;
+                const clampedOpenness = Math.max(0, Math.min(1, rawScore));
+
+                // Smoothly drive dissection level
+                const smoothed = targetExplode + (clampedOpenness - targetExplode) * 0.25;
+                setDissectionLevel(smoothed);
+
+                // Also allow gentle horizontal hand position to rotate specimen
+                const handCenterX = landmarks[9].x; // 0..1
+                const rotationInfluence = (0.5 - handCenterX) * 1.4;
+                cameraSpherical.targetTheta += (rotationInfluence - cameraSpherical.targetTheta) * 0.04;
+
+                const pct = Math.round(smoothed * 100);
+                pctTextEl.textContent = `${pct}%`;
+                stateTextEl.textContent = pct > 55 ? 'Tangan Terbuka (Bedah)' : pct < 20 ? 'Tangan Mengepal (Utuh)' : 'Mengatur Lapisan...';
+            } else {
+                stateTextEl.textContent = 'Arahkan tangan ke kamera...';
+            }
+
+            canvasCtx.restore();
+        }
+
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const elapsed = clock.getElapsedTime();
+
+            // 1. Smoothly Interpolate Dissection Explode Factor
+            currentExplode += (targetExplode - currentExplode) * 0.08;
+
+            // Apply Exploded View Offsets & Rotations to Each Anatomical Layer
+            ANATOMY_DATA.forEach(meta => {
+                const grp = organGroups[meta.id];
+                if (!grp) return;
+                grp.position.set(
+                    meta.explodeVec.x * currentExplode,
+                    meta.explodeVec.y * currentExplode,
+                    meta.explodeVec.z * currentExplode
+                );
+                grp.rotation.set(
+                    meta.explodeRot.x * currentExplode,
+                    meta.explodeRot.y * currentExplode,
+                    meta.explodeRot.z * currentExplode
+                );
+            });
+
+            // 2. Subtle Hovering & Breathing Motion on Bee Specimen
+            if (beeRootGroup) {
+                beeRootGroup.position.y = Math.sin(elapsed * 1.8) * 0.12;
+                if (autoRotate && !isDragging) {
+                    cameraSpherical.targetTheta += 0.0035;
+                }
+            }
+
+            // 3. High-Frequency Wing Beat Simulation
+            if (wingPivots.length > 0) {
+                wingPivots.forEach(w => {
+                    if (wingBeatActive) {
+                        const flap = Math.sin(elapsed * 38 + w.phase) * w.amp;
+                        w.pivot.rotation.x = w.side * flap;
+                        w.pivot.rotation.y = Math.cos(elapsed * 38 + w.phase) * 0.12 * w.side;
+                    } else {
+                        w.pivot.rotation.x *= 0.9;
+                        w.pivot.rotation.y *= 0.9;
+                    }
+                });
+            }
+
+            // 4. Internal Organ Biological Pulsation (Heart & Honey Crop)
+            const heartGrp = organGroups['dorsal_heart'];
+            if (heartGrp) {
+                const pulse = 1 + Math.sin(elapsed * 6.5) * 0.04;
+                heartGrp.scale.set(1, pulse, pulse);
+            }
+
+            // 5. Rotate Pedestal Calibration Ring & Drift Pollen Particles
+            if (pedestalGroup) {
+                pedestalGroup.rotation.y = elapsed * 0.08;
+            }
+            if (particleSystem) {
+                particleSystem.rotation.y = elapsed * 0.03;
+                particleSystem.position.y = Math.sin(elapsed * 0.5) * 0.2;
+            }
+
+            // 6. Smooth Camera Spherical Orbit Interpolation
+            cameraSpherical.radius += (cameraSpherical.targetRadius - cameraSpherical.radius) * 0.08;
+            cameraSpherical.theta += (cameraSpherical.targetTheta - cameraSpherical.theta) * 0.08;
+            cameraSpherical.phi += (cameraSpherical.targetPhi - cameraSpherical.phi) * 0.08;
+            currentLookTarget.lerp(cameraLookTarget, 0.08);
+
+            camera.position.x = currentLookTarget.x + cameraSpherical.radius * Math.sin(cameraSpherical.phi) * Math.sin(cameraSpherical.theta);
+            camera.position.y = currentLookTarget.y + cameraSpherical.radius * Math.cos(cameraSpherical.phi);
+            camera.position.z = currentLookTarget.z + cameraSpherical.radius * Math.sin(cameraSpherical.phi) * Math.cos(cameraSpherical.theta);
+            camera.lookAt(currentLookTarget);
+
+            // 7. Project 3D Hotspot Coordinates to 2D Screen Overlay
+            if (showPins) {
+                hotspotElements.forEach(item => {
+                    // Hide internal organ pins when bee is completely closed so outer shell isn't cluttered
+                    const isInternal = item.meta.category === 'Anatomi Internal';
+                    if (isInternal && currentExplode < 0.25) {
+                        item.el.style.opacity = '0';
+                        item.el.style.pointerEvents = 'none';
+                        return;
+                    }
+
+                    const worldPos = getOrganWorldPinPosition(item.meta);
+                    const projected = worldPos.clone().project(camera);
+
+                    if (projected.z > 1) {
+                        item.el.style.opacity = '0';
+                        item.el.style.pointerEvents = 'none';
+                    } else {
+                        const x = (projected.x * 0.5 + 0.5) * window.innerWidth;
+                        const y = (-(projected.y * 0.5) + 0.5) * window.innerHeight;
+                        item.el.style.left = `${x}px`;
+                        item.el.style.top = `${y}px`;
+                        item.el.style.opacity = selectedOrganId === item.id ? '1' : '0.88';
+                        item.el.style.pointerEvents = 'auto';
+                    }
+                });
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            initThreeScene();
+            animate();
+        };
+    </script>
+</body>
+</html>

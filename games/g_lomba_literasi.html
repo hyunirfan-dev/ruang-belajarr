@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lomba Literasi SMP</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#0a1a3a;--ink:#1b2440;--muted:#5d6785;--gold:#ffc83d;--ok:#16a765;--okbg:#e3f8ee;--line:#e1e7f4}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Poppins,system-ui,"Segoe UI",Arial,sans-serif;background:radial-gradient(circle at 20% 0%,#1f4c95 0,var(--bg1) 65%) fixed;color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer;border:0}
+#app{display:grid;grid-template-columns:minmax(250px,25%) 1fr;gap:14px;height:100vh;padding:14px}
+/* ===== Peserta ===== */
+aside{display:flex;flex-direction:column;gap:10px;min-height:0}
+.ahead{color:#fff;text-align:center;line-height:1.2}
+.ahead h2{font-size:clamp(16px,1.4vw,24px);letter-spacing:3px}
+.ahead small{opacity:.75;font-size:clamp(11px,.8vw,14px)}
+#stus{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
+.stu{flex:1;min-height:0;position:relative;display:flex;align-items:center;gap:14px;background:#fff;border-radius:18px;padding:8px 14px;box-shadow:0 6px 0 rgba(0,0,0,.28);border-left:12px solid var(--c);transition:transform .12s,background .3s;cursor:pointer}
+.stu:active{transform:scale(.97)}
+.ini{position:relative;flex:none;width:clamp(54px,5.4vw,96px);aspect-ratio:1;border-radius:50%;background:var(--c);color:#fff;font-size:clamp(28px,3.1vw,56px);font-weight:800;display:grid;place-items:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.2)}
+.crown{position:absolute;top:-.55em;font-size:.5em;display:none}
+.stu.lead .crown{display:block}
+.sinfo{flex:1;min-width:0}
+.sname{font-weight:600;font-size:clamp(12px,.95vw,17px);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sscore{font-size:clamp(28px,3vw,54px);font-weight:800;line-height:1.05}
+.sscore span{font-size:.38em;color:var(--muted);font-weight:600}
+.tick{display:none;flex:none;width:clamp(30px,2.4vw,44px);aspect-ratio:1;border-radius:50%;background:var(--ok);color:#fff;font-weight:800;place-items:center;font-size:clamp(16px,1.3vw,24px)}
+.stu.got{background:linear-gradient(90deg,#fff,#fff4cc)}
+.stu.got .tick{display:grid}
+.undo{display:none;position:absolute;top:6px;right:8px;background:#f1f3f9;color:#64748b;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:600}
+.stu.got .undo{display:block}
+.stu.pop{animation:pop .55s}
+@keyframes pop{35%{transform:scale(1.07)}}
+.stu.shake{animation:shk .4s}
+@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.plus{position:absolute;right:24px;top:25%;font-weight:800;color:var(--ok);font-size:44px;animation:up 1.2s forwards;pointer-events:none;text-shadow:0 2px 0 #fff}
+@keyframes up{from{opacity:1;transform:translateY(0) scale(.6)}to{opacity:0;transform:translateY(-80px) scale(1.4)}}
+.hint{color:#c9d6f5;font-size:clamp(10px,.75vw,13px);text-align:center}
+/* ===== Soal ===== */
+main{display:flex;flex-direction:column;gap:10px;min-height:0}
+.top{display:flex;align-items:center;gap:10px;color:#fff}
+.qno{background:var(--gold);color:#3a2a00;font-weight:800;padding:6px 18px;border-radius:999px;font-size:clamp(16px,1.4vw,26px);white-space:nowrap}
+.ttl{flex:1;font-weight:700;font-size:clamp(14px,1.2vw,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 6px 4px 14px;font-weight:800;font-size:clamp(16px,1.4vw,26px)}
+.timer.warn{background:#dc2626;animation:blink .5s infinite alternate}
+.timer.off{display:none}
+@keyframes blink{to{background:#7f1d1d}}
+.ibtn{background:rgba(255,255,255,.16);color:#fff;border-radius:12px;padding:7px 11px;font-size:clamp(14px,1.1vw,20px);font-weight:700}
+.timer .ibtn{border-radius:999px;padding:4px 10px}
+.dots{display:flex;gap:4px}
+.dot{flex:1;min-width:0;height:24px;border-radius:6px;background:rgba(255,255,255,.16);color:#fff;font-size:clamp(9px,.7vw,12px);display:grid;place-items:center;font-weight:600}
+.dot.done{background:#22a565}
+.dot.skip{background:#8a94b0}
+.dot.cur{background:var(--gold);color:#3a2a00;font-weight:800;outline:2px solid #fff}
+#card{flex:1;min-height:0;background:#fff;border-radius:22px;padding:clamp(14px,1.6vw,30px);display:flex;flex-direction:column;gap:12px;overflow:auto;box-shadow:0 8px 0 rgba(0,0,0,.28)}
+.tag{align-self:flex-start;background:#eef3ff;color:#2b4fae;font-weight:700;padding:4px 14px;border-radius:999px;font-size:clamp(11px,.85vw,15px)}
+.psg{background:#f6f8fe;border:2px dashed #cbd7f2;border-radius:16px;padding:clamp(10px,1.2vw,20px);font-size:clamp(15px,1.22vw,23px);line-height:1.55}
+.psg table{border-collapse:collapse;margin:6px 0;font-size:.95em}
+.psg th,.psg td{border:1px solid #b9c6e6;padding:3px 12px;text-align:left}
+.psg th{background:#e6edfb}
+.psg ol{padding-left:1.4em}
+.ask{font-size:clamp(16px,1.38vw,26px);font-weight:700;line-height:1.4}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:3px solid var(--line);border-radius:16px;padding:10px 14px;font-size:clamp(14px,1.12vw,21px);color:var(--ink);transition:.25s;line-height:1.35}
+.opt b{flex:none;width:clamp(34px,2.6vw,48px);aspect-ratio:1;border-radius:12px;background:#e9eefb;display:grid;place-items:center;font-weight:800;color:#2b4fae;font-size:1.1em}
+.opt.sel{border-color:#3b82f6;background:#eef5ff}
+.opt.right{border-color:var(--ok);background:var(--okbg);animation:glow 1s 2}
+.opt.right b{background:var(--ok);color:#fff}
+.opt.dim{opacity:.45}
+@keyframes glow{50%{box-shadow:0 0 0 8px rgba(22,167,101,.25)}}
+.bahas{display:none;background:#fff8e1;border-left:6px solid var(--gold);border-radius:12px;padding:10px 14px;font-size:clamp(13px,1vw,19px);line-height:1.5}
+#card.rev .bahas{display:block}
+.nav{display:flex;gap:10px}
+.nbtn{flex:1;padding:clamp(10px,1.1vw,18px);border-radius:16px;font-weight:700;font-size:clamp(14px,1.2vw,22px);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.28)}
+.nbtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.nbtn:disabled{opacity:.35}
+.prev{background:#475569}.next{background:#2563eb}.show{background:#f59e0b;color:#3a2a00;flex:1.3}.rek{background:#16a34a}
+/* ===== Overlay ===== */
+.ov{position:fixed;inset:0;background:rgba(6,14,34,.88);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+.ov.show{display:flex}
+.box{background:#fff;border-radius:24px;padding:clamp(18px,2vw,34px);width:min(820px,100%);max-height:96vh;overflow:auto}
+.box h1{font-size:clamp(24px,2.4vw,42px);color:#1e3a8a;line-height:1.15}
+.box h3{margin:14px 0 6px;color:#1e3a8a}
+.sub{color:var(--muted);margin:4px 0 14px}
+.fld{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.fld label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+input,select{font-family:inherit;font-size:16px;padding:9px 10px;border:2px solid var(--line);border-radius:10px;width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.bigbtn{flex:1;min-width:180px;padding:14px;border-radius:14px;font-size:18px;font-weight:800;color:#fff;background:#2563eb;box-shadow:0 5px 0 #1e40af}
+.bigbtn.alt{background:#16a34a;box-shadow:0 5px 0 #166534}
+.bigbtn.gray{background:#64748b;box-shadow:0 5px 0 #334155}
+.bigbtn.red{background:#dc2626;box-shadow:0 5px 0 #7f1d1d}
+.credit{margin-top:14px;font-size:13px;color:var(--muted);text-align:center}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:14px;color:#334155;margin-top:6px}
+/* Banner */
+#ban{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:15}
+#ban div{font-size:clamp(40px,7vw,130px);font-weight:800;color:#fff;-webkit-text-stroke:3px rgba(0,0,0,.25);text-shadow:0 8px 0 rgba(0,0,0,.3),0 0 40px rgba(255,255,255,.4);opacity:0;text-align:center;line-height:1.1}
+#ban div.go{animation:bn 1.7s ease forwards}
+@keyframes bn{0%{opacity:0;transform:scale(.3) rotate(-6deg)}18%{opacity:1;transform:scale(1.1) rotate(2deg)}30%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:16}
+/* Rekap */
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:12px;margin:10px 0 6px}
+.pd{width:150px;text-align:center}
+.pd .bar{border-radius:14px 14px 0 0;color:#fff;font-weight:800;font-size:30px;display:grid;place-items:center}
+.pd .nm{font-weight:700;font-size:15px;margin-bottom:4px}
+.pd .sc{font-size:13px;color:var(--muted)}
+table.rk{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+table.rk th,table.rk td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+table.rk th{background:#eef3ff;color:#1e3a8a}
+.mx{overflow-x:auto}
+table.mxt{border-collapse:collapse;font-size:12px;min-width:100%}
+table.mxt th,table.mxt td{border:1px solid var(--line);padding:4px 5px;text-align:center;min-width:24px}
+table.mxt th{background:#eef3ff}
+table.mxt td.y{background:#dcfce7;color:#15803d;font-weight:800}
+.pill{display:inline-block;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;line-height:26px}
+@media (max-width:900px){
+ body{overflow:auto}
+ #app{grid-template-columns:1fr;height:auto}
+ #stus{flex-direction:row}
+ .stu{flex-direction:column;padding:8px;gap:4px;border-left:0;border-top:8px solid var(--c);text-align:center}
+ .opts{grid-template-columns:1fr}
+ .fld{grid-template-columns:1fr 1fr}
+ .dots{flex-wrap:wrap}.dot{flex:0 0 calc(10% - 4px)}
+}
+@media print{
+ body{background:#fff;overflow:visible}
+ #app,#start,#ban,#fx,.noprint{display:none!important}
+ #recap{position:static;display:block!important;background:#fff;padding:0}
+ #recap .box{max-height:none;width:100%;box-shadow:none}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <aside>
+    <div class="ahead"><h2>PESERTA</h2><small>Ketuk inisial peserta yang menjawab benar (+5)</small></div>
+    <div id="stus"></div>
+    <div class="hint">Keyboard: 1–5 = poin A–E · ←/→ = pindah soal · Spasi = tunjukkan jawaban</div>
+  </aside>
+  <main>
+    <div class="top">
+      <div class="qno" id="qno">Soal 1 / 30</div>
+      <div class="ttl" id="ttl"></div>
+      <div class="timer" id="tmr"><span id="tval">60</span><button class="ibtn" id="tpp" title="Jeda / lanjut">⏸</button><button class="ibtn" id="trs" title="Ulang waktu">↻</button></div>
+      <button class="ibtn" id="snd" title="Suara">🔊</button>
+      <button class="ibtn" id="fs" title="Layar penuh">⛶</button>
+      <button class="ibtn" id="set" title="Pengaturan">⚙</button>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div id="card">
+      <div class="tag" id="tag"></div>
+      <div class="psg" id="psg"></div>
+      <div class="ask" id="ask"></div>
+      <div class="opts" id="opts"></div>
+      <div class="bahas" id="bahas"></div>
+    </div>
+    <div class="nav">
+      <button class="nbtn prev" id="prev">◀ Sebelumnya</button>
+      <button class="nbtn show" id="show">💡 Tunjukkan Jawaban</button>
+      <button class="nbtn next" id="next">Berikutnya ▶</button>
+      <button class="nbtn rek" id="rek">📊 Rekap</button>
+    </div>
+  </main>
+</div>
+
+<!-- Layar Awal -->
+<div class="ov show" id="start">
+  <div class="box">
+    <h1>📚 Lomba Literasi Tingkat SMP</h1>
+    <p class="sub">30 soal HOTS · Skenario dunia nyata & soal cerita · 5 peserta · 5 poin per jawaban benar</p>
+    <label style="font-weight:700;font-size:14px">Nama acara (tampil di layar)
+      <input id="inJudul" value="Lomba Literasi Tingkat SMP">
+    </label>
+    <h3>Nama peserta (boleh dikosongkan)</h3>
+    <div class="fld" id="inNames"></div>
+    <h3>Waktu per soal</h3>
+    <select id="inDur">
+      <option value="0">Tanpa batas waktu</option>
+      <option value="30">30 detik</option>
+      <option value="60" selected>60 detik</option>
+      <option value="90">90 detik</option>
+      <option value="120">120 detik</option>
+      <option value="180">180 detik</option>
+    </select>
+    <div class="row">
+      <button class="bigbtn alt" id="btnCont" style="display:none">⏯ Lanjutkan Lomba</button>
+      <button class="bigbtn" id="btnNew">▶ Mulai Lomba Baru</button>
+    </div>
+    <div class="feat">
+      <span>🔔 Suara "Soal Pertama", "Soal Kedua", …</span><span>🎆 Petasan saat jawaban benar</span>
+      <span>💡 Tombol tunjukkan jawaban + pembahasan</span><span>📊 Rekap, peringkat, cetak & unduh</span>
+    </div>
+    <div class="credit">Didesain oleh Irfan Andi Gafur, M.Pd.</div>
+  </div>
+</div>
+
+<!-- Rekap -->
+<div class="ov" id="recap">
+  <div class="box" style="width:min(1100px,100%)">
+    <h1>🏆 Rekap Hasil Lomba</h1>
+    <p class="sub" id="rkSub"></p>
+    <div class="pod" id="pod"></div>
+    <table class="rk" id="rkTable"></table>
+    <h3>Rincian jawaban benar per soal</h3>
+    <div class="mx"><table class="mxt" id="mxt"></table></div>
+    <p class="sub" id="rkNote" style="margin-top:10px"></p>
+    <div class="row noprint">
+      <button class="bigbtn gray" id="rkClose">✖ Tutup</button>
+      <button class="bigbtn" id="rkPrint">🖨 Cetak / PDF</button>
+      <button class="bigbtn alt" id="rkCsv">⬇ Unduh Excel (CSV)</button>
+      <button class="bigbtn red" id="rkReset">↺ Ulangi Lomba</button>
+    </div>
+    <div class="credit">Didesain oleh Irfan Andi Gafur, M.Pd.</div>
+  </div>
+</div>
+
+<div id="ban"><div id="banTxt"></div></div>
+<canvas id="fx"></canvas>
+
+<script>
+/* ================= BANK SOAL (30 soal HOTS) ================= */
+const Q=[
+{j:"Skenario Dunia Nyata",t:`OSIS sebuah SMP mengelola bank sampah. Sampah plastik yang terkumpul: <b>Januari 40 kg</b>, <b>Februari 55 kg</b>, dan <b>Maret 35 kg</b>. Pada bulan Maret, sekolah libur selama satu minggu, dan kantin sekolah mulai mengganti kemasan plastik dengan daun pisang.`,
+p:"Simpulan yang paling tepat tentang penurunan sampah plastik pada bulan Maret adalah …",
+o:["Siswa mulai malas menabung sampah di bank sampah.","Program bank sampah sekolah tidak berhasil.","Berkurangnya hari sekolah dan kemasan plastik di kantin menurunkan jumlah sampah plastik.","Petugas salah menimbang sampah pada bulan Februari."],k:2,
+b:"Teks memberi dua informasi penyebab: libur satu minggu dan kantin mengganti kemasan plastik. Simpulan harus didukung data dalam teks, bukan dugaan."},
+{j:"Literasi Media",t:`Sebuah iklan susu menampilkan tulisan besar: <b>"Minum Susu TINGGI-KU, Tumbuh 2× Lebih Cepat!"</b> Di bagian bawah, dengan huruf sangat kecil, tertulis: <i>"*Dibandingkan anak yang tidak minum susu, disertai pola makan bergizi seimbang dan olahraga teratur."</i>`,
+p:"Sikap paling kritis sebagai pembaca iklan tersebut adalah …",
+o:["Langsung membeli karena iklan menjamin anak tumbuh dua kali lebih cepat.","Menyadari bahwa hasil itu juga dipengaruhi gizi dan olahraga, sehingga tidak semata-mata karena susu tersebut.","Menganggap semua iklan susu berbohong dan berbahaya.","Mengabaikan tulisan kecil karena tidak penting."],k:1,
+b:"Tulisan kecil menunjukkan ada faktor lain (gizi seimbang & olahraga). Pembaca kritis membaca seluruh informasi, termasuk catatan kecil."},
+{j:"Skenario Dunia Nyata",t:`Pengumuman Dinas Pendidikan saat kabut asap:<br>• ISPU 0–100: kegiatan normal.<br>• ISPU 101–200: siswa wajib bermasker saat di luar kelas.<br>• ISPU 201–300: kegiatan di luar ruangan ditiadakan, pembelajaran tetap tatap muka.<br>• ISPU di atas 300: pembelajaran daring dari rumah.<br>Pagi ini ISPU menunjukkan angka <b>265</b>. Sekolah sudah menjadwalkan upacara dan olahraga di lapangan.`,
+p:"Keputusan sekolah yang sesuai dengan pengumuman tersebut adalah …",
+o:["Upacara dan olahraga tetap dilaksanakan asalkan siswa memakai masker.","Sekolah diliburkan dan siswa belajar daring.","Kegiatan berjalan normal karena ISPU belum di atas 300.","Upacara dan olahraga di lapangan dibatalkan, tetapi siswa tetap belajar di kelas."],k:3,
+b:"ISPU 265 berada pada rentang 201–300: kegiatan luar ruangan ditiadakan, tetapi pembelajaran tetap tatap muka."},
+{j:"Soal Cerita",t:`Dodi tinggal di Pekanbaru dan akan mengikuti Lomba Pidato di Bangkinang yang dimulai pukul <b>11.00 WIB</b>. Peserta wajib daftar ulang paling lambat <b>30 menit sebelum</b> lomba dimulai.<br>Jadwal bus: <b>07.00 – 08.45 – 09.30 – 12.00</b>. Lama perjalanan bus <b>1 jam 30 menit</b>, lalu berjalan kaki dari terminal ke lokasi lomba <b>15 menit</b>.`,
+p:"Bus paling akhir yang masih dapat dinaiki Dodi agar tidak terlambat daftar ulang adalah bus pukul …",
+o:["07.00","08.45","09.30","12.00"],k:1,
+b:"Batas daftar ulang 10.30. Bus 08.45 + 1 jam 30 menit = 10.15, ditambah jalan kaki 15 menit = 10.30 (tepat waktu). Bus 09.30 baru tiba 11.15."},
+{j:"Literasi Digital",t:`Di grup WhatsApp kelas beredar pesan: <i>"PENTING!!! Air kelapa dicampur garam dan jeruk nipis terbukti 100% menyembuhkan demam berdarah dalam 1 hari. Dokter tidak mau Anda tahu ini. SEBARKAN ke 10 grup sekarang juga!"</i> Pesan itu tidak mencantumkan nama ahli, hasil penelitian, maupun lembaga resmi.`,
+p:"Tindakan yang paling tepat setelah membaca pesan tersebut adalah …",
+o:["Menyebarkannya agar banyak orang tertolong.","Mencobanya sendiri terlebih dahulu.","Memeriksa kebenarannya melalui sumber resmi atau tenaga kesehatan dan tidak menyebarkannya sebelum terbukti benar.","Keluar dari grup WhatsApp kelas."],k:2,
+b:"Ciri hoaks: klaim 100%, tanpa sumber, dan desakan menyebarkan. Langkah tepat adalah cek fakta ke sumber terpercaya."},
+{j:"Soal Cerita",t:`Fajar selalu meraih peringkat pertama di kelas. Namun, ia enggan membantu teman yang bertanya karena takut tersaingi. Saat guru memberi tugas proyek kelompok, Fajar mengerjakan bagiannya dengan sempurna, sedangkan anggota lain kebingungan dan tidak siap. Akibatnya, nilai kelompok Fajar menjadi yang terendah di kelas. Malam itu, Fajar termenung lama di meja belajarnya.`,
+p:"Pesan moral yang paling tepat dari cerita tersebut adalah …",
+o:["Kepintaran harus disembunyikan agar tidak dimanfaatkan orang lain.","Kerja kelompok selalu merugikan siswa yang pintar.","Guru seharusnya tidak memberikan tugas kelompok.","Keberhasilan sejati membutuhkan kepedulian dan kerja sama dengan orang lain."],k:3,
+b:"Sikap Fajar yang tidak mau berbagi justru merugikan dirinya sendiri dalam kerja kelompok. Termenungnya Fajar menandakan ia mulai menyadari hal itu."},
+{j:"Analisis Data",t:`Bu Ani berjualan pisang goreng dengan gerobak di depan sekolah. Catatan penjualannya:
+<table><tr><th>Hari</th><th>Terjual</th><th>Keterangan</th></tr><tr><td>Senin</td><td>50</td><td>cerah</td></tr><tr><td>Selasa</td><td>48</td><td>cerah</td></tr><tr><td>Rabu</td><td>18</td><td>hujan deras seharian</td></tr><tr><td>Kamis</td><td>51</td><td>cerah</td></tr><tr><td>Jumat</td><td>20</td><td>hujan sejak siang</td></tr></table>`,
+p:"Saran yang paling tepat untuk Bu Ani berdasarkan data tersebut adalah …",
+o:["Menaikkan harga pisang goreng setiap hari.","Menyiapkan layanan pesan-antar dan tenda/payung karena penjualan turun tajam saat hujan.","Berhenti berjualan pada hari Senin.","Mengganti pisang goreng dengan es krim."],k:1,
+b:"Data menunjukkan penjualan anjlok hanya pada hari hujan. Solusi yang tepat adalah mengatasi kendala cuaca."},
+{j:"Skenario Dunia Nyata",t:`Label pada kemasan <b>Obat Penurun Panas "X"</b> (contoh soal):<br>Aturan pakai, diminum sesudah makan:<br>• Dewasa dan anak di atas 12 tahun: 1 tablet, 3 kali sehari.<br>• Anak 6–12 tahun: ½ tablet, 3 kali sehari.<br>• Anak di bawah 6 tahun: konsultasikan dengan dokter.<br>Adik Lina berusia <b>8 tahun</b>.`,
+p:"Berdasarkan label tersebut, jumlah tablet yang diminum adik Lina dalam sehari adalah …",
+o:["½ tablet","1 tablet","1½ tablet","3 tablet"],k:2,
+b:"Usia 8 tahun termasuk kelompok 6–12 tahun: ½ tablet × 3 kali = 1½ tablet sehari."},
+{j:"Membaca Pengumuman",t:`<b>Lomba Menulis Cerpen Tingkat Kabupaten</b><br>Syarat: (1) siswa kelas VII atau VIII; (2) naskah asli dan belum pernah dipublikasikan; (3) panjang 800–1.200 kata; (4) dikirim paling lambat Jumat, 20 November, pukul 15.00 WIB.`,
+p:"Peserta yang memenuhi seluruh syarat adalah …",
+o:["Sinta, kelas IX, naskah 1.000 kata, dikirim 18 November.","Raka, kelas VIII, naskah asli 950 kata, dikirim 20 November pukul 14.30 WIB.","Putri, kelas VII, naskah 1.500 kata, dikirim 19 November.","Bima, kelas VIII, 1.000 kata, cerpennya pernah dimuat di majalah sekolah."],k:1,
+b:"Sinta salah kelas, Putri melebihi 1.200 kata, Bima naskahnya sudah pernah dipublikasikan. Hanya Raka yang memenuhi semua syarat."},
+{j:"Berpikir Kritis",t:`Dalam rapat OSIS, Andi berpendapat: <i>"Ponsel harus dilarang total di sekolah karena minggu lalu ada satu siswa yang ketahuan bermain gim saat pelajaran."</i>`,
+p:"Kelemahan utama argumen Andi adalah …",
+o:["Kesimpulan diambil dari satu kejadian lalu diberlakukan untuk semua siswa.","Andi bukan ketua OSIS.","Argumen yang disampaikan terlalu panjang.","Bermain gim tidak berbahaya bagi siswa."],k:0,
+b:"Ini generalisasi berlebihan: satu kasus dijadikan dasar aturan untuk semua siswa tanpa data lain."},
+{j:"Teks Prosedur",t:`Cara menanam cabai di polybag:
+<ol><li>Siapkan polybag dan lubangi bagian bawahnya agar air tidak menggenang.</li><li>Isi dengan campuran tanah dan pupuk kandang (2 : 1).</li><li>Tanam bibit cabai berumur 3–4 minggu.</li><li>Letakkan di tempat yang terkena sinar matahari pagi.</li><li>Siram secukupnya pagi dan sore.</li></ol>
+Ani merasa sudah mengikuti petunjuk dan menyiram secukupnya. Namun, seminggu kemudian tanah selalu becek, akar membusuk, dan tanaman layu, padahal tempatnya cukup cahaya.`,
+p:"Langkah yang kemungkinan besar terlewat oleh Ani adalah …",
+o:["Langkah 2","Langkah 4","Langkah 1","Langkah 3"],k:2,
+b:"Tanah becek dan akar busuk menandakan air menggenang, berarti polybag tidak dilubangi (langkah 1)."},
+{j:"Soal Cerita",t:`Senja itu, perahu Pak Leman pulang hampir kosong. Hanya tiga ekor ikan kecil di embernya. Padahal tak jauh dari sana, di lubuk larangan, ikan baung dan selais tampak berlompatan.<br>"Ambil saja, Kek. Tak ada yang melihat," bisik Rendi, cucunya.<br>Pak Leman tersenyum sambil mendayung menjauh. "Lubuk itu dijaga bersama, Nak. Kalau semua orang mengambil diam-diam, kelak anak cucu kita tak akan melihat ikan lagi."`,
+p:"Watak Pak Leman yang tergambar dalam kutipan tersebut adalah …",
+o:["Penakut karena khawatir ketahuan warga.","Taat aturan adat dan berpikir jauh tentang kelestarian alam.","Malas mencari ikan di tempat lain.","Pelit karena tidak menuruti permintaan cucunya."],k:1,
+b:"Pak Leman tetap menolak walau tidak ada yang melihat, dan alasannya demi generasi mendatang: taat aturan dan peduli kelestarian."},
+{j:"Membandingkan Teks",t:`<b>Teks 1:</b> Perkebunan kelapa sawit membuka lapangan kerja bagi ribuan warga desa. Pendapatan petani meningkat sehingga banyak keluarga mampu menyekolahkan anak hingga perguruan tinggi.<br><b>Teks 2:</b> Pembukaan lahan sawit besar-besaran di kawasan gambut mengurangi daerah resapan air. Saat musim hujan beberapa desa banjir, dan saat kemarau lahan gambut mudah terbakar.`,
+p:"Simpulan yang paling tepat dari kedua teks adalah …",
+o:["Perkebunan sawit harus dihentikan sepenuhnya.","Perkebunan sawit hanya membawa keuntungan.","Perkebunan sawit membawa manfaat ekonomi sekaligus risiko lingkungan, sehingga perlu dikelola secara bijak dan berkelanjutan.","Kedua teks bertentangan sehingga salah satunya pasti salah."],k:2,
+b:"Teks 1 membahas dampak ekonomi, Teks 2 dampak lingkungan. Keduanya bisa benar sekaligus sehingga simpulan yang tepat adalah perlunya pengelolaan seimbang."},
+{j:"Soal Cerita",t:`Raka membutuhkan kuota internet sekitar <b>20 GB selama sebulan</b> untuk belajar daring. Uangnya <b>Rp100.000</b>.
+<table><tr><th>Paket</th><th>Kuota</th><th>Masa aktif</th><th>Harga</th></tr><tr><td>A</td><td>10 GB</td><td>30 hari</td><td>Rp50.000</td></tr><tr><td>B</td><td>25 GB</td><td>30 hari</td><td>Rp100.000</td></tr><tr><td>C</td><td>5 GB</td><td>7 hari</td><td>Rp30.000</td></tr></table>`,
+p:"Pilihan yang paling menguntungkan bagi Raka adalah …",
+o:["Paket A dua kali (20 GB, Rp100.000)","Paket C empat kali (20 GB, Rp120.000)","Paket A dan C (15 GB, Rp80.000)","Paket B satu kali (25 GB, Rp100.000)"],k:3,
+b:"Paket C empat kali melebihi uang Raka; A + C kuotanya kurang. Dengan harga sama Rp100.000, paket B memberi kuota lebih besar (25 GB) daripada A dua kali (20 GB)."},
+{j:"Fakta & Opini",t:`<i>Surat Pembaca:</i> "Sudah tiga bulan jalan di depan sekolah kami rusak. Terdapat lubang berdiameter sekitar satu meter tepat di depan gerbang. Minggu lalu, dua siswa terjatuh dari sepeda motor di lokasi itu. Menurut saya, pemerintah tampaknya tidak peduli dengan keselamatan pelajar. Jalan ini adalah jalan terburuk di seluruh Riau."`,
+p:"Kalimat yang merupakan FAKTA adalah …",
+o:["Pemerintah tampaknya tidak peduli dengan keselamatan pelajar.","Jalan ini adalah jalan terburuk di seluruh Riau.","Minggu lalu, dua siswa terjatuh dari sepeda motor di lokasi itu.","Surat ini pasti membuat jalan segera diperbaiki."],k:2,
+b:"Fakta dapat dibuktikan (ada kejadian, waktu, jumlah). Kata 'tampaknya', 'terburuk', dan 'pasti' menunjukkan opini atau dugaan."},
+{j:"Analisis Infografis",t:`Hasil survei terhadap 300 siswa SMP:<br>• <b>62%</b> tidur kurang dari 7 jam setiap malam.<br>• Dari siswa tersebut, <b>70%</b> bermain gawai menjelang tidur.<br>• Siswa yang kurang tidur <b>2 kali lebih sering</b> mengantuk dan sulit berkonsentrasi di kelas.`,
+p:"Program sekolah yang paling sesuai dengan data tersebut adalah …",
+o:["Kampanye \"Gawai Istirahat 1 Jam Sebelum Tidur\" bersama orang tua.","Menambah jam pelajaran tambahan pada sore hari.","Melarang siswa tidur siang di rumah.","Memajukan jam masuk sekolah menjadi lebih pagi."],k:0,
+b:"Penyebab terbesar kurang tidur adalah gawai menjelang tidur. Program yang menyasar penyebab itu paling sesuai data; pilihan lain justru mengurangi waktu istirahat."},
+{j:"Membaca Denah",t:`Keterangan denah sekolah:<br>• Perpustakaan berada tepat di sebelah <b>utara</b> lapangan upacara.<br>• Kantin berada di sebelah <b>timur</b> perpustakaan.<br>• Musala berada tepat di sebelah <b>selatan</b> kantin.`,
+p:"Letak musala jika dilihat dari lapangan upacara adalah di sebelah …",
+o:["timur","utara","barat","selatan"],k:0,
+b:"Lapangan di bawah perpustakaan; kantin di kanan (timur) perpustakaan; musala di bawah kantin, sejajar dengan lapangan. Jadi musala ada di sebelah timur lapangan."},
+{j:"Soal Cerita",t:`Maya ketua kelompok proyek IPA. Dua hari sebelum presentasi, Rudi belum mengerjakan bagiannya. Anggota lain kesal dan ingin melapor ke guru agar nama Rudi dicoret. Maya kemudian mengetahui bahwa beberapa hari ini Rudi harus membantu ibunya berjualan karena ayahnya sedang sakit.`,
+p:"Tindakan Maya yang paling bijak adalah …",
+o:["Mencoret nama Rudi dari kelompok.","Membiarkan Rudi tanpa tugas apa pun.","Mengerjakan semuanya sendiri tanpa memberi tahu siapa pun.","Berbicara dengan Rudi, membagi ulang tugas sesuai waktu Rudi, dan menyampaikan kendalanya kepada guru bila perlu."],k:3,
+b:"Pemimpin yang bijak mencari tahu masalah, tetap adil pada anggota lain, dan mencari solusi bersama."},
+{j:"Teks Berita",t:`Hujan deras selama lima jam pada Selasa (3/11) membuat sungai di Desa Sukamaju meluap. Sebanyak 120 rumah terendam air setinggi 50–100 cm. BPBD mendirikan tiga posko pengungsian dan menyalurkan bantuan makanan. Tidak ada korban jiwa dalam peristiwa ini. <i>(berita fiktif)</i>`,
+p:"Judul yang paling tepat untuk berita tersebut adalah …",
+o:["BPBD Gagal Mencegah Banjir","Hujan Deras, Warga Senang Bermain Air","Sungai Meluap, 120 Rumah di Desa Sukamaju Terendam","Musim Hujan Telah Tiba di Indonesia"],k:2,
+b:"Judul berita harus singkat, sesuai isi, dan memuat inti peristiwa (apa dan di mana), tanpa opini."},
+{j:"Sebab–Akibat",t:`Warga memelihara ikan dalam keramba di permukaan waduk. Setelah cuaca panas berhari-hari, tiba-tiba turun hujan deras disertai angin kencang. Air di permukaan menjadi dingin dan lebih berat sehingga turun ke dasar. Akibatnya, air di dasar waduk yang miskin oksigen dan mengandung gas beracun naik ke permukaan. Peristiwa ini disebut <b>umbalan</b>. Keesokan harinya, banyak ikan keramba mati lemas.`,
+p:"Penyebab langsung kematian ikan di keramba adalah …",
+o:["Ikan kedinginan karena air hujan.","Ikan kekurangan oksigen karena air dasar yang miskin oksigen naik ke permukaan.","Ikan terbawa angin kencang keluar keramba.","Pakan ikan habis karena hujan."],k:1,
+b:"Rantai sebab–akibat: air permukaan dingin turun → air dasar miskin oksigen naik → ikan di permukaan kekurangan oksigen dan mati lemas."},
+{j:"Soal Cerita",t:`Resep puding susu untuk <b>4 porsi</b>: 2 bungkus agar-agar, 1 liter susu, 200 gram gula.<br>OSIS ingin membuat <b>10 porsi</b> untuk acara kelas. Mereka baru memiliki <b>4 bungkus</b> agar-agar.`,
+p:"Pernyataan yang benar adalah …",
+o:["Agar-agar kurang 1 bungkus; dibutuhkan 2,5 liter susu dan 500 gram gula.","Agar-agar sudah cukup; dibutuhkan 2 liter susu.","Agar-agar kurang 2 bungkus; dibutuhkan 3 liter susu.","Semua bahan sudah cukup."],k:0,
+b:"10 porsi = 2,5 × resep. Agar-agar 2 × 2,5 = 5 bungkus (kurang 1), susu 2,5 liter, gula 500 gram."},
+{j:"Makna Ungkapan",t:`Kebun sekolah yang dulu gersang kini rimbun dengan sayur dan bunga. Semua orang tahu, itu berkat <b>tangan dingin</b> Bu Wati yang merawatnya setiap pagi.`,
+p:"Makna ungkapan \"tangan dingin\" dalam teks tersebut adalah …",
+o:["Tangan Bu Wati selalu terasa dingin.","Selalu berhasil dan terampil dalam merawat atau mengerjakan sesuatu.","Bersikap kejam kepada orang lain.","Malas bekerja di kebun."],k:1,
+b:"Konteks kalimat (kebun gersang menjadi rimbun) menunjukkan 'tangan dingin' berarti cakap dan selalu berhasil."},
+{j:"Analisis Data",t:`Survei pilihan ekstrakurikuler terhadap <b>200 siswa</b>: Pramuka 40%, Futsal 30%, Tari 20%, Robotik 10%.<br>Ketentuan sekolah: ekstrakurikuler yang peminatnya <b>lebih dari 50 siswa</b> dibagi menjadi dua kelompok latihan.`,
+p:"Ekstrakurikuler yang harus dibagi menjadi dua kelompok adalah …",
+o:["Pramuka saja","Pramuka, Futsal, dan Tari","Robotik dan Tari","Pramuka dan Futsal"],k:3,
+b:"Pramuka 80 siswa, Futsal 60, Tari 40, Robotik 20. Yang lebih dari 50 siswa: Pramuka dan Futsal."},
+{j:"Soal Cerita",t:`Sari membutuhkan <b>3 buku tulis</b>. Harga normal satu buku Rp12.000.<br>• <b>Toko Maju:</b> promo "Beli 2 Gratis 1".<br>• <b>Toko Jaya:</b> diskon 30% untuk setiap buku.`,
+p:"Pernyataan yang tepat adalah …",
+o:["Toko Maju lebih hemat Rp1.200.","Toko Jaya lebih hemat Rp1.200.","Harga di kedua toko sama.","Toko Jaya lebih hemat Rp3.600."],k:0,
+b:"Toko Maju: bayar 2 buku = Rp24.000. Toko Jaya: Rp8.400 × 3 = Rp25.200. Toko Maju lebih hemat Rp1.200."},
+{j:"Soal Cerita",t:`Nadia mendapat nilai 100 pada ulangan Matematika karena melihat jawaban teman. Teman-teman memujinya, dan ibunya membelikan hadiah. Namun, setiap kali melihat hadiah itu, dadanya terasa sesak. Keesokan harinya, Nadia menemui Bu Guru, mengakui perbuatannya, dan meminta ulangan susulan.`,
+p:"Perubahan sikap Nadia menunjukkan bahwa …",
+o:["Nadia ingin mendapat hadiah yang lebih banyak.","Nadia takut dimarahi teman-temannya.","Nadia menyadari kejujuran lebih berharga daripada nilai tinggi hasil curang.","Nadia tidak menyukai pelajaran Matematika."],k:2,
+b:"Konflik batin (dada sesak) membuat Nadia jujur dan mau menanggung akibatnya: nilai kejujuran."},
+{j:"Membaca Aturan",t:`Tata tertib laboratorium IPA:<br>1. Dilarang makan dan minum.<br>2. Wajib memakai jas laboratorium.<br>3. Jika alat pecah, segera laporkan kepada guru/laboran dan jangan dibersihkan dengan tangan.<br>Doni tidak sengaja memecahkan gelas kimia. Ia panik, mengumpulkan pecahannya dengan tangan, lalu menyembunyikannya di bawah meja.`,
+p:"Analisis yang paling tepat terhadap tindakan Doni adalah …",
+o:["Doni benar karena tidak membuat keributan.","Doni melanggar aturan nomor 3, dan tindakannya dapat melukai dirinya maupun teman yang tidak tahu ada pecahan kaca.","Doni melanggar aturan nomor 1.","Tidak ada aturan yang dilanggar karena Doni tidak sengaja."],k:1,
+b:"Doni membersihkan dengan tangan dan tidak melapor (aturan 3). Pecahan tersembunyi berisiko melukai orang lain."},
+{j:"Literasi Digital",t:`Raka menerima SMS: <i>"SELAMAT! Nomor Anda memenangkan undian Rp5.000.000 dari Bank XYZ. Untuk mencairkan hadiah, balas pesan ini dengan kode OTP yang baru saja kami kirim. Batas waktu 10 menit!"</i> Raka tidak pernah mengikuti undian apa pun.`,
+p:"Penilaian dan tindakan yang paling tepat adalah …",
+o:["Pesan itu penipuan karena meminta OTP dan mendesak; Raka tidak membalas, tidak memberi OTP, dan memberi tahu orang tua.","Pesan itu asli karena menyebut nama bank.","Raka segera mengirim OTP sebelum batas waktu habis.","Raka membalas pesan untuk menanyakan kebenarannya."],k:0,
+b:"Ciri penipuan: hadiah tanpa ikut undian, meminta OTP (rahasia), dan memberi tekanan waktu. Membalas pesan pun bisa memancing penipu."},
+{j:"Pemecahan Masalah",t:`Warga sering membuang sampah di lahan kosong ujung gang. Pak RT memasang papan: <b>"DILARANG BUANG SAMPAH DI SINI! DENDA Rp500.000"</b>. Sebulan kemudian, tumpukan sampah tetap ada. Setelah ditanya, warga mengaku tidak ada tempat sampah di sekitar dan petugas pengangkut hanya datang seminggu sekali.`,
+p:"Solusi yang paling efektif berdasarkan informasi tersebut adalah …",
+o:["Menaikkan denda menjadi Rp1.000.000.","Memasang lebih banyak papan larangan.","Memagari lahan kosong dengan kawat berduri.","Menyediakan tempat sampah, mengatur jadwal angkut lebih sering, dan melakukan sosialisasi."],k:3,
+b:"Akar masalahnya adalah tidak tersedia tempat sampah dan pengangkutan jarang. Solusi efektif menyelesaikan akar masalah, bukan hanya memberi larangan."},
+{j:"Literasi Sains",t:`Siswa melakukan percobaan kecambah kacang hijau. Pot A diletakkan di tempat terang, Pot B di dalam kardus gelap. Setelah 7 hari:<br>• Pot A: tinggi 8 cm, daun hijau, batang kokoh.<br>• Pot B: tinggi 14 cm, daun kuning pucat, batang kurus dan mudah rebah.`,
+p:"Simpulan yang paling tepat dari percobaan tersebut adalah …",
+o:["Tanaman lebih baik ditanam di tempat gelap karena tumbuh lebih tinggi.","Tanpa cahaya kecambah tumbuh memanjang lebih cepat tetapi tidak sehat; cahaya dibutuhkan untuk pertumbuhan normal.","Cahaya tidak berpengaruh terhadap pertumbuhan tanaman.","Pot B kekurangan air sehingga daunnya pucat."],k:1,
+b:"Peristiwa ini disebut etiolasi. Lebih tinggi belum tentu lebih baik: daun pucat dan batang lemah menunjukkan tanaman tidak sehat."},
+{j:"Soal Cerita",t:`Lomba Literasi Nasional secara daring dimulai pukul <b>10.00 WIT</b> dan berlangsung selama <b>90 menit</b>. Tim dari Riau mengikuti lomba dari sekolahnya (zona <b>WIB</b>). Diketahui WIT lebih cepat 2 jam dari WIB.`,
+p:"Lomba tersebut berakhir pada pukul … WIB.",
+o:["11.30","08.00","09.30","10.30"],k:2,
+b:"10.00 WIT = 08.00 WIB. Ditambah 90 menit, lomba berakhir pukul 09.30 WIB."}
+];
+
+/* ================= STATE ================= */
+const L=['A','B','C','D','E'],COL=['#ef4444','#f59e0b','#10b981','#3b82f6','#a855f7'],PTS=5,KEY='lombaLiterasiSMP_v1';
+const $=s=>document.querySelector(s);
+function fresh(){return{cur:0,aw:Q.map(()=>[]),rev:Q.map(()=>false),sel:Q.map(()=>-1),names:['','','','',''],judul:'Lomba Literasi Tingkat SMP',dur:60,sound:true,started:false}}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.aw&&o.aw.length===Q.length)return o}}catch(e){}return null}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let S=load()||fresh();
+const score=i=>S.aw.reduce((n,a)=>n+(a.includes(i)?PTS:0),0);
+const nm=i=>S.names[i]||('Peserta '+L[i]);
+
+/* ================= ANGKA → KATA ================= */
+const SAT=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan'];
+function kata(n){if(n<10)return SAT[n];if(n===10)return'sepuluh';if(n===11)return'sebelas';if(n<20)return SAT[n-10]+' belas';const p=Math.floor(n/10),s=n%10;return SAT[p]+' puluh'+(s?' '+SAT[s]:'')}
+const ord=n=>n===1?'pertama':'ke'+kata(n);
+const cap=s=>s.replace(/\b\w/g,c=>c.toUpperCase());
+
+/* ================= AUDIO ================= */
+let AC;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,t0,dur,type,vol){const a=ac();if(!a||!S.sound)return;const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;const t=a.currentTime+t0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.25,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.05)}
+function noise(t0,dur,vol,freq,q){const a=ac();if(!a||!S.sound)return;const len=Math.max(1,Math.floor(a.sampleRate*dur));const buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=buf;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;const g=a.createGain();const t=a.currentTime+t0;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(a.destination);s.start(t)}
+const sfxChime=()=>{tone(988,0,.8,'triangle',.3);tone(784,.38,1,'triangle',.3)};
+const sfxCorrect=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.3,'square',.11));tone(1047,.38,.7,'triangle',.22);tone(1319,.38,.7,'sine',.12)};
+const sfxReveal=()=>{[392,494,587,784].forEach((f,i)=>tone(f,i*.12,.55,'sine',.22))};
+const sfxApplause=()=>{for(let i=0;i<55;i++)noise(Math.random()*1.8,.04+Math.random()*.06,.22,1500+Math.random()*2500,.8)};
+const sfxPop=()=>{noise(0,.35,.5,500,.6);for(let k=0;k<10;k++)noise(.08+Math.random()*.5,.03,.12,4000,1)};
+const sfxTick=()=>tone(1300,0,.07,'square',.08);
+const sfxBuzz=()=>{tone(150,0,.9,'sawtooth',.22);tone(155,0,.9,'sawtooth',.15)};
+const sfxWhoosh=()=>noise(0,.25,.15,1200,.5);
+let VOICES=[];
+function loadV(){try{VOICES=speechSynthesis.getVoices()}catch(e){}}
+if('speechSynthesis' in window){loadV();speechSynthesis.onvoiceschanged=loadV}
+function speak(txt){if(!S.sound||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='id-ID';const v=VOICES.find(v=>/^id|^in/i.test(v.lang));if(v)u.voice=v;u.rate=.95;u.pitch=1.05;speechSynthesis.speak(u)}catch(e){}}
+
+/* ================= KEMBANG API ================= */
+const cv=$('#fx'),cx=cv.getContext('2d');let P=[],raf=null;
+function rs(){const r=window.devicePixelRatio||1;cv.width=innerWidth*r;cv.height=innerHeight*r;cx.setTransform(r,0,0,r,0,0)}
+addEventListener('resize',rs);rs();
+const PAL=['#ffd93d','#ff6b6b','#6bcbff','#7cff6b','#ff9ff3','#ffffff'];
+function burst(x,y,col){const n=90;for(let i=0;i<n;i++){const a=Math.PI*2*i/n+Math.random()*.2,sp=1.5+Math.random()*5.5;P.push({x,y,px:x,py:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,dec:.011+Math.random()*.012,c:Math.random()<.5?col:PAL[Math.random()*PAL.length|0],w:2+Math.random()*1.5})}sfxPop()}
+function rocket(x,ty,col){P.push({rk:1,x,y:innerHeight,px:x,py:innerHeight,ty,vx:(Math.random()-.5)*1.2,vy:-(12+Math.random()*4),c:'#fff3c4',col,w:3});sfxWhoosh();loop()}
+function confetti(col){for(let i=0;i<130;i++)P.push({cf:1,x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*.5,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,rot:Math.random()*6,vr:(Math.random()-.5)*.3,c:Math.random()<.4?col:PAL[Math.random()*PAL.length|0],life:1,dec:.004,s:7+Math.random()*7});loop()}
+function fireworks(col,n){n=n||6;for(let k=0;k<n;k++)setTimeout(()=>rocket(innerWidth*(.12+Math.random()*.76),innerHeight*(.12+Math.random()*.35),col),k*230);confetti(col)}
+function loop(){if(raf)return;const step=()=>{cx.clearRect(0,0,innerWidth,innerHeight);const cur=P;P=[];
+ for(const p of cur){
+  if(p.rk){p.px=p.x;p.py=p.y;p.x+=p.vx;p.y+=p.vy;p.vy+=.12;if(p.y<=p.ty||p.vy>-1.5){burst(p.x,p.y,p.col);continue}cx.globalAlpha=1;cx.strokeStyle=p.c;cx.lineWidth=p.w;cx.beginPath();cx.moveTo(p.px,p.py+10);cx.lineTo(p.x,p.y);cx.stroke();P.push(p);continue}
+  if(p.cf){p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.life-=p.dec;cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.globalAlpha=Math.max(p.life,0);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore();if(p.life>0&&p.y<innerHeight+20)P.push(p);continue}
+  p.px=p.x;p.py=p.y;p.vx*=.97;p.vy*=.97;p.vy+=.06;p.x+=p.vx;p.y+=p.vy;p.life-=p.dec;cx.globalAlpha=Math.max(p.life,0);cx.strokeStyle=p.c;cx.lineWidth=p.w;cx.beginPath();cx.moveTo(p.px,p.py);cx.lineTo(p.x,p.y);cx.stroke();if(p.life>0)P.push(p)}
+ cx.globalAlpha=1;if(P.length)raf=requestAnimationFrame(step);else{raf=null;cx.clearRect(0,0,innerWidth,innerHeight)}};raf=requestAnimationFrame(step)}
+
+/* ================= BANNER ================= */
+let banT;
+function banner(txt,col){const b=$('#banTxt');b.textContent=txt;b.style.color=col||'#fff';b.classList.remove('go');void b.offsetWidth;b.classList.add('go');clearTimeout(banT);banT=setTimeout(()=>b.classList.remove('go'),1800)}
+
+/* ================= TIMER ================= */
+let tLeft=0,tInt=null,tRun=false;
+function showT(){const el=$('#tmr');el.classList.toggle('off',!S.dur);if(!S.dur)return;$('#tval').textContent=tLeft>0?('⏱ '+tLeft):'⏰ Waktu Habis';el.classList.toggle('warn',tLeft<=5&&tLeft>0&&tRun);$('#tpp').textContent=tRun?'⏸':'▶'}
+function stopTimer(){clearInterval(tInt);tInt=null;tRun=false;showT()}
+function runTimer(){if(!S.dur||tLeft<=0)return;clearInterval(tInt);tRun=true;tInt=setInterval(()=>{tLeft--;if(tLeft<=5&&tLeft>0)sfxTick();if(tLeft<=0){stopTimer();sfxBuzz();banner('Waktu Habis!','#fca5a5');return}showT()},1000);showT()}
+function resetTimer(){stopTimer();tLeft=S.dur;showT()}
+
+/* ================= TAMPILAN ================= */
+function buildStu(){const box=$('#stus');box.innerHTML='';L.forEach((l,i)=>{const d=document.createElement('div');d.className='stu';d.style.setProperty('--c',COL[i]);d.innerHTML=`<div class="ini"><span class="crown">👑</span>${l}</div><div class="sinfo"><div class="sname"></div><div class="sscore">0 <span>poin</span></div></div><div class="tick">✔</div><button class="undo" title="Batalkan poin soal ini">↺ batal</button>`;d.addEventListener('click',e=>{if(e.target.closest('.undo')){e.stopPropagation();undo(i);return}award(i)});box.appendChild(d)})}
+function buildDots(){const b=$('#dots');b.innerHTML='';Q.forEach((_,i)=>{const d=document.createElement('button');d.className='dot';d.textContent=i+1;d.onclick=()=>go(i);b.appendChild(d)})}
+function render(){const c=S.cur,q=Q[c];
+ $('#qno').textContent=`Soal ${c+1} / ${Q.length}`;$('#ttl').textContent=S.judul;
+ $('#tag').textContent='📖 '+q.j+' · HOTS';$('#psg').innerHTML=q.t;$('#ask').textContent=q.p;
+ const o=$('#opts');o.innerHTML='';q.o.forEach((tx,j)=>{const b=document.createElement('button');b.className='opt';if(S.sel[c]===j)b.classList.add('sel');if(S.rev[c])b.classList.add(j===q.k?'right':'dim');b.innerHTML=`<b>${'ABCD'[j]}</b><span></span>`;b.querySelector('span').textContent=tx;b.onclick=()=>{S.sel[c]=S.sel[c]===j?-1:j;save();render()};o.appendChild(b)});
+ $('#card').classList.toggle('rev',!!S.rev[c]);
+ $('#bahas').innerHTML=`<strong>✅ Jawaban benar: ${'ABCD'[q.k]}.</strong> ${q.b}`;
+ $('#prev').disabled=c===0;$('#next').textContent=c===Q.length-1?'🏁 Selesai':'Berikutnya ▶';$('#show').disabled=!!S.rev[c];
+ const sc=L.map((_,i)=>score(i)),mx=Math.max(...sc);
+ document.querySelectorAll('.stu').forEach((d,i)=>{d.querySelector('.sname').textContent=nm(i);d.querySelector('.sscore').innerHTML=`${sc[i]} <span>poin</span>`;d.classList.toggle('got',S.aw[c].includes(i));d.classList.toggle('lead',mx>0&&sc[i]===mx)});
+ document.querySelectorAll('.dot').forEach((d,i)=>{d.className='dot'+(S.aw[i].length?' done':(S.rev[i]?' skip':''))+(i===c?' cur':'')});
+ $('#snd').textContent=S.sound?'🔊':'🔇';
+ $('#card').scrollTop=0}
+
+/* ================= AKSI ================= */
+function announce(){const c=S.cur,last=c===Q.length-1;banner(last?'Soal Terakhir!':'Soal '+cap(ord(c+1)),'#ffd93d');sfxChime();setTimeout(()=>speak('Soal '+ord(c+1)+(last?'. Soal terakhir!':'')),750);resetTimer();setTimeout(()=>{if(!S.rev[S.cur]&&S.cur===c)runTimer()},2200)}
+function go(n){if(n<0||n>=Q.length)return;S.cur=n;save();stopTimer();render();announce()}
+function award(i){const c=S.cur,d=document.querySelectorAll('.stu')[i];
+ if(S.aw[c].includes(i)){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');return}
+ ac();S.aw[c].push(i);S.rev[c]=true;save();stopTimer();render();
+ const dd=document.querySelectorAll('.stu')[i];dd.classList.remove('pop');void dd.offsetWidth;dd.classList.add('pop');
+ const p=document.createElement('div');p.className='plus';p.textContent='+'+PTS;dd.appendChild(p);setTimeout(()=>p.remove(),1300);
+ banner(L[i]+' Benar! +'+PTS,COL[i]);sfxCorrect();setTimeout(sfxApplause,350);fireworks(COL[i],6);
+ setTimeout(()=>speak('Benar! '+nm(i)+' mendapat lima poin'),400)}
+function undo(i){const c=S.cur;S.aw[c]=S.aw[c].filter(x=>x!==i);save();render()}
+function reveal(){const c=S.cur;if(S.rev[c])return;ac();S.rev[c]=true;save();stopTimer();render();sfxReveal();banner('Jawaban: '+'ABCD'[Q[c].k],'#fde68a');setTimeout(()=>speak('Jawaban yang benar adalah '+'ABCD'[Q[c].k]),500)}
+
+/* ================= REKAP ================= */
+function rows(){const sc=L.map((l,i)=>({i,l,n:nm(i),s:score(i),b:S.aw.filter(a=>a.includes(i)).length}));const so=[...sc].sort((a,b)=>b.s-a.s);let r=0,pv=-1;so.forEach((x,k)=>{if(x.s!==pv){r=k+1;pv=x.s}x.r=r});return so}
+function openRecap(final){stopTimer();const so=rows();
+ const answered=S.aw.filter(a=>a.length).length,teacher=S.rev.map((v,i)=>v&&!S.aw[i].length?i+1:0).filter(Boolean),open=S.rev.map((v,i)=>!v&&!S.aw[i].length?i+1:0).filter(Boolean);
+ $('#rkSub').textContent=`${S.judul} · ${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}`;
+ const med=['🥇','🥈','🥉'],H={1:150,2:110,3:80};const top=so.filter(x=>x.r<=3&&x.s>0);const order=[2,1,3];let ph='';
+ order.forEach(rk=>top.filter(x=>x.r===rk).forEach(x=>{ph+=`<div class="pd"><div class="nm">${med[rk-1]} ${x.l} · ${esc(x.n)}</div><div class="sc">${x.s} poin</div><div class="bar" style="height:${H[rk]}px;background:${COL[x.i]}">${rk}</div></div>`}));
+ $('#pod').innerHTML=ph||'<p class="sub">Belum ada poin.</p>';
+ $('#rkTable').innerHTML='<tr><th>Peringkat</th><th>Inisial</th><th>Nama</th><th>Jawaban Benar</th><th>Skor</th></tr>'+so.map(x=>`<tr><td><b>${x.r}</b> ${x.s>0&&x.r<=3?med[x.r-1]:''}</td><td><span class="pill" style="background:${COL[x.i]}">${x.l}</span></td><td style="text-align:left">${esc(x.n)}</td><td>${x.b} / ${Q.length}</td><td><b>${x.s}</b></td></tr>`).join('');
+ let m='<tr><th>Peserta</th>'+Q.map((_,i)=>`<th>${i+1}</th>`).join('')+'<th>Total</th></tr>';
+ L.forEach((l,i)=>{m+=`<tr><th>${l}</th>`+S.aw.map(a=>a.includes(i)?'<td class="y">✓</td>':'<td></td>').join('')+`<td><b>${score(i)}</b></td></tr>`});
+ m+='<tr><th>Kunci</th>'+Q.map(q=>`<td>${'ABCD'[q.k]}</td>`).join('')+'<td></td></tr>';
+ $('#mxt').innerHTML=m;
+ $('#rkNote').innerHTML=`Soal terjawab benar oleh peserta: <b>${answered}</b> dari ${Q.length}. `+(teacher.length?`Dijawab guru (tidak ada yang benar): <b>${teacher.join(', ')}</b>. `:'')+(open.length?`Belum dibahas: ${open.join(', ')}.`:'');
+ $('#recap').classList.add('show');
+ if(final){sfxApplause();setTimeout(sfxApplause,1500);fireworks('#ffd93d',10);const w=so.filter(x=>x.r===1&&x.s>0);setTimeout(()=>speak('Lomba selesai! '+(w.length?'Selamat kepada juara pertama, '+w.map(x=>x.n).join(' dan ')+'!':'Terima kasih semua peserta.')),600)}}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function csv(){const so=rows();let t='Rekap '+S.judul+'\n\nPeringkat;Inisial;Nama;Jawaban Benar;Skor\n';so.forEach(x=>t+=`${x.r};${x.l};${x.n};${x.b};${x.s}\n`);
+ t+='\nPeserta;'+Q.map((_,i)=>'Soal '+(i+1)).join(';')+';Total\n';L.forEach((l,i)=>{t+=l+' - '+nm(i)+';'+S.aw.map(a=>a.includes(i)?PTS:0).join(';')+';'+score(i)+'\n'});
+ t+='Kunci;'+Q.map(q=>'ABCD'[q.k]).join(';')+';\n';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv;charset=utf-8'}));a.download='Rekap-Lomba-Literasi.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+
+/* ================= LAYAR AWAL ================= */
+function openStart(){stopTimer();const f=$('#inNames');f.innerHTML='';L.forEach((l,i)=>{const lb=document.createElement('label');lb.innerHTML=`<span style="color:${COL[i]}">Peserta ${l}</span><input data-i="${i}" placeholder="Inisial ${l}">`;lb.querySelector('input').value=S.names[i]||'';f.appendChild(lb)});
+ $('#inJudul').value=S.judul;$('#inDur').value=String(S.dur);$('#btnCont').style.display=S.started?'':'none';$('#start').classList.add('show')}
+function readStart(){S.judul=$('#inJudul').value.trim()||'Lomba Literasi Tingkat SMP';S.dur=+$('#inDur').value;document.querySelectorAll('#inNames input').forEach(x=>S.names[+x.dataset.i]=x.value.trim())}
+function fsOn(){try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen().catch(()=>{})}catch(e){}}
+$('#btnNew').onclick=()=>{if(S.started&&!confirm('Mulai lomba baru? Semua skor sebelumnya akan dihapus.'))return;const keep={names:S.names,judul:S.judul,dur:S.dur,sound:S.sound};S=Object.assign(fresh(),keep);readStart();S.started=true;save();ac();$('#start').classList.remove('show');fsOn();render();setTimeout(announce,300)};
+$('#btnCont').onclick=()=>{readStart();save();ac();$('#start').classList.remove('show');fsOn();render();setTimeout(announce,300)};
+
+/* ================= TOMBOL ================= */
+$('#prev').onclick=()=>go(S.cur-1);
+$('#next').onclick=()=>{if(S.cur===Q.length-1)openRecap(true);else go(S.cur+1)};
+$('#show').onclick=reveal;
+$('#rek').onclick=()=>openRecap(false);
+$('#rkClose').onclick=()=>$('#recap').classList.remove('show');
+$('#rkPrint').onclick=()=>window.print();
+$('#rkCsv').onclick=csv;
+$('#rkReset').onclick=()=>{if(!confirm('Ulangi lomba dari awal? Semua skor akan dihapus.'))return;const keep={names:S.names,judul:S.judul,dur:S.dur,sound:S.sound};S=Object.assign(fresh(),keep);S.started=true;save();$('#recap').classList.remove('show');render();announce()};
+$('#snd').onclick=()=>{S.sound=!S.sound;save();if(!S.sound)try{speechSynthesis.cancel()}catch(e){};render()};
+$('#fs').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else fsOn()}catch(e){}};
+$('#set').onclick=openStart;
+$('#tpp').onclick=()=>{if(tRun)stopTimer();else{if(tLeft<=0)tLeft=S.dur;runTimer()}};
+$('#trs').onclick=()=>{resetTimer();runTimer()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if($('#start').classList.contains('show')||$('#recap').classList.contains('show'))return;
+ if(e.key>='1'&&e.key<='5'){award(+e.key-1)}else if(e.key==='ArrowRight'){$('#next').click()}else if(e.key==='ArrowLeft'){go(S.cur-1)}else if(e.key===' '){e.preventDefault();reveal()}});
+
+buildStu();buildDots();render();openStart();showT();
+</script>
+</body>
+</html>

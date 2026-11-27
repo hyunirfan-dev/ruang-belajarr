@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Praktikum IPA 3D SMP - Uji Kandungan Makanan</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Space Grotesk -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- MediaPipe Hands untuk Sensor Gerak Tangan via Kamera -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        #canvas-container {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Gaya Papan Praktikum (Clipboard / Lab Board) yang tidak menutupi 3D */
+        .lab-board {
+            background: rgba(248, 250, 252, 0.98);
+            border-right: 3px solid #cbd5e1;
+            box-shadow: 8px 0 25px -5px rgba(0, 0, 0, 0.25);
+        }
+        .clipboard-clip {
+            background: linear-gradient(180deg, #64748b 0%, #334155 100%);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        /* Tombol bergaya game edukasi */
+        .game-btn {
+            transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.2s ease;
+        }
+        .game-btn:active {
+            transform: scale(0.95);
+        }
+        /* Kursor Virtual Sensor Tangan */
+        #hand-cursor {
+            position: fixed;
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            border: 3px solid #38bdf8;
+            background: rgba(56, 189, 248, 0.28);
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.85);
+            pointer-events: none;
+            z-index: 60;
+            transform: translate(-50%, -50%);
+            display: none;
+            transition: width 0.1s, height 0.1s, border-color 0.1s, background-color 0.1s;
+        }
+        #hand-cursor.pinching {
+            width: 24px;
+            height: 24px;
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.55);
+            box-shadow: 0 0 22px rgba(16, 185, 129, 0.95);
+        }
+        /* Garis Pemisah Mode VR */
+        #vr-divider {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 4px;
+            margin-left: -2px;
+            background: #020617;
+            z-index: 40;
+            display: none;
+            pointer-events: none;
+        }
+        /* Scrollbar halus untuk papan praktikum */
+        #lab-board-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+        #lab-board-panel::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Pembatas Layar Mode VR Stereoscopic -->
+    <div id="vr-divider"></div>
+
+    <!-- Kursor Virtual dari Sensor Tangan -->
+    <div id="hand-cursor">
+        <div class="w-2 h-2 bg-white rounded-full m-auto mt-2.5"></div>
+    </div>
+
+    <!-- Layar Pembuka / Start Modal -->
+    <div id="start-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl border border-slate-200 text-center">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-3xl shadow-lg text-white">
+                🧪
+            </div>
+            <span class="inline-block px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold uppercase tracking-wider mb-2">
+                IPA SMP Kelas VIII • Lab Virtual 3D
+            </span>
+            <h1 class="text-2xl md:text-3xl font-bold text-slate-900 mb-2">
+                Praktikum Uji Kandungan Makanan
+            </h1>
+            <p class="text-sm text-slate-600 mb-5 leading-relaxed">
+                Lakukan uji <strong>Amilum, Glukosa, Protein, dan Lemak</strong> secara langsung di meja laboratorium 3D. Dilengkapi pemandu suara, efek audio, sensor gerak tangan (kamera), dan mode VR!
+            </p>
+            <div class="grid grid-cols-3 gap-2 text-xs text-slate-700 mb-6">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                    <div class="text-lg mb-1">🖐️</div>
+                    <div class="font-semibold">Sensor Tangan</div>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                    <div class="text-lg mb-1">🥽</div>
+                    <div class="font-semibold">Mode VR 3D</div>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                    <div class="text-lg mb-1">🔊</div>
+                    <div class="font-semibold">Pemandu Suara</div>
+                </div>
+            </div>
+            <button id="btn-start-lab" class="game-btn w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white font-bold text-base shadow-xl shadow-sky-500/30">
+                🚀 Mulai Praktikum Sekarang
+            </button>
+        </div>
+    </div>
+
+    <!-- HUD Atas: Kontrol Sensor, VR, Suara & Papan -->
+    <header class="fixed top-0 left-0 right-0 z-30 p-3 md:p-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="pointer-events-auto flex items-center gap-2 bg-slate-900/90 backdrop-blur-md text-white px-3.5 py-2 rounded-2xl border border-slate-700 shadow-lg">
+            <span class="text-lg">🔬</span>
+            <div>
+                <div class="font-display font-bold text-xs md:text-sm leading-tight">Lab IPA SMP 3D</div>
+                <div class="text-[10px] text-sky-300 font-medium">Uji Zat Makanan</div>
+            </div>
+        </div>
+
+        <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 md:gap-2">
+            <button id="toggle-board-btn" class="game-btn px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-semibold border border-slate-700 shadow-lg flex items-center gap-1.5">
+                <span>📋</span><span class="hidden sm:inline">Papan Praktikum</span>
+            </button>
+            <button id="toggle-hand-btn" class="game-btn px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-semibold border border-slate-700 shadow-lg flex items-center gap-1.5">
+                <span>🖐️</span><span class="hidden sm:inline">Sensor Tangan</span>
+            </button>
+            <button id="toggle-vr-btn" class="game-btn px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-semibold border border-slate-700 shadow-lg flex items-center gap-1.5">
+                <span>🥽</span><span class="hidden sm:inline">Mode VR</span>
+            </button>
+            <button id="toggle-audio-btn" class="game-btn px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold border border-emerald-500 shadow-lg flex items-center gap-1.5">
+                <span id="audio-icon">🔊</span><span class="hidden sm:inline">Suara</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Preview Kamera Kecil (Pojok Kanan Bawah) saat Sensor Tangan Aktif -->
+    <div id="webcam-box" class="fixed bottom-20 right-4 z-30 hidden rounded-2xl overflow-hidden border-2 border-sky-400 shadow-2xl bg-slate-900 w-36 h-28 md:w-44 md:h-32">
+        <video id="input-video" class="hidden" playsinline></video>
+        <canvas id="output-canvas" class="w-full h-full object-cover transform -scale-x-100"></canvas>
+        <div class="absolute bottom-1 left-2 right-2 flex justify-between items-center text-[10px] text-white bg-black/65 px-2 py-0.5 rounded-full">
+            <span id="gesture-label">Mencari tangan...</span>
+        </div>
+    </div>
+
+    <!-- Layout Utama Terpisah: Papan Praktikum di samping/bawah & Lab 3D bebas halangan -->
+    <main id="app-layout" class="flex flex-col-reverse md:flex-row w-screen h-screen overflow-hidden">
+
+        <!-- Papan Praktikum (Tidak Menutupi Area 3D) -->
+        <aside id="lab-board-panel" class="w-full md:w-80 lg:w-96 max-h-[38vh] md:max-h-full md:h-full z-20 lab-board p-4 md:pt-20 md:pb-6 overflow-y-auto shrink-0 transition-all duration-300">
+            <!-- Penjepit Papan Clipboard -->
+            <div class="clipboard-clip w-20 h-3 rounded-full mx-auto mb-3 border border-slate-400"></div>
+
+            <!-- Tab Navigasi Papan -->
+            <div class="flex gap-1.5 bg-slate-200/80 p-1 rounded-xl mb-3">
+                <button id="tab-guide" class="flex-1 py-1.5 px-2 rounded-lg bg-white text-slate-900 font-bold text-xs shadow-sm transition">
+                    📖 Panduan Praktikum
+                </button>
+                <button id="tab-table" class="flex-1 py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 font-bold text-xs transition">
+                    📊 Tabel Pengamatan
+                </button>
+            </div>
+
+            <!-- Konten Tab 1: Panduan Langkah -->
+            <div id="content-guide">
+                <div class="flex items-center justify-between mb-2">
+                    <span id="step-badge" class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-xs">
+                        Tahap 1 dari 4: Uji Amilum
+                    </span>
+                    <button id="btn-repeat-voice" class="text-xs text-sky-600 hover:text-sky-800 font-semibold flex items-center gap-1">
+                        <span>🔁 Ulangi Suara</span>
+                    </button>
+                </div>
+
+                <h3 id="step-title" class="font-bold text-base md:text-lg text-slate-900 mb-1.5">
+                    Menguji Kandungan Karbohidrat (Amilum)
+                </h3>
+
+                <p id="step-instruction" class="text-xs md:text-sm text-slate-700 bg-sky-50/80 border border-sky-200 rounded-xl p-3 mb-3 leading-relaxed">
+                    Klik atau arahkan tangan ke <strong>Botol Reagen Lugol (Iodin)</strong> di meja praktikum untuk meneteskannya ke ekstrak <strong>Nasi</strong>.
+                </p>
+
+                <!-- Kotak Hasil Reaksi Real-time -->
+                <div id="reaction-box" class="hidden mb-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
+                    <div class="font-bold text-emerald-900 mb-0.5 flex items-center gap-1.5">
+                        <span>✅ Hasil Pengamatan:</span>
+                    </div>
+                    <p id="reaction-desc" class="text-emerald-800"></p>
+                </div>
+
+                <!-- Tombol Aksi Cepat di Papan (Alternatif jika sulit membidik 3D) -->
+                <div id="quick-actions" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Konten Tab 2: Tabel Pengamatan -->
+            <div id="content-table" class="hidden">
+                <h4 class="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2">Data Hasil Uji Makanan</h4>
+                <div class="overflow-x-auto rounded-xl border border-slate-300">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-800 text-white">
+                            <tr>
+                                <th class="p-2">Bahan</th>
+                                <th class="p-2">Reagen</th>
+                                <th class="p-2">Perubahan</th>
+                                <th class="p-2">Zat</th>
+                            </tr>
+                        </thead>
+                        <tbody id="observation-tbody" class="divide-y divide-slate-200 bg-white">
+                            <tr>
+                                <td class="p-2 font-medium">Nasi</td>
+                                <td class="p-2">Lugol</td>
+                                <td id="obs-amilum" class="p-2 text-slate-400 italic">Belum diuji</td>
+                                <td class="p-2 font-bold text-sky-700">Amilum</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2 font-medium">Pisang</td>
+                                <td class="p-2">Benedict + 🔥</td>
+                                <td id="obs-glukosa" class="p-2 text-slate-400 italic">Belum diuji</td>
+                                <td class="p-2 font-bold text-amber-600">Glukosa</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2 font-medium">Putih Telur</td>
+                                <td class="p-2">Biuret</td>
+                                <td id="obs-protein" class="p-2 text-slate-400 italic">Belum diuji</td>
+                                <td class="p-2 font-bold text-purple-700">Protein</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2 font-medium">Margarin</td>
+                                <td class="p-2">Kertas Buram</td>
+                                <td id="obs-lemak" class="p-2 text-slate-400 italic">Belum diuji</td>
+                                <td class="p-2 font-bold text-yellow-600">Lemak</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-2">
+                    *Tips: Geser layar (drag) pada area 3D untuk memutar kamera dan mengamati tabung reaksi lebih dekat.
+                </p>
+            </div>
+        </aside>
+
+        <!-- Container Canvas 3D (Mengisi penuh ruang yang tersisa tanpa tertutup papan) -->
+        <div id="canvas-container">
+            <!-- Kontrol Bawah berada di dalam area 3D -->
+            <footer class="absolute bottom-3 left-3 right-3 z-30 flex justify-center pointer-events-none">
+                <div class="pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-700 px-4 py-2 rounded-2xl shadow-2xl flex items-center gap-3 max-w-full overflow-x-auto">
+                    <button id="btn-reset-cam" class="game-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold whitespace-nowrap border border-slate-600">
+                        🎥 Reset Kamera
+                    </button>
+                    <div class="h-5 w-px bg-slate-700"></div>
+                    <div id="hover-tooltip" class="text-xs md:text-sm text-sky-300 font-medium whitespace-nowrap px-2">
+                        Arahkan kursor / jari ke alat di atas meja lab...
+                    </div>
+                    <button id="btn-next-step" class="hidden game-btn px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs md:text-sm font-bold shadow-lg whitespace-nowrap">
+                        Lanjut Tahap Berikutnya ➡️
+                    </button>
+                </div>
+            </footer>
+        </div>
+    </main>
+
+    <!-- Modal Evaluasi / Kesimpulan Akhir Praktikum -->
+    <div id="finish-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 md:p-7 shadow-2xl border border-slate-200">
+            <div class="text-center mb-4">
+                <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">
+                    🏆
+                </div>
+                <h2 class="text-2xl font-bold text-slate-900">Praktikum Selesai!</h2>
+                <p class="text-xs md:text-sm text-slate-600 mt-1">
+                    Kamu telah menyelesaikan seluruh uji kandungan zat makanan sesuai kurikulum IPA SMP.
+                </p>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3.5 text-xs space-y-2 mb-5">
+                <div class="flex justify-between"><span>🍚 <strong>Nasi + Lugol:</strong></span><span class="font-bold text-indigo-800">Biru Kehitaman (Amilum)</span></div>
+                <div class="flex justify-between"><span>🍌 <strong>Pisang + Benedict + Panas:</strong></span><span class="font-bold text-orange-700">Merah Bata (Glukosa)</span></div>
+                <div class="flex justify-between"><span>🥚 <strong>Putih Telur + Biuret:</strong></span><span class="font-bold text-purple-700">Ungu / Violet (Protein)</span></div>
+                <div class="flex justify-between"><span>🧈 <strong>Margarin + Kertas Buram:</strong></span><span class="font-bold text-yellow-700">Noda Transparan (Lemak)</span></div>
+            </div>
+
+            <button id="btn-restart-lab" class="game-btn w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold text-sm shadow-lg">
+                🔄 Ulangi Praktikum dari Awal
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. STATE APLIKASI & SKENARIO PRAKTIKUM IPA SMP
+        // =========================================================================
+        const state = {
+            started: false,
+            stepIndex: 0,
+            subStepDone: false, // Khusus Uji Glukosa (butuh Benedict dulu, lalu Bunsen)
+            stepCompleted: false,
+            audioEnabled: true,
+            vrMode: false,
+            handTrackingActive: false,
+            boardVisible: true,
+            hoveredObject: null,
+            isDragging: false,
+            prevMouse: { x: 0, y: 0 },
+            downPos: { x: 0, y: 0 },
+            camTheta: 0.05,
+            camPhi: 0.42,
+            camRadius: 9.2,
+            lastPinchTime: 0
+        };
+
+        const steps = [
+            {
+                badge: 'Tahap 1 dari 4: Uji Amilum',
+                title: 'Menguji Kandungan Karbohidrat (Amilum)',
+                instruction: 'Klik atau arahkan tangan ke <strong>Botol Reagen Lugol (Iodin)</strong> di meja praktikum untuk meneteskannya ke <strong>Tabung 1 (Ekstrak Nasi)</strong>.',
+                voiceText: 'Tahap pertama, uji amilum. Silakan pilih botol reagen Lugol untuk meneteskannya ke tabung ekstrak nasi.',
+                targetId: 'reagent_lugol',
+                quickLabel: '💧 Teteskan Reagen Lugol ke Nasi',
+                reactionText: 'Ekstrak nasi berubah warna menjadi BIRU KEHITAMAN. Ini membuktikan nasi mengandung Amilum (Karbohidrat).',
+                reactionVoice: 'Hebat! Ekstrak nasi berubah menjadi biru kehitaman. Ini membuktikan nasi mengandung amilum atau karbohidrat.',
+                obsId: 'obs-amilum',
+                obsResult: 'Biru kehitaman (+)'
+            },
+            {
+                badge: 'Tahap 2 dari 4: Uji Glukosa',
+                title: 'Menguji Kandungan Gula (Glukosa)',
+                instruction: 'Langkah A: Pilih <strong>Botol Reagen Benedict</strong> untuk diteteskan ke <strong>Tabung 2 (Ekstrak Pisang)</strong>, lalu panaskan di <strong>Pembakar Bunsen</strong>.',
+                voiceText: 'Tahap kedua, uji glukosa. Pertama, pilih botol reagen Benedict untuk diteteskan ke tabung ekstrak pisang.',
+                targetId: 'reagent_benedict',
+                secondTargetId: 'bunsen_burner',
+                quickLabel: '💧 Teteskan Reagen Benedict',
+                secondQuickLabel: '🔥 Panaskan di Pembakar Bunsen',
+                reactionText: 'Setelah dipanaskan, campuran ekstrak pisang dan Benedict berubah menjadi MERAH BATA. Artinya pisang mengandung Glukosa!',
+                reactionVoice: 'Luar biasa! Setelah dipanaskan di pembakar bunsen, larutan berubah menjadi merah bata. Ini membuktikan pisang mengandung glukosa.',
+                obsId: 'obs-glukosa',
+                obsResult: 'Merah bata (+)'
+            },
+            {
+                badge: 'Tahap 3 dari 4: Uji Protein',
+                title: 'Menguji Kandungan Protein',
+                instruction: 'Pilih <strong>Botol Reagen Biuret</strong> untuk meneteskannya ke <strong>Tabung 3 (Putih Telur)</strong> dan amati perubahan warnanya.',
+                voiceText: 'Tahap ketiga, uji protein. Silakan pilih botol reagen Biuret untuk diteteskan ke tabung putih telur.',
+                targetId: 'reagent_biuret',
+                quickLabel: '💧 Teteskan Reagen Biuret ke Telur',
+                reactionText: 'Putih telur berubah warna menjadi UNGU (VIOLET) setelah ditetesi Biuret. Ini membuktikan putih telur kaya akan Protein.',
+                reactionVoice: 'Tepat sekali! Putih telur berubah warna menjadi ungu. Artinya putih telur mengandung protein.',
+                obsId: 'obs-protein',
+                obsResult: 'Ungu / Violet (+)'
+            },
+            {
+                badge: 'Tahap 4 dari 4: Uji Lemak',
+                title: 'Menguji Kandungan Lemak',
+                instruction: 'Pilih <strong>Sampel Margarin</strong> di cawan petri kanan untuk dioleskan pada <strong>Kertas Buram</strong>.',
+                voiceText: 'Tahap terakhir, uji lemak. Silakan pilih sampel margarin di sebelah kanan untuk dioleskan ke kertas buram.',
+                targetId: 'sample_margarin',
+                quickLabel: '🧈 Oleskan Margarin ke Kertas Buram',
+                reactionText: 'Kertas buram meninggalkan NODA TRANSPARAN (tembus cahaya) yang licin. Ini membuktikan margarin mengandung Lemak.',
+                reactionVoice: 'Sempurna! Kertas buram menjadi transparan. Ini membuktikan margarin mengandung lemak. Praktikum telah selesai!',
+                obsId: 'obs-lemak',
+                obsResult: 'Noda transparan (+)'
+            }
+        ];
+
+        // =========================================================================
+        // 2. SISTEM EFEK SUARA (WEB AUDIO API) & PEMANDU SUARA (SPEECH SYNTHESIS)
+        // =========================================================================
+        let audioCtx = null;
+
+        function initAudioContext() {
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) audioCtx = new AudioContextClass();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (e) {
+                // Abaikan jika browser membatasi audio
+            }
+        }
+
+        function playSFX(type) {
+            if (!state.audioEnabled) return;
+            initAudioContext();
+            if (!audioCtx) return;
+
+            try {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === 'drop') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(720, now);
+                    osc.frequency.exponentialRampToValueAtTime(320, now + 0.14);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.16);
+                } else if (type === 'fire') {
+                    // Efek desis api lembut
+                    const bufferSize = audioCtx.sampleRate * 0.5;
+                    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * 0.18;
+                    }
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = buffer;
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.value = 600;
+                    const nGain = audioCtx.createGain();
+                    nGain.gain.setValueAtTime(0.18, now);
+                    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                    noise.connect(filter);
+                    filter.connect(nGain);
+                    nGain.connect(audioCtx.destination);
+                    noise.start(now);
+                    return;
+                } else if (type === 'success') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.11);
+                    osc.frequency.setValueAtTime(783.99, now + 0.22);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.46);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(160, now + 0.18);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.21);
+                }
+            } catch (e) {
+                // Abaikan error audio minor
+            }
+        }
+
+        function speakGuide(text) {
+            if (!state.audioEnabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'id-ID';
+                utter.rate = 1.0;
+                utter.pitch = 1.05;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {
+                // Abaikan jika speech synthesis tidak didukung
+            }
+        }
+
+        // =========================================================================
+        // 3. INISIALISASI SCENE 3D LABORATORIUM REALISTIS (THREE.JS)
+        // =========================================================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1e293b);
+        scene.fog = new THREE.FogExp2(0x1e293b, 0.022);
+
+        const initW = container.clientWidth || window.innerWidth;
+        const initH = container.clientHeight || window.innerHeight;
+        const camera = new THREE.PerspectiveCamera(42, initW / initH, 0.1, 100);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(initW, initH);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        container.appendChild(renderer.domElement);
+
+        // Pencahayaan Ruang Lab Realistis
+        const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x334155, 0.78);
+        scene.add(hemiLight);
+
+        const mainSpot = new THREE.SpotLight(0xfffbeb, 1.35, 35, Math.PI / 3.2, 0.45, 1.2);
+        mainSpot.position.set(3, 11, 6);
+        mainSpot.castShadow = true;
+        mainSpot.shadow.mapSize.width = 2048;
+        mainSpot.shadow.mapSize.height = 2048;
+        mainSpot.shadow.bias = -0.0005;
+        scene.add(mainSpot);
+
+        const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.55);
+        fillLight.position.set(-8, 6, 4);
+        scene.add(fillLight);
+
+        const rimLight = new THREE.DirectionalLight(0xfde68a, 0.35);
+        rimLight.position.set(0, 5, -9);
+        scene.add(rimLight);
+
+        // Lampu Dinamis Api Pembakar Bunsen (menerangi meja sekitar)
+        const bunsenLight = new THREE.PointLight(0x38bdf8, 1.25, 6.5);
+        scene.add(bunsenLight);
+
+        // Grup Interaktif untuk Raycasting
+        const interactables = [];
+        const labObjects = {};
+        let activeAnimation = null;
+
+        // Helper gambar persegi panjang bersudut bulat (kompatibel semua browser)
+        function drawRoundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        // --- GENERATOR TEKSTUR PROSEDURAL REALISTIS ---
+        function createTileTexture(baseHex, groutHex, tiles = 8) {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, 512, 512);
+            for (let i = 0; i < 1600; i++) {
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.03)';
+                ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+            }
+            ctx.strokeStyle = groutHex;
+            ctx.lineWidth = 4;
+            const step = 512 / tiles;
+            for (let i = 0; i <= tiles; i++) {
+                ctx.beginPath(); ctx.moveTo(i * step, 0); ctx.lineTo(i * step, 512); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, i * step); ctx.lineTo(512, i * step); ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function createWoodTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#92400e';
+            ctx.fillRect(0, 0, 512, 512);
+            for (let y = 0; y < 512; y += 2) {
+                const wave = Math.sin(y * 0.04) * 12;
+                ctx.fillStyle = y % 6 === 0 ? 'rgba(69, 26, 3, 0.25)' : 'rgba(217, 119, 6, 0.14)';
+                ctx.fillRect(0, y + wave * 0.1, 512, 2);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function createPaperTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#d6cfc2';
+            ctx.fillRect(0, 0, 256, 256);
+            for (let i = 0; i < 3000; i++) {
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(120,113,108,0.14)' : 'rgba(255,255,255,0.12)';
+                ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 1);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function createBottleLabelTexture(title, subtitle, accentHex) {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, 512, 256);
+            ctx.fillStyle = accentHex;
+            ctx.fillRect(0, 0, 512, 44);
+            ctx.fillRect(0, 224, 512, 32);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 48px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(title, 256, 128);
+            ctx.fillStyle = '#475569';
+            ctx.font = '600 28px Inter, sans-serif';
+            ctx.fillText(subtitle, 256, 178);
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function createChalkboardTexture() {
+            const c = document.createElement('canvas');
+            c.width = 1024; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#14332a';
+            ctx.fillRect(0, 0, 1024, 512);
+            for (let i = 0; i < 1800; i++) {
+                ctx.fillStyle = 'rgba(255,255,255,0.03)';
+                ctx.fillRect(Math.random() * 1024, Math.random() * 512, 3, 2);
+            }
+            ctx.fillStyle = 'rgba(241, 245, 249, 0.88)';
+            ctx.font = 'bold 42px Inter, sans-serif';
+            ctx.fillText('PRAKTIKUM IPA SMP: UJI ZAT MAKANAN', 70, 95);
+            ctx.strokeStyle = 'rgba(241, 245, 249, 0.45)';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(70, 118); ctx.lineTo(950, 118); ctx.stroke();
+
+            ctx.font = '30px Inter, sans-serif';
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillText('1. Amilum  + Lugol (Iodin)      --> Biru Kehitaman', 80, 195);
+            ctx.fillStyle = '#fde68a';
+            ctx.fillText('2. Glukosa + Benedict + Panas   --> Merah Bata', 80, 265);
+            ctx.fillStyle = '#e9d5ff';
+            ctx.fillText('3. Protein + Biuret             --> Ungu (Violet)', 80, 335);
+            ctx.fillStyle = '#fef08a';
+            ctx.fillText('4. Lemak   + Kertas Buram       --> Noda Transparan', 80, 405);
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        // Helper Label Teks 3D di atas alat
+        function createTextSprite(text, bgColor = '#1e293b', textColor = '#ffffff') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 340;
+            canvas.height = 76;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = bgColor;
+            drawRoundRect(ctx, 10, 10, 320, 56, 18);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.fillStyle = textColor;
+            ctx.font = 'bold 24px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 170, 39);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.encoding = THREE.sRGBEncoding;
+            const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+            const sprite = new THREE.Sprite(material);
+            sprite.scale.set(2.0, 0.46, 1);
+            return sprite;
+        }
+
+        // Bangun Ruang Laboratorium Realistis & Peralatan Praktikum 3D
+        function buildLabEnvironment() {
+            const floorTex = createTileTexture('#334155', '#1e293b', 10);
+            floorTex.repeat.set(4, 4);
+            const tableTex = createTileTexture('#f1f5f9', '#cbd5e1', 6);
+            tableTex.repeat.set(2, 1);
+            const woodTex = createWoodTexture();
+            const paperTex = createPaperTexture();
+
+            // Lantai Ubin Laboratorium
+            const floor = new THREE.Mesh(
+                new THREE.PlaneGeometry(45, 45),
+                new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.45, metalness: 0.08 })
+            );
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -3.5;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            // Dinding Belakang Laboratorium + Papan Tulis IPA
+            const backWall = new THREE.Mesh(
+                new THREE.PlaneGeometry(34, 16),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 })
+            );
+            backWall.position.set(0, 4.2, -7.5);
+            backWall.receiveShadow = true;
+            scene.add(backWall);
+
+            const boardFrame = new THREE.Mesh(
+                new THREE.BoxGeometry(11.6, 5.4, 0.25),
+                new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.6 })
+            );
+            boardFrame.position.set(0, 4.3, -7.38);
+            scene.add(boardFrame);
+
+            const chalkboard = new THREE.Mesh(
+                new THREE.PlaneGeometry(11.0, 4.8),
+                new THREE.MeshStandardMaterial({ map: createChalkboardTexture(), roughness: 0.9 })
+            );
+            chalkboard.position.set(0, 4.3, -7.24);
+            scene.add(chalkboard);
+
+            // Lampu Neon Plafon Laboratorium
+            const lampFixture = new THREE.Mesh(
+                new THREE.BoxGeometry(6.5, 0.16, 0.8),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xe0f2fe, emissiveIntensity: 0.9 })
+            );
+            lampFixture.position.set(0, 8.8, 0);
+            scene.add(lampFixture);
+
+            // Meja Praktikum Keramik Laboratorium Mengkilap
+            const tableTop = new THREE.Mesh(
+                new THREE.BoxGeometry(11.4, 0.36, 5.8),
+                new THREE.MeshPhysicalMaterial({
+                    map: tableTex, roughness: 0.18, metalness: 0.05, clearcoat: 0.65, clearcoatRoughness: 0.15
+                })
+            );
+            tableTop.position.y = 0;
+            tableTop.receiveShadow = true;
+            tableTop.castShadow = true;
+            scene.add(tableTop);
+
+            // Lis Pinggir Meja Hitam Karet Lab
+            const trim = new THREE.Mesh(
+                new THREE.BoxGeometry(11.52, 0.22, 5.92),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.2 })
+            );
+            trim.position.y = -0.14;
+            scene.add(trim);
+
+            // Kaki Baja Meja Lab
+            const steelMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.75, roughness: 0.3 });
+            const legGeo = new THREE.BoxGeometry(0.32, 3.5, 0.32);
+            [[-5.2, -1.75, -2.4], [5.2, -1.75, -2.4], [-5.2, -1.75, 2.4], [5.2, -1.75, 2.4]].forEach(pos => {
+                const leg = new THREE.Mesh(legGeo, steelMat);
+                leg.position.set(...pos);
+                leg.castShadow = true;
+                scene.add(leg);
+            });
+
+            // Alas Silikon Tahan Panas di Bawah Pembakar Bunsen
+            const heatPad = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.95, 1.0, 0.05, 32),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
+            );
+            heatPad.position.set(1.4, 0.205, 0.5);
+            heatPad.receiveShadow = true;
+            scene.add(heatPad);
+
+            // Rak Tabung Reaksi Kayu Berserat
+            const rackGroup = new THREE.Group();
+            rackGroup.position.set(-1.2, 0.18, -0.65);
+            const rackMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.55, metalness: 0.05 });
+
+            const baseRack = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.16, 1.15), rackMat);
+            baseRack.position.y = 0.08;
+            baseRack.castShadow = true;
+            baseRack.receiveShadow = true;
+            rackGroup.add(baseRack);
+
+            const midRack = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.1, 1.1), rackMat);
+            midRack.position.y = 1.25;
+            midRack.castShadow = true;
+            rackGroup.add(midRack);
+
+            [-2.0, 2.0].forEach(x => {
+                const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.32, 16), rackMat);
+                pillar.position.set(x, 0.66, 0);
+                pillar.castShadow = true;
+                rackGroup.add(pillar);
+            });
+            scene.add(rackGroup);
+
+            // 3 Tabung Reaksi Kaca Borosilikat Realistis
+            const tubesConfig = [
+                { key: 'tube_nasi', name: 'Tabung 1: Ekstrak Nasi', x: -2.5, liquidColor: 0xf1f5f9, label: '1. Ekstrak Nasi' },
+                { key: 'tube_pisang', name: 'Tabung 2: Ekstrak Pisang', x: -1.2, liquidColor: 0xfef08a, label: '2. Ekstrak Pisang' },
+                { key: 'tube_telur', name: 'Tabung 3: Putih Telur', x: 0.1, liquidColor: 0xfef9c3, label: '3. Putih Telur' }
+            ];
+
+            const glassTubeMat = new THREE.MeshPhysicalMaterial({
+                color: 0xe0f2fe, transparent: true, opacity: 0.34,
+                roughness: 0.06, metalness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.05, side: THREE.DoubleSide
+            });
+
+            tubesConfig.forEach(cfg => {
+                const group = new THREE.Group();
+                group.position.set(cfg.x, 0.26, -0.65);
+
+                const glassCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.95, 28, 1, true), glassTubeMat);
+                glassCyl.position.y = 1.22;
+                group.add(glassCyl);
+
+                const glassBottom = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.24, 24, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+                    glassTubeMat
+                );
+                glassBottom.position.y = 0.25;
+                group.add(glassBottom);
+
+                const rim = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.024, 12, 28), glassTubeMat);
+                rim.rotation.x = Math.PI / 2;
+                rim.position.y = 2.19;
+                group.add(rim);
+
+                const liqMat = new THREE.MeshPhysicalMaterial({
+                    color: cfg.liquidColor, roughness: 0.15, metalness: 0.02, clearcoat: 0.8, transparent: true, opacity: 0.92
+                });
+                const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.92, 24), liqMat);
+                liquid.position.y = 0.72;
+                group.add(liquid);
+
+                const liqBottom = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.21, 20, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+                    liqMat
+                );
+                liqBottom.position.y = 0.26;
+                group.add(liqBottom);
+
+                const label = createTextSprite(cfg.label, 'rgba(15, 23, 42, 0.88)', '#e2e8f0');
+                label.position.set(0, 2.68, 0);
+                label.scale.set(1.55, 0.38, 1);
+                group.add(label);
+
+                scene.add(group);
+                labObjects[cfg.key] = {
+                    group, liquid, liqBottom,
+                    initialColor: cfg.liquidColor,
+                    basePos: group.position.clone()
+                };
+            });
+
+            // 3 Botol Reagen Kimia Realistis
+            const reagentsConfig = [
+                { key: 'reagent_lugol', name: 'Botol Reagen Lugol (Uji Amilum)', x: -4.2, z: 0.85, glassCol: 0x78350f, liqCol: 0x451a03, title: 'LUGOL', sub: 'Iodin (I2)', accent: '#b45309', label: 'Reagen Lugol' },
+                { key: 'reagent_benedict', name: 'Botol Reagen Benedict (Uji Glukosa)', x: -2.95, z: 1.35, glassCol: 0xe0f2fe, liqCol: 0x0284c7, title: 'BENEDICT', sub: 'CuSO4 + Basa', accent: '#0284c7', label: 'Reagen Benedict' },
+                { key: 'reagent_biuret', name: 'Botol Reagen Biuret (Uji Protein)', x: -1.7, z: 1.55, glassCol: 0xe0f2fe, liqCol: 0x38bdf8, title: 'BIURET', sub: 'NaOH + CuSO4', accent: '#7c3aed', label: 'Reagen Biuret' }
+            ];
+
+            reagentsConfig.forEach(cfg => {
+                const group = new THREE.Group();
+                group.position.set(cfg.x, 0.18, cfg.z);
+
+                const bGlassMat = new THREE.MeshPhysicalMaterial({
+                    color: cfg.glassCol, transparent: true, opacity: cfg.key === 'reagent_lugol' ? 0.72 : 0.42,
+                    roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.08
+                });
+
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.92, 28), bGlassMat);
+                body.position.y = 0.46;
+                body.castShadow = true;
+                group.add(body);
+
+                const shoulder = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.34, 0.24, 28), bGlassMat);
+                shoulder.position.y = 1.04;
+                group.add(shoulder);
+
+                const innerLiq = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.30, 0.30, 0.68, 24),
+                    new THREE.MeshPhysicalMaterial({ color: cfg.liqCol, roughness: 0.15, clearcoat: 0.7 })
+                );
+                innerLiq.position.y = 0.36;
+                group.add(innerLiq);
+
+                const labelTex = createBottleLabelTexture(cfg.title, cfg.sub, cfg.accent);
+                const bottleLabel = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.346, 0.346, 0.46, 28, 1, true, -Math.PI * 0.42, Math.PI * 0.84),
+                    new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.65 })
+                );
+                bottleLabel.position.y = 0.48;
+                group.add(bottleLabel);
+
+                const screwCap = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.16, 0.16, 0.18, 20),
+                    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+                );
+                screwCap.position.y = 1.24;
+                group.add(screwCap);
+
+                const rubberBulb = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.11, 16, 16),
+                    new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.75 })
+                );
+                rubberBulb.scale.set(0.9, 1.5, 0.9);
+                rubberBulb.position.y = 1.44;
+                group.add(rubberBulb);
+
+                const hitbox = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.52, 0.52, 1.7, 12),
+                    new THREE.MeshBasicMaterial({ visible: false })
+                );
+                hitbox.position.y = 0.85;
+                hitbox.userData = { id: cfg.key, label: cfg.name };
+                group.add(hitbox);
+                interactables.push(hitbox);
+
+                const sprite = createTextSprite(cfg.label, 'rgba(30, 58, 138, 0.9)', '#ffffff');
+                sprite.position.set(0, 1.98, 0);
+                sprite.scale.set(1.6, 0.38, 1);
+                group.add(sprite);
+
+                scene.add(group);
+                labObjects[cfg.key] = { group, hitbox, basePos: group.position.clone() };
+            });
+
+            // Pembakar Bunsen Logam Realistis dengan Api Selalu Menyala & Bergoyang
+            const bunsenGroup = new THREE.Group();
+            bunsenGroup.position.set(1.4, 0.23, 0.5);
+
+            const castIronMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.82, roughness: 0.32 });
+            const brassMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.88, roughness: 0.22 });
+            const chromeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.92, roughness: 0.16 });
+
+            const bBase = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.56, 0.2, 28), castIronMat);
+            bBase.position.y = 0.1;
+            bBase.castShadow = true;
+            bunsenGroup.add(bBase);
+
+            const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.22, 20), brassMat);
+            collar.position.y = 0.3;
+            bunsenGroup.add(collar);
+
+            const gasInlet = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.35, 12), brassMat);
+            gasInlet.rotation.z = Math.PI / 2;
+            gasInlet.position.set(0.28, 0.18, 0);
+            bunsenGroup.add(gasInlet);
+
+            const hoseCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0.45, 0.18, 0),
+                new THREE.Vector3(0.95, 0.08, -0.35),
+                new THREE.Vector3(1.5, 0.04, -1.2),
+                new THREE.Vector3(1.8, 0.04, -2.5)
+            ]);
+            const gasHose = new THREE.Mesh(
+                new THREE.TubeGeometry(hoseCurve, 24, 0.045, 10, false),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 })
+            );
+            bunsenGroup.add(gasHose);
+
+            const bTube = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.135, 1.05, 24), chromeMat);
+            bTube.position.y = 0.82;
+            bTube.castShadow = true;
+            bunsenGroup.add(bTube);
+
+            // Api Pembakar Bunsen Berlapis Tiga (Selalu Menyala & Bergoyang Realistis!)
+            const flameGroup = new THREE.Group();
+            flameGroup.position.set(0, 1.36, 0);
+
+            const outerFlame = new THREE.Mesh(
+                new THREE.ConeGeometry(0.16, 0.72, 20),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false })
+            );
+            outerFlame.position.y = 0.34;
+            flameGroup.add(outerFlame);
+
+            const innerFlame = new THREE.Mesh(
+                new THREE.ConeGeometry(0.085, 0.42, 16),
+                new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false })
+            );
+            innerFlame.position.y = 0.2;
+            flameGroup.add(innerFlame);
+
+            const flameTip = new THREE.Mesh(
+                new THREE.ConeGeometry(0.06, 0.28, 14),
+                new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.68, blending: THREE.AdditiveBlending, depthWrite: false })
+            );
+            flameTip.position.y = 0.56;
+            flameGroup.add(flameTip);
+
+            bunsenGroup.add(flameGroup);
+            bunsenLight.position.set(1.4, 1.9, 0.5);
+
+            const bHitbox = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.62, 0.62, 1.9, 12),
+                new THREE.MeshBasicMaterial({ visible: false })
+            );
+            bHitbox.position.y = 0.95;
+            bHitbox.userData = { id: 'bunsen_burner', label: 'Pembakar Bunsen (Api Menyala)' };
+            bunsenGroup.add(bHitbox);
+            interactables.push(bHitbox);
+
+            const bSprite = createTextSprite('Pembakar Bunsen', 'rgba(154, 52, 18, 0.9)', '#ffffff');
+            bSprite.position.set(0, 2.32, 0);
+            bSprite.scale.set(1.7, 0.4, 1);
+            bunsenGroup.add(bSprite);
+
+            scene.add(bunsenGroup);
+            labObjects['bunsen_burner'] = {
+                group: bunsenGroup, hitbox: bHitbox, flame: flameGroup, outerFlame, innerFlame, flameTip,
+                isHeating: false, basePos: bunsenGroup.position.clone()
+            };
+
+            // Kertas Buram Berserat & Sampel Margarin di Sisi Kanan (Uji Lemak)
+            const paperGroup = new THREE.Group();
+            paperGroup.position.set(3.55, 0.19, -0.35);
+            const paper = new THREE.Mesh(
+                new THREE.BoxGeometry(1.85, 0.015, 2.25),
+                new THREE.MeshStandardMaterial({ map: paperTex, roughness: 0.95 })
+            );
+            paper.receiveShadow = true;
+            paperGroup.add(paper);
+
+            const stain = new THREE.Mesh(
+                new THREE.CircleGeometry(0.58, 32),
+                new THREE.MeshPhysicalMaterial({
+                    color: 0xeab308, transparent: true, opacity: 0.45, roughness: 0.08, clearcoat: 0.9
+                })
+            );
+            stain.rotation.x = -Math.PI / 2;
+            stain.position.y = 0.012;
+            stain.visible = false;
+            paperGroup.add(stain);
+
+            const pSprite = createTextSprite('Kertas Buram', 'rgba(63, 63, 70, 0.9)', '#ffffff');
+            pSprite.position.set(0, 0.55, -0.85);
+            pSprite.scale.set(1.5, 0.36, 1);
+            paperGroup.add(pSprite);
+            scene.add(paperGroup);
+            labObjects['kertas_buram'] = { group: paperGroup, stain };
+
+            // Cawan Petri Kaca Realistis berisi Margarin
+            const margGroup = new THREE.Group();
+            margGroup.position.set(3.55, 0.19, 1.55);
+            const dishMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff, transparent: true, opacity: 0.42, roughness: 0.05, clearcoat: 1.0
+            });
+            const dishBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.56, 0.04, 32), dishMat);
+            dishBottom.position.y = 0.02;
+            margGroup.add(dishBottom);
+
+            const dishWall = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.18, 32, 1, true), dishMat);
+            dishWall.position.y = 0.1;
+            margGroup.add(dishWall);
+
+            const butter = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(0.32, 2),
+                new THREE.MeshPhysicalMaterial({ color: 0xfacc15, roughness: 0.22, clearcoat: 0.5 })
+            );
+            butter.scale.set(1.15, 0.45, 0.95);
+            butter.position.y = 0.12;
+            butter.castShadow = true;
+            margGroup.add(butter);
+
+            const mHitbox = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.68, 0.68, 0.85, 12),
+                new THREE.MeshBasicMaterial({ visible: false })
+            );
+            mHitbox.position.y = 0.42;
+            mHitbox.userData = { id: 'sample_margarin', label: 'Sampel Margarin (Uji Lemak)' };
+            margGroup.add(mHitbox);
+            interactables.push(mHitbox);
+
+            const mSprite = createTextSprite('Sampel Margarin', 'rgba(133, 77, 14, 0.92)', '#ffffff');
+            mSprite.position.set(0, 0.95, 0);
+            mSprite.scale.set(1.6, 0.38, 1);
+            margGroup.add(mSprite);
+
+            scene.add(margGroup);
+            labObjects['sample_margarin'] = { group: margGroup, hitbox: mHitbox, basePos: margGroup.position.clone() };
+        }
+
+        buildLabEnvironment();
+
+        // =========================================================================
+        // 4. ANIMASI INTERAKSI REAGEN, BUNSEN & MARGARIN
+        // =========================================================================
+        function animateReagentPour(reagentKey, tubeKey, targetColorHex, onDone) {
+            const reagent = labObjects[reagentKey];
+            const tube = labObjects[tubeKey];
+            const pourPos = tube.basePos.clone().add(new THREE.Vector3(-0.7, 2.65, 0.25));
+            let progress = 0;
+            let dropped = false;
+
+            activeAnimation = (dt) => {
+                progress += dt * 1.1;
+                if (progress < 0.35) {
+                    const t = progress / 0.35;
+                    reagent.group.position.lerpVectors(reagent.basePos, pourPos, t);
+                    reagent.group.rotation.z = -1.1 * t;
+                } else if (progress < 0.72) {
+                    if (!dropped) {
+                        playSFX('drop');
+                        dropped = true;
+                    }
+                    tube.liquid.material.color.lerp(new THREE.Color(targetColorHex), 0.1);
+                } else if (progress < 1.0) {
+                    const t = (progress - 0.72) / 0.28;
+                    reagent.group.position.lerpVectors(pourPos, reagent.basePos, t);
+                    reagent.group.rotation.z = -1.1 * (1 - t);
+                } else {
+                    reagent.group.position.copy(reagent.basePos);
+                    reagent.group.rotation.z = 0;
+                    tube.liquid.material.color.setHex(targetColorHex);
+                    activeAnimation = null;
+                    if (onDone) onDone();
+                }
+            };
+        }
+
+        function animateBunsenHeating(tubeKey, finalColorHex, onDone) {
+            const bunsen = labObjects['bunsen_burner'];
+            const tube = labObjects[tubeKey];
+            const heatPos = bunsen.basePos.clone().add(new THREE.Vector3(0.15, 1.95, 0));
+            bunsen.isHeating = true;
+            playSFX('fire');
+            let progress = 0;
+
+            activeAnimation = (dt) => {
+                progress += dt * 0.85;
+                if (progress < 0.3) {
+                    tube.group.position.lerpVectors(tube.basePos, heatPos, progress / 0.3);
+                    tube.group.rotation.z = -0.38;
+                } else if (progress < 0.8) {
+                    tube.liquid.material.color.lerp(new THREE.Color(finalColorHex), 0.08);
+                } else if (progress < 1.0) {
+                    const t = (progress - 0.8) / 0.2;
+                    tube.group.position.lerpVectors(heatPos, tube.basePos, t);
+                    tube.group.rotation.z = -0.38 * (1 - t);
+                } else {
+                    tube.group.position.copy(tube.basePos);
+                    tube.group.rotation.z = 0;
+                    tube.liquid.material.color.setHex(finalColorHex);
+                    bunsen.isHeating = false;
+                    activeAnimation = null;
+                    if (onDone) onDone();
+                }
+            };
+        }
+
+        function animateMargarinRub(onDone) {
+            const marg = labObjects['sample_margarin'];
+            const paper = labObjects['kertas_buram'];
+            const rubCenter = paper.group.position.clone().add(new THREE.Vector3(0, 0.25, 0));
+            let progress = 0;
+
+            activeAnimation = (dt) => {
+                progress += dt * 1.0;
+                if (progress < 0.3) {
+                    marg.group.position.lerpVectors(marg.basePos, rubCenter, progress / 0.3);
+                } else if (progress < 0.75) {
+                    const angle = (progress - 0.3) * 18;
+                    marg.group.position.set(
+                        rubCenter.x + Math.cos(angle) * 0.25,
+                        rubCenter.y,
+                        rubCenter.z + Math.sin(angle) * 0.25
+                    );
+                    paper.stain.visible = true;
+                } else if (progress < 1.0) {
+                    marg.group.position.lerpVectors(rubCenter, marg.basePos, (progress - 0.75) / 0.25);
+                } else {
+                    marg.group.position.copy(marg.basePos);
+                    activeAnimation = null;
+                    if (onDone) onDone();
+                }
+            };
+        }
+
+        // =========================================================================
+        // 5. LOGIKA ALUR PRAKTIKUM & UPDATE PAPAN PANDUAN
+        // =========================================================================
+        function showTooltipMessage(msg) {
+            document.getElementById('hover-tooltip').textContent = msg;
+        }
+
+        function updateStepUI() {
+            const step = steps[state.stepIndex];
+            document.getElementById('step-badge').textContent = step.badge;
+            document.getElementById('step-title').textContent = step.title;
+            document.getElementById('step-instruction').innerHTML = step.instruction;
+
+            const reactionBox = document.getElementById('reaction-box');
+            const nextBtn = document.getElementById('btn-next-step');
+            const quickActions = document.getElementById('quick-actions');
+
+            reactionBox.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            quickActions.innerHTML = '';
+
+            // Buat tombol aksi cepat di papan panduan
+            const btn1 = document.createElement('button');
+            btn1.className = 'game-btn w-full py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-md';
+            btn1.textContent = step.quickLabel;
+            btn1.onclick = () => handleObjectAction(step.targetId);
+            quickActions.appendChild(btn1);
+
+            if (step.secondTargetId) {
+                const btn2 = document.createElement('button');
+                btn2.id = 'btn-quick-second';
+                btn2.className = 'game-btn w-full py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-md opacity-50 cursor-not-allowed';
+                btn2.textContent = step.secondQuickLabel;
+                btn2.onclick = () => handleObjectAction(step.secondTargetId);
+                quickActions.appendChild(btn2);
+            }
+
+            if (state.started) {
+                speakGuide(step.voiceText);
+            }
+        }
+
+        function completeCurrentStep() {
+            const step = steps[state.stepIndex];
+            state.stepCompleted = true;
+            playSFX('success');
+
+            const reactionBox = document.getElementById('reaction-box');
+            document.getElementById('reaction-desc').textContent = step.reactionText;
+            reactionBox.classList.remove('hidden');
+
+            // Catat otomatis ke tabel pengamatan
+            const obsCell = document.getElementById(step.obsId);
+            if (obsCell) {
+                obsCell.textContent = step.obsResult;
+                obsCell.className = 'p-2 font-bold text-emerald-700';
+            }
+
+            const nextBtn = document.getElementById('btn-next-step');
+            nextBtn.textContent = state.stepIndex < steps.length - 1 ? 'Lanjut Tahap Berikutnya ➡️' : '🏆 Lihat Kesimpulan';
+            nextBtn.classList.remove('hidden');
+
+            speakGuide(step.reactionVoice);
+        }
+
+        function handleObjectAction(objId) {
+            if (!state.started || activeAnimation || state.stepCompleted) return;
+            const step = steps[state.stepIndex];
+
+            // Tahap 1: Uji Amilum (Lugol -> Nasi)
+            if (state.stepIndex === 0 && objId === 'reagent_lugol') {
+                showTooltipMessage('💧 Meneteskan Lugol ke Ekstrak Nasi...');
+                animateReagentPour('reagent_lugol', 'tube_nasi', 0x1e1b4b, completeCurrentStep);
+                return;
+            }
+
+            // Tahap 2: Uji Glukosa (Benedict -> Pisang, lalu Bunsen)
+            if (state.stepIndex === 1) {
+                if (!state.subStepDone && objId === 'reagent_benedict') {
+                    showTooltipMessage('💧 Meneteskan Benedict ke Ekstrak Pisang...');
+                    animateReagentPour('reagent_benedict', 'tube_pisang', 0x0ea5e9, () => {
+                        state.subStepDone = true;
+                        document.getElementById('step-instruction').innerHTML =
+                            'Langkah B: Bagus! Sekarang klik <strong>Pembakar Bunsen</strong> untuk memanaskan tabung ekstrak pisang.';
+                        const btn2 = document.getElementById('btn-quick-second');
+                        if (btn2) btn2.classList.remove('opacity-50', 'cursor-not-allowed');
+                        speakGuide('Bagus! Sekarang pilih pembakar bunsen untuk memanaskan tabung ekstrak pisang.');
+                    });
+                    return;
+                } else if (state.subStepDone && objId === 'bunsen_burner') {
+                    showTooltipMessage('🔥 Memanaskan tabung di atas Pembakar Bunsen...');
+                    animateBunsenHeating('tube_pisang', 0xc2410c, completeCurrentStep);
+                    return;
+                }
+            }
+
+            // Tahap 3: Uji Protein (Biuret -> Putih Telur)
+            if (state.stepIndex === 2 && objId === 'reagent_biuret') {
+                showTooltipMessage('💧 Meneteskan Biuret ke Putih Telur...');
+                animateReagentPour('reagent_biuret', 'tube_telur', 0x7e22ce, completeCurrentStep);
+                return;
+            }
+
+            // Tahap 4: Uji Lemak (Margarin -> Kertas Buram)
+            if (state.stepIndex === 3 && objId === 'sample_margarin') {
+                showTooltipMessage('🧈 Mengoleskan Margarin ke Kertas Buram...');
+                playSFX('click');
+                animateMargarinRub(completeCurrentStep);
+                return;
+            }
+
+            // Jika siswa memilih alat yang belum sesuai tahap saat ini
+            playSFX('wrong');
+            showTooltipMessage('⚠️ Alat belum sesuai langkah. Lihat panduan di Papan Praktikum!');
+        }
+
+        // =========================================================================
+        // 6. RAYCASTING (MOUSE, SENTUH, & SENSOR TANGAN)
+        // =========================================================================
+        const raycaster = new THREE.Raycaster();
+        const pointerNDC = new THREE.Vector2();
+
+        function checkHoverAndHighlight(clientX, clientY) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
+                state.hoveredObject = null;
+                return;
+            }
+            const normX = (clientX - rect.left) / rect.width;
+            const normY = (clientY - rect.top) / rect.height;
+
+            pointerNDC.x = normX * 2 - 1;
+            pointerNDC.y = -(normY * 2) + 1;
+
+            raycaster.setFromCamera(pointerNDC, camera);
+            const intersects = raycaster.intersectObjects(interactables, false);
+
+            Object.values(labObjects).forEach(obj => {
+                if (obj.hitbox) obj.group.scale.set(1, 1, 1);
+            });
+
+            if (intersects.length > 0) {
+                const hit = intersects[0].object;
+                const objId = hit.userData.id;
+                state.hoveredObject = objId;
+                if (labObjects[objId]) {
+                    labObjects[objId].group.scale.set(1.08, 1.08, 1.08);
+                }
+                showTooltipMessage(`🎯 ${hit.userData.label} (Klik / Cubit jari untuk memilih)`);
+                document.body.style.cursor = 'pointer';
+            } else {
+                state.hoveredObject = null;
+                document.body.style.cursor = state.isDragging ? 'grabbing' : 'grab';
+            }
+        }
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            state.isDragging = true;
+            state.prevMouse = { x: e.clientX, y: e.clientY };
+            state.downPos = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            checkHoverAndHighlight(e.clientX, e.clientY);
+            if (state.isDragging) {
+                const dx = e.clientX - state.prevMouse.x;
+                const dy = e.clientY - state.prevMouse.y;
+                state.camTheta -= dx * 0.006;
+                state.camPhi = Math.max(0.2, Math.min(1.2, state.camPhi + dy * 0.006));
+                state.prevMouse = { x: e.clientX, y: e.clientY };
+            }
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (!state.isDragging) return;
+            state.isDragging = false;
+            const moveDist = Math.hypot(e.clientX - state.downPos.x, e.clientY - state.downPos.y);
+            if (moveDist < 8 && state.hoveredObject) {
+                handleObjectAction(state.hoveredObject);
+            }
+        });
+
+        // Zoom kamera dengan scroll roda mouse
+        renderer.domElement.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            state.camRadius = Math.max(5.5, Math.min(13.5, state.camRadius + e.deltaY * 0.005));
+        }, { passive: false });
+
+        // =========================================================================
+        // 7. SENSOR GERAK TANGAN VIA KAMERA (MEDIAPIPE HANDS)
+        // =========================================================================
+        let mpCamera = null;
+        let mpHands = null;
+        const videoEl = document.getElementById('input-video');
+        const outCanvas = document.getElementById('output-canvas');
+        const outCtx = outCanvas.getContext('2d');
+        const handCursor = document.getElementById('hand-cursor');
+
+        async function toggleHandTracking() {
+            const btn = document.getElementById('toggle-hand-btn');
+            const webcamBox = document.getElementById('webcam-box');
+            const gestureLabel = document.getElementById('gesture-label');
+
+            if (state.handTrackingActive) {
+                state.handTrackingActive = false;
+                webcamBox.classList.add('hidden');
+                handCursor.style.display = 'none';
+                btn.classList.remove('bg-sky-600');
+                btn.classList.add('bg-slate-900/90');
+                if (mpCamera) {
+                    try { mpCamera.stop(); } catch (e) {}
+                }
+                if (videoEl.srcObject) {
+                    videoEl.srcObject.getTracks().forEach(t => t.stop());
+                    videoEl.srcObject = null;
+                }
+                showTooltipMessage('🖐️ Sensor tangan dimatikan.');
+                return;
+            }
+
+            if (typeof Hands === 'undefined' || typeof Camera === 'undefined') {
+                showTooltipMessage('⚠️ Pustaka sensor tangan belum termuat. Periksa koneksi internet.');
+                return;
+            }
+
+            try {
+                showTooltipMessage('📷 Mengaktifkan kamera sensor tangan...');
+                webcamBox.classList.remove('hidden');
+                btn.classList.remove('bg-slate-900/90');
+                btn.classList.add('bg-sky-600');
+
+                if (!mpHands) {
+                    mpHands = new Hands({
+                        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+                    });
+                    mpHands.setOptions({
+                        maxNumHands: 1,
+                        modelComplexity: 1,
+                        minDetectionConfidence: 0.65,
+                        minTrackingConfidence: 0.6
+                    });
+                    mpHands.onResults((results) => {
+                        outCanvas.width = 240;
+                        outCanvas.height = 180;
+                        outCtx.clearRect(0, 0, outCanvas.width, outCanvas.height);
+                        if (results.image) {
+                            outCtx.drawImage(results.image, 0, 0, outCanvas.width, outCanvas.height);
+                        }
+
+                        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                            const lm = results.multiHandLandmarks[0];
+                            const indexTip = lm[8];
+                            const thumbTip = lm[4];
+
+                            // Gambar titik jari di preview webcam
+                            outCtx.fillStyle = '#38bdf8';
+                            outCtx.beginPath();
+                            outCtx.arc(indexTip.x * outCanvas.width, indexTip.y * outCanvas.height, 6, 0, Math.PI * 2);
+                            outCtx.fill();
+
+                            // Konversi koordinat (mirror horizontal) ke posisi layar
+                            const screenX = (1 - indexTip.x) * window.innerWidth;
+                            const screenY = indexTip.y * window.innerHeight;
+
+                            handCursor.style.display = 'block';
+                            handCursor.style.left = `${screenX}px`;
+                            handCursor.style.top = `${screenY}px`;
+
+                            const pinchDist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
+                            const isPinching = pinchDist < 0.055;
+
+                            checkHoverAndHighlight(screenX, screenY);
+
+                            if (isPinching) {
+                                handCursor.classList.add('pinching');
+                                gestureLabel.textContent = '👌 Mencubit (Pilih)';
+                                const now = Date.now();
+                                if (state.hoveredObject && now - state.lastPinchTime > 1200) {
+                                    state.lastPinchTime = now;
+                                    handleObjectAction(state.hoveredObject);
+                                }
+                            } else {
+                                handCursor.classList.remove('pinching');
+                                gestureLabel.textContent = '☝️ Mengarahkan';
+                            }
+                        } else {
+                            handCursor.style.display = 'none';
+                            gestureLabel.textContent = 'Mencari tangan...';
+                        }
+                    });
+                }
+
+                mpCamera = new Camera(videoEl, {
+                    onFrame: async () => {
+                        if (state.handTrackingActive && mpHands) {
+                            await mpHands.send({ image: videoEl });
+                        }
+                    },
+                    width: 320,
+                    height: 240
+                });
+
+                state.handTrackingActive = true;
+                await mpCamera.start();
+                showTooltipMessage('🖐️ Sensor Tangan Aktif! Arahkan telunjuk & cubit untuk memilih alat.');
+            } catch (err) {
+                state.handTrackingActive = false;
+                webcamBox.classList.add('hidden');
+                btn.classList.remove('bg-sky-600');
+                btn.classList.add('bg-slate-900/90');
+                showTooltipMessage('⚠️ Izin kamera ditolak atau tidak tersedia. Gunakan klik/sentuh.');
+            }
+        }
+
+        // =========================================================================
+        // 8. MODE VR STEREOSCOPIC & GYROSCOPE
+        // =========================================================================
+        function toggleVRMode() {
+            state.vrMode = !state.vrMode;
+            const vrBtn = document.getElementById('toggle-vr-btn');
+            const vrDivider = document.getElementById('vr-divider');
+            const board = document.getElementById('lab-board-panel');
+
+            if (state.vrMode) {
+                vrBtn.classList.remove('bg-slate-900/90');
+                vrBtn.classList.add('bg-indigo-600');
+                vrDivider.style.display = 'block';
+                board.classList.add('hidden');
+                resizeRenderer();
+                showTooltipMessage('🥽 Mode VR Aktif: Gunakan kacamata VR atau geser layar.');
+                if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                    DeviceOrientationEvent.requestPermission().catch(() => {});
+                }
+            } else {
+                vrBtn.classList.remove('bg-indigo-600');
+                vrBtn.classList.add('bg-slate-900/90');
+                vrDivider.style.display = 'none';
+                if (state.boardVisible) board.classList.remove('hidden');
+                renderer.setScissorTest(false);
+                resizeRenderer();
+            }
+        }
+
+        window.addEventListener('deviceorientation', (e) => {
+            if (!state.vrMode || e.gamma === null || e.beta === null) return;
+            state.camTheta = THREE.MathUtils.degToRad(e.gamma) * 0.6;
+            state.camPhi = Math.max(0.2, Math.min(1.1, THREE.MathUtils.degToRad(e.beta) * 0.45));
+        });
+
+        // =========================================================================
+        // 9. EVENT LISTENER TOMBOL UI & RESET
+        // =========================================================================
+        document.getElementById('btn-start-lab').addEventListener('click', () => {
+            initAudioContext();
+            playSFX('success');
+            state.started = true;
+            document.getElementById('start-modal').classList.add('hidden');
+            updateStepUI();
+        });
+
+        document.getElementById('btn-repeat-voice').addEventListener('click', () => {
+            playSFX('click');
+            const step = steps[state.stepIndex];
+            speakGuide(state.stepCompleted ? step.reactionVoice : step.voiceText);
+        });
+
+        document.getElementById('btn-next-step').addEventListener('click', () => {
+            playSFX('click');
+            if (state.stepIndex < steps.length - 1) {
+                state.stepIndex++;
+                state.subStepDone = false;
+                state.stepCompleted = false;
+                updateStepUI();
+            } else {
+                const modal = document.getElementById('finish-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                playSFX('success');
+            }
+        });
+
+        document.getElementById('btn-restart-lab').addEventListener('click', () => {
+            playSFX('click');
+            state.stepIndex = 0;
+            state.subStepDone = false;
+            state.stepCompleted = false;
+
+            // Kembalikan warna cairan & kertas buram ke kondisi awal
+            ['tube_nasi', 'tube_pisang', 'tube_telur'].forEach(k => {
+                labObjects[k].liquid.material.color.setHex(labObjects[k].initialColor);
+            });
+            labObjects['kertas_buram'].stain.visible = false;
+
+            ['obs-amilum', 'obs-glukosa', 'obs-protein', 'obs-lemak'].forEach(id => {
+                const el = document.getElementById(id);
+                el.textContent = 'Belum diuji';
+                el.className = 'p-2 text-slate-400 italic';
+            });
+
+            const modal = document.getElementById('finish-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            updateStepUI();
+        });
+
+        document.getElementById('tab-guide').addEventListener('click', () => {
+            playSFX('click');
+            document.getElementById('content-guide').classList.remove('hidden');
+            document.getElementById('content-table').classList.add('hidden');
+            document.getElementById('tab-guide').className = 'flex-1 py-1.5 px-2 rounded-lg bg-white text-slate-900 font-bold text-xs shadow-sm transition';
+            document.getElementById('tab-table').className = 'flex-1 py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 font-bold text-xs transition';
+        });
+
+        document.getElementById('tab-table').addEventListener('click', () => {
+            playSFX('click');
+            document.getElementById('content-guide').classList.add('hidden');
+            document.getElementById('content-table').classList.remove('hidden');
+            document.getElementById('tab-table').className = 'flex-1 py-1.5 px-2 rounded-lg bg-white text-slate-900 font-bold text-xs shadow-sm transition';
+            document.getElementById('tab-guide').className = 'flex-1 py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 font-bold text-xs transition';
+        });
+
+        document.getElementById('toggle-board-btn').addEventListener('click', () => {
+            playSFX('click');
+            state.boardVisible = !state.boardVisible;
+            const board = document.getElementById('lab-board-panel');
+            if (state.boardVisible) {
+                board.classList.remove('hidden');
+            } else {
+                board.classList.add('hidden');
+            }
+            resizeRenderer();
+        });
+
+        document.getElementById('toggle-hand-btn').addEventListener('click', () => {
+            playSFX('click');
+            toggleHandTracking();
+        });
+
+        document.getElementById('toggle-vr-btn').addEventListener('click', () => {
+            playSFX('click');
+            toggleVRMode();
+        });
+
+        document.getElementById('toggle-audio-btn').addEventListener('click', () => {
+            state.audioEnabled = !state.audioEnabled;
+            const btn = document.getElementById('toggle-audio-btn');
+            const icon = document.getElementById('audio-icon');
+            if (state.audioEnabled) {
+                btn.className = 'game-btn px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold border border-emerald-500 shadow-lg flex items-center gap-1.5';
+                icon.textContent = '🔊';
+                playSFX('click');
+            } else {
+                btn.className = 'game-btn px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs font-semibold border border-slate-600 shadow-lg flex items-center gap-1.5';
+                icon.textContent = '🔇';
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            }
+        });
+
+        document.getElementById('btn-reset-cam').addEventListener('click', () => {
+            playSFX('click');
+            state.camTheta = 0.05;
+            state.camPhi = 0.42;
+            state.camRadius = 9.2;
+        });
+
+        // Responsif Resize Layar & Perubahan Ukuran Container 3D
+        function resizeRenderer() {
+            const w = container.clientWidth || window.innerWidth;
+            const h = container.clientHeight || window.innerHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+            renderer.setViewport(0, 0, w, h);
+        }
+
+        window.addEventListener('resize', resizeRenderer);
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(resizeRenderer).observe(container);
+        }
+
+        // =========================================================================
+        // 10. ANIMATION LOOP UTAMA
+        // =========================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = clock.getDelta();
+            const elapsed = clock.getElapsedTime();
+
+            if (activeAnimation) {
+                activeAnimation(dt);
+            }
+
+            // Animasi Api Pembakar Bunsen yang Selalu Menyala & Bergoyang Realistis
+            const bunsen = labObjects['bunsen_burner'];
+            if (bunsen && bunsen.flame) {
+                const boost = bunsen.isHeating ? 1.28 : 1.0;
+                const flicker1 = Math.sin(elapsed * 22) * 0.08 + Math.cos(elapsed * 37) * 0.05;
+                const flicker2 = Math.cos(elapsed * 19) * 0.06;
+
+                bunsen.outerFlame.scale.set(
+                    (1 + flicker2) * boost,
+                    (1 + flicker1) * boost,
+                    (1 - flicker2) * boost
+                );
+                bunsen.outerFlame.rotation.z = Math.sin(elapsed * 14) * 0.09;
+                bunsen.outerFlame.rotation.x = Math.cos(elapsed * 11) * 0.06;
+
+                bunsen.innerFlame.scale.set(
+                    (1 - flicker2 * 0.5) * boost,
+                    (1 + flicker1 * 1.1) * boost,
+                    (1 + flicker2 * 0.5) * boost
+                );
+                bunsen.innerFlame.rotation.z = Math.sin(elapsed * 17) * 0.06;
+
+                bunsen.flameTip.scale.set(
+                    (1 + flicker1) * boost,
+                    (0.85 + Math.abs(Math.sin(elapsed * 26)) * 0.35) * boost,
+                    1
+                );
+                bunsen.flameTip.position.x = Math.sin(elapsed * 16) * 0.025;
+
+                // Cahaya dinamis api ikut berkedip halus menerangi meja
+                bunsenLight.intensity = (1.1 + flicker1 * 1.8) * boost;
+            }
+
+            // Update posisi kamera orbit halus
+            const camX = state.camRadius * Math.sin(state.camTheta) * Math.cos(state.camPhi);
+            const camY = state.camRadius * Math.sin(state.camPhi) + 1.3;
+            const camZ = state.camRadius * Math.cos(state.camTheta) * Math.cos(state.camPhi);
+            camera.position.set(camX, camY, camZ);
+            camera.lookAt(0, 1.05, 0);
+
+            if (!state.vrMode) {
+                renderer.render(scene, camera);
+            } else {
+                // Render Mode Stereoscopic VR (Mata Kiri & Kanan)
+                const w = container.clientWidth || window.innerWidth;
+                const h = container.clientHeight || window.innerHeight;
+                const halfW = w / 2;
+                const eyeOffset = 0.14;
+
+                renderer.setScissorTest(true);
+
+                // Mata Kiri
+                camera.aspect = halfW / h;
+                camera.updateProjectionMatrix();
+                camera.position.x -= eyeOffset;
+                renderer.setViewport(0, 0, halfW, h);
+                renderer.setScissor(0, 0, halfW, h);
+                renderer.render(scene, camera);
+
+                // Mata Kanan
+                camera.position.x += eyeOffset * 2;
+                renderer.setViewport(halfW, 0, halfW, h);
+                renderer.setScissor(halfW, 0, halfW, h);
+                renderer.render(scene, camera);
+
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+            }
+        }
+
+        // Mulai loop animasi setelah halaman termuat sepenuhnya
+        window.onload = function () {
+            resizeRenderer();
+            animate();
+        };
+    </script>
+</body>
+</html>

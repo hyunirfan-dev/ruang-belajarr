@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lomba Numerasi SMP</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#0a1a3a;--ink:#1b2440;--muted:#5d6785;--gold:#ffc83d;--ok:#16a765;--okbg:#e3f8ee;--line:#e1e7f4}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Poppins,system-ui,"Segoe UI",Arial,sans-serif;background:radial-gradient(circle at 20% 0%,#1f4c95 0,var(--bg1) 65%) fixed;color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer;border:0}
+#app{display:grid;grid-template-columns:minmax(250px,25%) 1fr;gap:14px;height:100vh;padding:14px}
+/* ===== Peserta ===== */
+aside{display:flex;flex-direction:column;gap:10px;min-height:0}
+.ahead{color:#fff;text-align:center;line-height:1.2}
+.ahead h2{font-size:clamp(16px,1.4vw,24px);letter-spacing:3px}
+.ahead small{opacity:.75;font-size:clamp(11px,.8vw,14px)}
+#stus{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
+.stu{flex:1;min-height:0;position:relative;display:flex;align-items:center;gap:14px;background:#fff;border-radius:18px;padding:8px 14px;box-shadow:0 6px 0 rgba(0,0,0,.28);border-left:12px solid var(--c);transition:transform .12s,background .3s;cursor:pointer}
+.stu:active{transform:scale(.97)}
+.ini{position:relative;flex:none;width:clamp(54px,5.4vw,96px);aspect-ratio:1;border-radius:50%;background:var(--c);color:#fff;font-size:clamp(28px,3.1vw,56px);font-weight:800;display:grid;place-items:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.2)}
+.crown{position:absolute;top:-.55em;font-size:.5em;display:none}
+.stu.lead .crown{display:block}
+.sinfo{flex:1;min-width:0}
+.sname{font-weight:600;font-size:clamp(12px,.95vw,17px);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sscore{font-size:clamp(28px,3vw,54px);font-weight:800;line-height:1.05}
+.sscore span{font-size:.38em;color:var(--muted);font-weight:600}
+.tick{display:none;flex:none;width:clamp(30px,2.4vw,44px);aspect-ratio:1;border-radius:50%;background:var(--ok);color:#fff;font-weight:800;place-items:center;font-size:clamp(16px,1.3vw,24px)}
+.stu.got{background:linear-gradient(90deg,#fff,#fff4cc)}
+.stu.got .tick{display:grid}
+.undo{display:none;position:absolute;top:6px;right:8px;background:#f1f3f9;color:#64748b;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:600}
+.stu.got .undo{display:block}
+.stu.pop{animation:pop .55s}
+@keyframes pop{35%{transform:scale(1.07)}}
+.stu.shake{animation:shk .4s}
+@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.plus{position:absolute;right:24px;top:25%;font-weight:800;color:var(--ok);font-size:44px;animation:up 1.2s forwards;pointer-events:none;text-shadow:0 2px 0 #fff}
+@keyframes up{from{opacity:1;transform:translateY(0) scale(.6)}to{opacity:0;transform:translateY(-80px) scale(1.4)}}
+.hint{color:#c9d6f5;font-size:clamp(10px,.75vw,13px);text-align:center}
+/* ===== Soal ===== */
+main{display:flex;flex-direction:column;gap:10px;min-height:0}
+.top{display:flex;align-items:center;gap:10px;color:#fff}
+.qno{background:var(--gold);color:#3a2a00;font-weight:800;padding:6px 18px;border-radius:999px;font-size:clamp(16px,1.4vw,26px);white-space:nowrap}
+.ttl{flex:1;font-weight:700;font-size:clamp(14px,1.2vw,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 6px 4px 14px;font-weight:800;font-size:clamp(16px,1.4vw,26px)}
+.timer.warn{background:#dc2626;animation:blink .5s infinite alternate}
+.timer.off{display:none}
+@keyframes blink{to{background:#7f1d1d}}
+.ibtn{background:rgba(255,255,255,.16);color:#fff;border-radius:12px;padding:7px 11px;font-size:clamp(14px,1.1vw,20px);font-weight:700}
+.timer .ibtn{border-radius:999px;padding:4px 10px}
+.dots{display:flex;gap:4px}
+.dot{flex:1;min-width:0;height:24px;border-radius:6px;background:rgba(255,255,255,.16);color:#fff;font-size:clamp(9px,.7vw,12px);display:grid;place-items:center;font-weight:600}
+.dot.done{background:#22a565}
+.dot.skip{background:#8a94b0}
+.dot.cur{background:var(--gold);color:#3a2a00;font-weight:800;outline:2px solid #fff}
+#card{flex:1;min-height:0;background:#fff;border-radius:22px;padding:clamp(14px,1.6vw,30px);display:flex;flex-direction:column;gap:12px;overflow:auto;box-shadow:0 8px 0 rgba(0,0,0,.28)}
+.tag{align-self:flex-start;background:#eef3ff;color:#2b4fae;font-weight:700;padding:4px 14px;border-radius:999px;font-size:clamp(11px,.85vw,15px)}
+.psg{background:#f6f8fe;border:2px dashed #cbd7f2;border-radius:16px;padding:clamp(10px,1.2vw,20px);font-size:clamp(15px,1.22vw,23px);line-height:1.55}
+.psg table{border-collapse:collapse;margin:6px 0;font-size:.95em}
+.psg th,.psg td{border:1px solid #b9c6e6;padding:3px 12px;text-align:left}
+.psg th{background:#e6edfb}
+.psg ol{padding-left:1.4em}
+.ask{font-size:clamp(16px,1.38vw,26px);font-weight:700;line-height:1.4}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:3px solid var(--line);border-radius:16px;padding:10px 14px;font-size:clamp(14px,1.12vw,21px);color:var(--ink);transition:.25s;line-height:1.35}
+.opt b{flex:none;width:clamp(34px,2.6vw,48px);aspect-ratio:1;border-radius:12px;background:#e9eefb;display:grid;place-items:center;font-weight:800;color:#2b4fae;font-size:1.1em}
+.opt.sel{border-color:#3b82f6;background:#eef5ff}
+.opt.right{border-color:var(--ok);background:var(--okbg);animation:glow 1s 2}
+.opt.right b{background:var(--ok);color:#fff}
+.opt.dim{opacity:.45}
+@keyframes glow{50%{box-shadow:0 0 0 8px rgba(22,167,101,.25)}}
+.bahas{display:none;background:#fff8e1;border-left:6px solid var(--gold);border-radius:12px;padding:10px 14px;font-size:clamp(13px,1vw,19px);line-height:1.5}
+#card.rev .bahas{display:block}
+.nav{display:flex;gap:10px}
+.nbtn{flex:1;padding:clamp(10px,1.1vw,18px);border-radius:16px;font-weight:700;font-size:clamp(14px,1.2vw,22px);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.28)}
+.nbtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.nbtn:disabled{opacity:.35}
+.prev{background:#475569}.next{background:#2563eb}.show{background:#f59e0b;color:#3a2a00;flex:1.3}.rek{background:#16a34a}
+/* ===== Overlay ===== */
+.ov{position:fixed;inset:0;background:rgba(6,14,34,.88);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+.ov.show{display:flex}
+.box{background:#fff;border-radius:24px;padding:clamp(18px,2vw,34px);width:min(820px,100%);max-height:96vh;overflow:auto}
+.box h1{font-size:clamp(24px,2.4vw,42px);color:#1e3a8a;line-height:1.15}
+.box h3{margin:14px 0 6px;color:#1e3a8a}
+.sub{color:var(--muted);margin:4px 0 14px}
+.fld{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.fld label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+input,select{font-family:inherit;font-size:16px;padding:9px 10px;border:2px solid var(--line);border-radius:10px;width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.bigbtn{flex:1;min-width:180px;padding:14px;border-radius:14px;font-size:18px;font-weight:800;color:#fff;background:#2563eb;box-shadow:0 5px 0 #1e40af}
+.bigbtn.alt{background:#16a34a;box-shadow:0 5px 0 #166534}
+.bigbtn.gray{background:#64748b;box-shadow:0 5px 0 #334155}
+.bigbtn.red{background:#dc2626;box-shadow:0 5px 0 #7f1d1d}
+.credit{margin-top:14px;font-size:13px;color:var(--muted);text-align:center}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:14px;color:#334155;margin-top:6px}
+/* Banner */
+#ban{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:15}
+#ban div{font-size:clamp(40px,7vw,130px);font-weight:800;color:#fff;-webkit-text-stroke:3px rgba(0,0,0,.25);text-shadow:0 8px 0 rgba(0,0,0,.3),0 0 40px rgba(255,255,255,.4);opacity:0;text-align:center;line-height:1.1}
+#ban div.go{animation:bn 1.7s ease forwards}
+@keyframes bn{0%{opacity:0;transform:scale(.3) rotate(-6deg)}18%{opacity:1;transform:scale(1.1) rotate(2deg)}30%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:16}
+/* Rekap */
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:12px;margin:10px 0 6px}
+.pd{width:150px;text-align:center}
+.pd .bar{border-radius:14px 14px 0 0;color:#fff;font-weight:800;font-size:30px;display:grid;place-items:center}
+.pd .nm{font-weight:700;font-size:15px;margin-bottom:4px}
+.pd .sc{font-size:13px;color:var(--muted)}
+table.rk{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+table.rk th,table.rk td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+table.rk th{background:#eef3ff;color:#1e3a8a}
+.mx{overflow-x:auto}
+table.mxt{border-collapse:collapse;font-size:12px;min-width:100%}
+table.mxt th,table.mxt td{border:1px solid var(--line);padding:4px 5px;text-align:center;min-width:24px}
+table.mxt th{background:#eef3ff}
+table.mxt td.y{background:#dcfce7;color:#15803d;font-weight:800}
+.pill{display:inline-block;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;line-height:26px}
+@media (max-width:900px){
+ body{overflow:auto}
+ #app{grid-template-columns:1fr;height:auto}
+ #stus{flex-direction:row}
+ .stu{flex-direction:column;padding:8px;gap:4px;border-left:0;border-top:8px solid var(--c);text-align:center}
+ .opts{grid-template-columns:1fr}
+ .fld{grid-template-columns:1fr 1fr}
+ .dots{flex-wrap:wrap}.dot{flex:0 0 calc(10% - 4px)}
+}
+@media print{
+ body{background:#fff;overflow:visible}
+ #app,#start,#ban,#fx,.noprint{display:none!important}
+ #recap{position:static;display:block!important;background:#fff;padding:0}
+ #recap .box{max-height:none;width:100%;box-shadow:none}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <aside>
+    <div class="ahead"><h2>PESERTA</h2><small>Ketuk inisial peserta yang menjawab benar (+5)</small></div>
+    <div id="stus"></div>
+    <div class="hint">Keyboard: 1–5 = poin A–E · ←/→ = pindah soal · Spasi = tunjukkan jawaban</div>
+  </aside>
+  <main>
+    <div class="top">
+      <div class="qno" id="qno">Soal 1 / 30</div>
+      <div class="ttl" id="ttl"></div>
+      <div class="timer" id="tmr"><span id="tval">60</span><button class="ibtn" id="tpp" title="Jeda / lanjut">⏸</button><button class="ibtn" id="trs" title="Ulang waktu">↻</button></div>
+      <button class="ibtn" id="snd" title="Suara">🔊</button>
+      <button class="ibtn" id="fs" title="Layar penuh">⛶</button>
+      <button class="ibtn" id="set" title="Pengaturan">⚙</button>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div id="card">
+      <div class="tag" id="tag"></div>
+      <div class="psg" id="psg"></div>
+      <div class="ask" id="ask"></div>
+      <div class="opts" id="opts"></div>
+      <div class="bahas" id="bahas"></div>
+    </div>
+    <div class="nav">
+      <button class="nbtn prev" id="prev">◀ Sebelumnya</button>
+      <button class="nbtn show" id="show">💡 Tunjukkan Jawaban</button>
+      <button class="nbtn next" id="next">Berikutnya ▶</button>
+      <button class="nbtn rek" id="rek">📊 Rekap</button>
+    </div>
+  </main>
+</div>
+
+<!-- Layar Awal -->
+<div class="ov show" id="start">
+  <div class="box">
+    <h1>🧮 Lomba Numerasi Tingkat SMP</h1>
+    <p class="sub">30 soal HOTS · Skenario dunia nyata · Aritmetika sosial, data, geometri, peluang · 5 peserta · 5 poin per jawaban benar</p>
+    <label style="font-weight:700;font-size:14px">Nama acara (tampil di layar)
+      <input id="inJudul" value="Lomba Numerasi Tingkat SMP">
+    </label>
+    <h3>Nama peserta (boleh dikosongkan)</h3>
+    <div class="fld" id="inNames"></div>
+    <h3>Waktu per soal</h3>
+    <select id="inDur">
+      <option value="0">Tanpa batas waktu</option>
+      <option value="30">30 detik</option>
+      <option value="60" selected>60 detik</option>
+      <option value="90">90 detik</option>
+      <option value="120">120 detik</option>
+      <option value="180">180 detik</option>
+    </select>
+    <div class="row">
+      <button class="bigbtn alt" id="btnCont" style="display:none">⏯ Lanjutkan Lomba</button>
+      <button class="bigbtn" id="btnNew">▶ Mulai Lomba Baru</button>
+    </div>
+    <div class="feat">
+      <span>🔔 Suara "Soal Pertama", "Soal Kedua", …</span><span>🎆 Petasan saat jawaban benar</span>
+      <span>💡 Tombol tunjukkan jawaban + pembahasan</span><span>📊 Rekap, peringkat, cetak & unduh</span>
+    </div>
+    <div class="credit">Didesain oleh Irfan Andi Gafur, M.Pd.</div>
+  </div>
+</div>
+
+<!-- Rekap -->
+<div class="ov" id="recap">
+  <div class="box" style="width:min(1100px,100%)">
+    <h1>🏆 Rekap Hasil Lomba</h1>
+    <p class="sub" id="rkSub"></p>
+    <div class="pod" id="pod"></div>
+    <table class="rk" id="rkTable"></table>
+    <h3>Rincian jawaban benar per soal</h3>
+    <div class="mx"><table class="mxt" id="mxt"></table></div>
+    <p class="sub" id="rkNote" style="margin-top:10px"></p>
+    <div class="row noprint">
+      <button class="bigbtn gray" id="rkClose">✖ Tutup</button>
+      <button class="bigbtn" id="rkPrint">🖨 Cetak / PDF</button>
+      <button class="bigbtn alt" id="rkCsv">⬇ Unduh Excel (CSV)</button>
+      <button class="bigbtn red" id="rkReset">↺ Ulangi Lomba</button>
+    </div>
+    <div class="credit">Didesain oleh Irfan Andi Gafur, M.Pd.</div>
+  </div>
+</div>
+
+<div id="ban"><div id="banTxt"></div></div>
+<canvas id="fx"></canvas>
+
+<script>
+/* ================= BANK SOAL (30 soal HOTS) ================= */
+const Q=[
+{j:"Aritmetika Sosial",t:`Menjelang tahun ajaran baru, sebuah toko memasang pengumuman: <b>"Sepatu sekolah Rp400.000. Diskon 25% + 10%!"</b> Artinya, setelah diskon 25%, harga masih dipotong lagi 10% dari harga setelah diskon pertama.`,
+p:"Harga sepatu yang harus dibayar adalah …",
+o:["Rp260.000","Rp270.000","Rp280.000","Rp300.000"],k:1,
+b:"Rp400.000 × 75% = Rp300.000, lalu Rp300.000 × 90% = Rp270.000. Diskon 25% + 10% tidak sama dengan diskon 35%."},
+{j:"Energi Rumah Tangga",t:`Kulkas di rumah Dina berdaya <b>100 watt</b> dan menyala <b>24 jam</b> setiap hari. Tarif listrik (contoh) <b>Rp1.500 per kWh</b>. Ingat: 1.000 watt = 1 kW.`,
+p:"Biaya listrik kulkas tersebut selama 30 hari adalah …",
+o:["Rp72.000","Rp144.000","Rp10.800","Rp108.000"],k:3,
+b:"0,1 kW × 24 jam × 30 hari = 72 kWh. Biaya = 72 × Rp1.500 = Rp108.000."},
+{j:"Skala & Kecepatan",t:`Pada peta berskala <b>1 : 250.000</b>, jarak rumah Andi ke lokasi perkemahan adalah <b>8 cm</b>. Andi dibonceng ayahnya naik sepeda motor dengan kecepatan rata-rata <b>40 km/jam</b>.`,
+p:"Waktu tempuh perjalanan Andi adalah …",
+o:["45 menit","2 jam","20 menit","30 menit"],k:3,
+b:"Jarak sebenarnya = 8 × 250.000 = 2.000.000 cm = 20 km. Waktu = 20 ÷ 40 = ½ jam = 30 menit."},
+{j:"Perbandingan",t:`Pak Rahmat akan memplester dinding pos ronda. Ia mencampur <b>semen dan pasir dengan perbandingan 1 : 4</b>. Total campuran yang dibutuhkan adalah <b>15 ember</b>.`,
+p:"Banyak semen yang diperlukan adalah …",
+o:["3 ember","4 ember","5 ember","12 ember"],k:0,
+b:"Total bagian = 1 + 4 = 5. Semen = 1/5 × 15 = 3 ember (pasir 12 ember)."},
+{j:"Aritmetika Sosial",t:`Siti menabung <b>Rp2.000.000</b> di koperasi sekolah dengan bunga tunggal <b>6% per tahun</b>. Ia akan mengambil seluruh tabungannya setelah <b>8 bulan</b> untuk membeli laptop.`,
+p:"Jumlah uang Siti setelah 8 bulan adalah …",
+o:["Rp2.120.000","Rp2.160.000","Rp2.080.000","Rp2.060.000"],k:2,
+b:"Bunga = Rp2.000.000 × 6% × 8/12 = Rp80.000. Total = Rp2.080.000. Rp2.120.000 adalah hasil jika ditabung setahun penuh."},
+{j:"Belanja Daring",t:`Rina membeli <b>2 buah</b> tas di toko daring seharga <b>Rp85.000 per buah</b>. Ongkos kirim <b>Rp18.000</b>, dan ia memakai voucher gratis ongkir yang memotong ongkos kirim <b>maksimal Rp10.000</b>. Ada juga biaya layanan aplikasi <b>Rp1.000</b>.`,
+p:"Total yang harus dibayar Rina adalah …",
+o:["Rp189.000","Rp171.000","Rp180.000","Rp179.000"],k:3,
+b:"Barang = 2 × Rp85.000 = Rp170.000. Ongkir setelah voucher = Rp18.000 − Rp10.000 = Rp8.000. Total = Rp170.000 + Rp8.000 + Rp1.000 = Rp179.000."},
+{j:"Statistika",t:`Syarat ikut seleksi olimpiade sains: rata-rata nilai 5 ulangan <b>minimal 85</b>. Nilai 4 ulangan Rina adalah <b>78, 85, 80, dan 90</b>. Ulangan ke-5 akan dilaksanakan minggu depan.`,
+p:"Nilai minimal yang harus diperoleh Rina pada ulangan ke-5 adalah …",
+o:["85","90","92","95"],k:2,
+b:"Total minimal = 85 × 5 = 425. Jumlah 4 nilai = 333. Nilai ke-5 minimal = 425 − 333 = 92."},
+{j:"Volume & Debit",t:`Tandon air sekolah berbentuk balok berukuran <b>panjang 1 m, lebar 0,8 m, dan tinggi 0,5 m</b>. Tandon yang kosong diisi dengan kran berdebit <b>20 liter per menit</b>. Ingat: 1 m³ = 1.000 liter.`,
+p:"Waktu yang dibutuhkan untuk mengisi tandon sampai penuh adalah …",
+o:["20 menit","40 menit","8 menit","25 menit"],k:0,
+b:"Volume = 1 × 0,8 × 0,5 = 0,4 m³ = 400 liter. Waktu = 400 ÷ 20 = 20 menit."},
+{j:"Persentase",t:`Menjelang hari raya, harga cabai merah di pasar naik dari <b>Rp40.000 per kg</b> menjadi <b>Rp56.000 per kg</b>.`,
+p:"Persentase kenaikan harga cabai merah adalah …",
+o:["16%","28%","40%","56%"],k:2,
+b:"Kenaikan = Rp16.000. Persentase = 16.000 ÷ 40.000 × 100% = 40%. Pembaginya harga awal, bukan harga akhir."},
+{j:"Peluang",t:`Dalam acara jalan sehat sekolah, panitia menyiapkan <b>40 kupon</b> undian di dalam kotak: <b>2 kupon</b> hadiah utama, <b>8 kupon</b> hadiah hiburan, dan sisanya kupon "Coba Lagi". Setiap peserta mengambil satu kupon secara acak.`,
+p:"Peluang seorang peserta mendapat hadiah (utama atau hiburan) adalah …",
+o:["1/20","1/4","3/4","1/5"],k:1,
+b:"Kupon berhadiah = 2 + 8 = 10. Peluang = 10/40 = 1/4. Pilihan 1/20 hanya peluang hadiah utama."},
+{j:"Kecepatan",t:`Misalkan jarak kota P ke kota Q adalah <b>60 km</b>. Pukul <b>08.00</b>, Ayah berangkat dari P menuju Q dengan kecepatan <b>60 km/jam</b>. Pada saat yang sama, Paman berangkat dari Q menuju P dengan kecepatan <b>40 km/jam</b> melalui jalan yang sama.`,
+p:"Ayah dan Paman akan berpapasan pada pukul …",
+o:["08.30","09.00","08.40","08.36"],k:3,
+b:"Jarak berkurang 60 + 40 = 100 km setiap jam. Waktu berpapasan = 60 ÷ 100 = 0,6 jam = 36 menit, yaitu pukul 08.36."},
+{j:"Luas Bangun Datar",t:`Siswa kelas 8 akan mengecat satu dinding kelas berukuran <b>8 m × 3 m</b>. Pada dinding tersebut terdapat pintu seluas <b>2 m²</b> dan jendela seluas <b>4 m²</b> yang tidak dicat. Satu kaleng cat cukup untuk <b>5 m²</b>, dan cat hanya dijual per kaleng.`,
+p:"Banyak kaleng cat yang harus dibeli adalah …",
+o:["6 kaleng","5 kaleng","3 kaleng","4 kaleng"],k:3,
+b:"Luas dicat = 24 − 2 − 4 = 18 m². 18 ÷ 5 = 3,6 kaleng. Karena dijual per kaleng, dibeli 4 kaleng."},
+{j:"Pecahan",t:`Uang saku Doni <b>Rp30.000 per minggu</b>. Sebanyak <b>2/5</b> bagian ia gunakan untuk jajan. Dari <b>sisanya</b>, <b>1/3</b> bagian ia tabung, dan sisanya lagi untuk membeli kuota internet.`,
+p:"Uang yang ditabung Doni setiap minggu adalah …",
+o:["Rp10.000","Rp12.000","Rp6.000","Rp18.000"],k:2,
+b:"Jajan = 2/5 × Rp30.000 = Rp12.000. Sisa = Rp18.000. Ditabung = 1/3 × Rp18.000 = Rp6.000."},
+{j:"Analisis Data",t:`Hasil panen getah karet kebun Pak Hasan (kg):
+<table><tr><th>Bulan</th><th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th></tr><tr><td>Panen</td><td>120</td><td>150</td><td>90</td><td>140</td></tr></table>Harga jual karet (contoh) <b>Rp12.000 per kg</b>.`,
+p:"Rata-rata pendapatan Pak Hasan per bulan dari penjualan karet adalah …",
+o:["Rp1.800.000","Rp1.500.000","Rp6.000.000","Rp1.440.000"],k:1,
+b:"Total panen = 500 kg, rata-rata = 125 kg per bulan. Pendapatan rata-rata = 125 × Rp12.000 = Rp1.500.000."},
+{j:"Harga Satuan",t:`Ibu ingin membeli minyak goreng dengan harga per liter paling murah. Pilihan di minimarket:<br>• Kemasan <b>1 liter</b>: Rp18.000<br>• Kemasan <b>2 liter</b>: Rp34.000<br>• Kemasan <b>5 liter</b>: Rp87.500`,
+p:"Kemasan yang harga per liternya paling murah adalah …",
+o:["Kemasan 1 liter","Ketiganya sama","Kemasan 5 liter","Kemasan 2 liter"],k:3,
+b:"Per liter: 1 L = Rp18.000; 2 L = Rp17.000; 5 L = Rp17.500. Kemasan terbesar belum tentu yang paling murah."},
+{j:"Skala & Luas",t:`Denah rumah digambar dengan skala <b>1 : 100</b>. Ukuran kamar pada denah adalah <b>4 cm × 3,5 cm</b>. Lantai kamar akan dipasang keramik berukuran <b>40 cm × 40 cm</b> (anggap tidak ada potongan yang terbuang).`,
+p:"Banyak keramik minimal yang harus dibeli adalah …",
+o:["87 buah","140 buah","88 buah","35 buah"],k:2,
+b:"Ukuran sebenarnya 4 m × 3,5 m = 14 m². Satu keramik = 0,16 m². 14 ÷ 0,16 = 87,5, sehingga dibulatkan ke atas menjadi 88 buah."},
+{j:"Aritmetika Sosial",t:`Empat sahabat makan bersama di rumah makan. Total harga makanan sesuai menu <b>Rp200.000</b>. Harga tersebut <b>belum termasuk pajak 10%</b>. Mereka sepakat membayar patungan sama rata.`,
+p:"Uang yang dibayar setiap orang adalah …",
+o:["Rp50.000","Rp60.000","Rp55.000","Rp52.500"],k:2,
+b:"Total = Rp200.000 + 10% × Rp200.000 = Rp220.000. Dibagi 4 orang = Rp55.000."},
+{j:"Fungsi Linear",t:`Tarif ojek daring (contoh): <b>Rp10.000 untuk 2 km pertama</b>, lalu <b>Rp2.500 untuk setiap km berikutnya</b>. Jarak dari rumah Fikri ke stadion adalah <b>8 km</b>.`,
+p:"Tarif yang harus dibayar Fikri adalah …",
+o:["Rp20.000","Rp25.000","Rp30.000","Rp22.500"],k:1,
+b:"Sisa jarak setelah 2 km pertama = 6 km. Tarif = Rp10.000 + 6 × Rp2.500 = Rp25.000."},
+{j:"Volume",t:`Atap rumah Pak Udin berukuran datar (proyeksi) <b>10 m × 6 m</b>. Semua air hujan dari atap dialirkan ke penampungan. Suatu hari terjadi hujan dengan curah hujan <b>50 mm</b> (artinya air setinggi 50 mm jika tidak mengalir ke mana-mana).`,
+p:"Volume air hujan yang dapat ditampung dari atap tersebut adalah …",
+o:["300 liter","600 liter","3.000 liter","30.000 liter"],k:2,
+b:"Volume = 10 m × 6 m × 0,05 m = 3 m³ = 3.000 liter."},
+{j:"Pola Bilangan",t:`Akun media sosial OSIS saat ini memiliki <b>1.200 pengikut</b>. Berdasarkan pengamatan, pengikut bertambah tetap <b>150 orang setiap minggu</b>. OSIS menargetkan <b>3.000 pengikut</b>.`,
+p:"Target tersebut tercapai setelah … minggu.",
+o:["10","15","20","12"],k:3,
+b:"Kekurangan = 3.000 − 1.200 = 1.800. Waktu = 1.800 ÷ 150 = 12 minggu."},
+{j:"Kurs Mata Uang",t:`Saat studi wisata ke Malaysia, kurs yang berlaku (contoh) <b>1 Ringgit (RM) = Rp3.500</b>. Nabila membeli oleh-oleh seharga <b>RM45</b>.`,
+p:"Harga oleh-oleh tersebut dalam rupiah adalah …",
+o:["Rp157.500","Rp175.000","Rp135.000","Rp1.575.000"],k:0,
+b:"45 × Rp3.500 = Rp157.500."},
+{j:"KPK",t:`Di terminal, <b>Bus A</b> berangkat setiap <b>15 menit</b> dan <b>Bus B</b> berangkat setiap <b>20 menit</b>. Pada pukul <b>06.00</b>, kedua bus berangkat bersamaan.`,
+p:"Kedua bus akan berangkat bersamaan lagi untuk pertama kalinya pada pukul …",
+o:["06.35","06.45","07.00","07.20"],k:2,
+b:"KPK dari 15 dan 20 adalah 60 menit. Jadi keduanya berangkat bersamaan lagi pukul 07.00."},
+{j:"Aritmetika Sosial",t:`Kakak mengantar adik ke sekolah dengan sepeda motor. Jarak rumah ke sekolah <b>9 km</b> (sekali jalan) dan kakak pulang-pergi setiap hari. Motor menghabiskan <b>1 liter bensin untuk 45 km</b>. Harga bensin (contoh) <b>Rp10.000 per liter</b>. Dalam sebulan ada <b>24 hari sekolah</b>.`,
+p:"Biaya bensin untuk mengantar adik selama sebulan adalah …",
+o:["Rp96.000","Rp48.000","Rp108.000","Rp86.400"],k:0,
+b:"Jarak per hari = 18 km. Sebulan = 18 × 24 = 432 km. Bensin = 432 ÷ 45 = 9,6 liter. Biaya = 9,6 × Rp10.000 = Rp96.000."},
+{j:"Statistika",t:`Koperasi sekolah mencatat ukuran sepatu olahraga yang dipesan siswa:
+<table><tr><th>Ukuran</th><th>37</th><th>38</th><th>39</th><th>40</th><th>41</th><th>42</th></tr><tr><td>Banyak siswa</td><td>4</td><td>9</td><td>15</td><td>11</td><td>6</td><td>3</td></tr></table>Koperasi ingin menambah stok untuk ukuran yang paling banyak dipesan.`,
+p:"Ukuran yang paling tepat ditambah stoknya adalah …",
+o:["38","39","40","42"],k:1,
+b:"Ukuran yang paling banyak dipesan (modus) adalah 39 dengan 15 siswa. Untuk keperluan stok, ukuran yang dipakai adalah modus, bukan rata-rata."},
+{j:"Bangun Ruang",t:`Sebuah kaleng susu berbentuk tabung dengan <b>diameter 7 cm</b> dan <b>tinggi 10 cm</b>. Gunakan π = 22/7.`,
+p:"Volume kaleng susu tersebut adalah …",
+o:["385 cm³","154 cm³","770 cm³","1.540 cm³"],k:0,
+b:"Jari-jari = 3,5 cm. V = 22/7 × 3,5 × 3,5 × 10 = 385 cm³. Pilihan 1.540 cm³ muncul jika diameter dipakai sebagai jari-jari."},
+{j:"Untung & Rugi",t:`Pedagang buah membeli <b>50 kg</b> jeruk seharga <b>Rp500.000</b>. Ternyata <b>5 kg</b> jeruk busuk dan dibuang. Sisanya dijual seharga <b>Rp13.000 per kg</b> dan semuanya laku.`,
+p:"Persentase keuntungan pedagang tersebut adalah …",
+o:["13%","30%","8,5%","17%"],k:3,
+b:"Penjualan = 45 × Rp13.000 = Rp585.000. Untung = Rp85.000. Persentase = 85.000 ÷ 500.000 × 100% = 17%."},
+{j:"Persentase",t:`Penghasilan keluarga Pak Amir <b>Rp4.000.000 per bulan</b> dengan rencana pengeluaran: makan 45%, pendidikan 20%, transportasi 15%, dan sisanya ditabung. Bulan ini biaya pendidikan naik <b>Rp200.000</b>, dan kenaikan itu diambil dari tabungan.`,
+p:"Persentase tabungan dari penghasilan pada bulan ini adalah …",
+o:["15%","20%","25%","5%"],k:0,
+b:"Tabungan awal = 20% × Rp4.000.000 = Rp800.000. Setelah dikurangi Rp200.000 menjadi Rp600.000 = 600.000 ÷ 4.000.000 = 15%."},
+{j:"Waktu & Zona Waktu",t:`Pesawat berangkat dari Pekanbaru pukul <b>09.15 WIB</b> menuju Makassar. Lama penerbangan (contoh) <b>2 jam 40 menit</b>. Makassar menggunakan <b>WITA</b>, yaitu 1 jam lebih cepat dari WIB.`,
+p:"Pesawat tiba di Makassar pukul … WITA.",
+o:["11.55","10.55","12.55","13.55"],k:2,
+b:"09.15 + 2 jam 40 menit = 11.55 WIB. Dikonversi ke WITA (+1 jam) menjadi 12.55 WITA."},
+{j:"Teorema Pythagoras",t:`Petugas pemadam kebakaran menyandarkan tangga sepanjang <b>5 m</b> ke dinding gedung. Kaki tangga berjarak <b>3 m</b> dari dinding. Ia ingin mencapai jendela yang berada pada ketinggian <b>4,5 m</b> dari tanah.`,
+p:"Pernyataan yang tepat adalah ujung tangga …",
+o:["sampai ke jendela dan lebih 0,5 m.","tidak sampai ke jendela, kurang 0,5 m.","tepat sampai di jendela.","tidak sampai ke jendela, kurang 1,5 m."],k:1,
+b:"Tinggi ujung tangga = √(5² − 3²) = √16 = 4 m. Jendela setinggi 4,5 m, jadi kurang 0,5 m."},
+{j:"Aritmetika Sosial",t:`Harga sebuah ponsel <b>Rp3.000.000</b> jika dibayar tunai. Toko juga menawarkan kredit: uang muka <b>Rp600.000</b>, lalu cicilan <b>Rp250.000 per bulan selama 12 bulan</b>.`,
+p:"Selisih harga jika membeli secara kredit dibandingkan tunai adalah …",
+o:["Rp600.000","Rp300.000","Rp900.000","Rp3.600.000"],k:0,
+b:"Total kredit = Rp600.000 + 12 × Rp250.000 = Rp3.600.000. Selisih = Rp3.600.000 − Rp3.000.000 = Rp600.000."}
+];
+
+/* ================= STATE ================= */
+const L=['A','B','C','D','E'],COL=['#ef4444','#f59e0b','#10b981','#3b82f6','#a855f7'],PTS=5,KEY='lombaNumerasiSMP_v1';
+const $=s=>document.querySelector(s);
+function fresh(){return{cur:0,aw:Q.map(()=>[]),rev:Q.map(()=>false),sel:Q.map(()=>-1),names:['','','','',''],judul:'Lomba Numerasi Tingkat SMP',dur:60,sound:true,started:false}}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.aw&&o.aw.length===Q.length)return o}}catch(e){}return null}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let S=load()||fresh();
+const score=i=>S.aw.reduce((n,a)=>n+(a.includes(i)?PTS:0),0);
+const nm=i=>S.names[i]||('Peserta '+L[i]);
+
+/* ================= ANGKA → KATA ================= */
+const SAT=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan'];
+function kata(n){if(n<10)return SAT[n];if(n===10)return'sepuluh';if(n===11)return'sebelas';if(n<20)return SAT[n-10]+' belas';const p=Math.floor(n/10),s=n%10;return SAT[p]+' puluh'+(s?' '+SAT[s]:'')}
+const ord=n=>n===1?'pertama':'ke'+kata(n);
+const cap=s=>s.replace(/\b\w/g,c=>c.toUpperCase());
+
+/* ================= AUDIO ================= */
+let AC;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,t0,dur,type,vol){const a=ac();if(!a||!S.sound)return;const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;const t=a.currentTime+t0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.25,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.05)}
+function noise(t0,dur,vol,freq,q){const a=ac();if(!a||!S.sound)return;const len=Math.max(1,Math.floor(a.sampleRate*dur));const buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=buf;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;const g=a.createGain();const t=a.currentTime+t0;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(a.destination);s.start(t)}
+const sfxChime=()=>{tone(988,0,.8,'triangle',.3);tone(784,.38,1,'triangle',.3)};
+const sfxCorrect=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.3,'square',.11));tone(1047,.38,.7,'triangle',.22);tone(1319,.38,.7,'sine',.12)};
+const sfxReveal=()=>{[392,494,587,784].forEach((f,i)=>tone(f,i*.12,.55,'sine',.22))};
+const sfxApplause=()=>{for(let i=0;i<55;i++)noise(Math.random()*1.8,.04+Math.random()*.06,.22,1500+Math.random()*2500,.8)};
+const sfxPop=()=>{noise(0,.35,.5,500,.6);for(let k=0;k<10;k++)noise(.08+Math.random()*.5,.03,.12,4000,1)};
+const sfxTick=()=>tone(1300,0,.07,'square',.08);
+const sfxBuzz=()=>{tone(150,0,.9,'sawtooth',.22);tone(155,0,.9,'sawtooth',.15)};
+const sfxWhoosh=()=>noise(0,.25,.15,1200,.5);
+let VOICES=[];
+function loadV(){try{VOICES=speechSynthesis.getVoices()}catch(e){}}
+if('speechSynthesis' in window){loadV();speechSynthesis.onvoiceschanged=loadV}
+function speak(txt){if(!S.sound||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='id-ID';const v=VOICES.find(v=>/^id|^in/i.test(v.lang));if(v)u.voice=v;u.rate=.95;u.pitch=1.05;speechSynthesis.speak(u)}catch(e){}}
+
+/* ================= KEMBANG API ================= */
+const cv=$('#fx'),cx=cv.getContext('2d');let P=[],raf=null;
+function rs(){const r=window.devicePixelRatio||1;cv.width=innerWidth*r;cv.height=innerHeight*r;cx.setTransform(r,0,0,r,0,0)}
+addEventListener('resize',rs);rs();
+const PAL=['#ffd93d','#ff6b6b','#6bcbff','#7cff6b','#ff9ff3','#ffffff'];
+function burst(x,y,col){const n=90;for(let i=0;i<n;i++){const a=Math.PI*2*i/n+Math.random()*.2,sp=1.5+Math.random()*5.5;P.push({x,y,px:x,py:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,dec:.011+Math.random()*.012,c:Math.random()<.5?col:PAL[Math.random()*PAL.length|0],w:2+Math.random()*1.5})}sfxPop()}
+function rocket(x,ty,col){P.push({rk:1,x,y:innerHeight,px:x,py:innerHeight,ty,vx:(Math.random()-.5)*1.2,vy:-(12+Math.random()*4),c:'#fff3c4',col,w:3});sfxWhoosh();loop()}
+function confetti(col){for(let i=0;i<130;i++)P.push({cf:1,x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*.5,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,rot:Math.random()*6,vr:(Math.random()-.5)*.3,c:Math.random()<.4?col:PAL[Math.random()*PAL.length|0],life:1,dec:.004,s:7+Math.random()*7});loop()}
+function fireworks(col,n){n=n||6;for(let k=0;k<n;k++)setTimeout(()=>rocket(innerWidth*(.12+Math.random()*.76),innerHeight*(.12+Math.random()*.35),col),k*230);confetti(col)}
+function loop(){if(raf)return;const step=()=>{cx.clearRect(0,0,innerWidth,innerHeight);const cur=P;P=[];
+ for(const p of cur){
+  if(p.rk){p.px=p.x;p.py=p.y;p.x+=p.vx;p.y+=p.vy;p.vy+=.12;if(p.y<=p.ty||p.vy>-1.5){burst(p.x,p.y,p.col);continue}cx.globalAlpha=1;cx.strokeStyle=p.c;cx.lineWidth=p.w;cx.beginPath();cx.moveTo(p.px,p.py+10);cx.lineTo(p.x,p.y);cx.stroke();P.push(p);continue}
+  if(p.cf){p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.life-=p.dec;cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.globalAlpha=Math.max(p.life,0);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore();if(p.life>0&&p.y<innerHeight+20)P.push(p);continue}
+  p.px=p.x;p.py=p.y;p.vx*=.97;p.vy*=.97;p.vy+=.06;p.x+=p.vx;p.y+=p.vy;p.life-=p.dec;cx.globalAlpha=Math.max(p.life,0);cx.strokeStyle=p.c;cx.lineWidth=p.w;cx.beginPath();cx.moveTo(p.px,p.py);cx.lineTo(p.x,p.y);cx.stroke();if(p.life>0)P.push(p)}
+ cx.globalAlpha=1;if(P.length)raf=requestAnimationFrame(step);else{raf=null;cx.clearRect(0,0,innerWidth,innerHeight)}};raf=requestAnimationFrame(step)}
+
+/* ================= BANNER ================= */
+let banT;
+function banner(txt,col){const b=$('#banTxt');b.textContent=txt;b.style.color=col||'#fff';b.classList.remove('go');void b.offsetWidth;b.classList.add('go');clearTimeout(banT);banT=setTimeout(()=>b.classList.remove('go'),1800)}
+
+/* ================= TIMER ================= */
+let tLeft=0,tInt=null,tRun=false;
+function showT(){const el=$('#tmr');el.classList.toggle('off',!S.dur);if(!S.dur)return;$('#tval').textContent=tLeft>0?('⏱ '+tLeft):'⏰ Waktu Habis';el.classList.toggle('warn',tLeft<=5&&tLeft>0&&tRun);$('#tpp').textContent=tRun?'⏸':'▶'}
+function stopTimer(){clearInterval(tInt);tInt=null;tRun=false;showT()}
+function runTimer(){if(!S.dur||tLeft<=0)return;clearInterval(tInt);tRun=true;tInt=setInterval(()=>{tLeft--;if(tLeft<=5&&tLeft>0)sfxTick();if(tLeft<=0){stopTimer();sfxBuzz();banner('Waktu Habis!','#fca5a5');return}showT()},1000);showT()}
+function resetTimer(){stopTimer();tLeft=S.dur;showT()}
+
+/* ================= TAMPILAN ================= */
+function buildStu(){const box=$('#stus');box.innerHTML='';L.forEach((l,i)=>{const d=document.createElement('div');d.className='stu';d.style.setProperty('--c',COL[i]);d.innerHTML=`<div class="ini"><span class="crown">👑</span>${l}</div><div class="sinfo"><div class="sname"></div><div class="sscore">0 <span>poin</span></div></div><div class="tick">✔</div><button class="undo" title="Batalkan poin soal ini">↺ batal</button>`;d.addEventListener('click',e=>{if(e.target.closest('.undo')){e.stopPropagation();undo(i);return}award(i)});box.appendChild(d)})}
+function buildDots(){const b=$('#dots');b.innerHTML='';Q.forEach((_,i)=>{const d=document.createElement('button');d.className='dot';d.textContent=i+1;d.onclick=()=>go(i);b.appendChild(d)})}
+function render(){const c=S.cur,q=Q[c];
+ $('#qno').textContent=`Soal ${c+1} / ${Q.length}`;$('#ttl').textContent=S.judul;
+ $('#tag').textContent='🧮 '+q.j+' · HOTS';$('#psg').innerHTML=q.t;$('#ask').textContent=q.p;
+ const o=$('#opts');o.innerHTML='';q.o.forEach((tx,j)=>{const b=document.createElement('button');b.className='opt';if(S.sel[c]===j)b.classList.add('sel');if(S.rev[c])b.classList.add(j===q.k?'right':'dim');b.innerHTML=`<b>${'ABCD'[j]}</b><span></span>`;b.querySelector('span').textContent=tx;b.onclick=()=>{S.sel[c]=S.sel[c]===j?-1:j;save();render()};o.appendChild(b)});
+ $('#card').classList.toggle('rev',!!S.rev[c]);
+ $('#bahas').innerHTML=`<strong>✅ Jawaban benar: ${'ABCD'[q.k]}.</strong> ${q.b}`;
+ $('#prev').disabled=c===0;$('#next').textContent=c===Q.length-1?'🏁 Selesai':'Berikutnya ▶';$('#show').disabled=!!S.rev[c];
+ const sc=L.map((_,i)=>score(i)),mx=Math.max(...sc);
+ document.querySelectorAll('.stu').forEach((d,i)=>{d.querySelector('.sname').textContent=nm(i);d.querySelector('.sscore').innerHTML=`${sc[i]} <span>poin</span>`;d.classList.toggle('got',S.aw[c].includes(i));d.classList.toggle('lead',mx>0&&sc[i]===mx)});
+ document.querySelectorAll('.dot').forEach((d,i)=>{d.className='dot'+(S.aw[i].length?' done':(S.rev[i]?' skip':''))+(i===c?' cur':'')});
+ $('#snd').textContent=S.sound?'🔊':'🔇';
+ $('#card').scrollTop=0}
+
+/* ================= AKSI ================= */
+function announce(){const c=S.cur,last=c===Q.length-1;banner(last?'Soal Terakhir!':'Soal '+cap(ord(c+1)),'#ffd93d');sfxChime();setTimeout(()=>speak('Soal '+ord(c+1)+(last?'. Soal terakhir!':'')),750);resetTimer();setTimeout(()=>{if(!S.rev[S.cur]&&S.cur===c)runTimer()},2200)}
+function go(n){if(n<0||n>=Q.length)return;S.cur=n;save();stopTimer();render();announce()}
+function award(i){const c=S.cur,d=document.querySelectorAll('.stu')[i];
+ if(S.aw[c].includes(i)){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');return}
+ ac();S.aw[c].push(i);S.rev[c]=true;save();stopTimer();render();
+ const dd=document.querySelectorAll('.stu')[i];dd.classList.remove('pop');void dd.offsetWidth;dd.classList.add('pop');
+ const p=document.createElement('div');p.className='plus';p.textContent='+'+PTS;dd.appendChild(p);setTimeout(()=>p.remove(),1300);
+ banner(L[i]+' Benar! +'+PTS,COL[i]);sfxCorrect();setTimeout(sfxApplause,350);fireworks(COL[i],6);
+ setTimeout(()=>speak('Benar! '+nm(i)+' mendapat lima poin'),400)}
+function undo(i){const c=S.cur;S.aw[c]=S.aw[c].filter(x=>x!==i);save();render()}
+function reveal(){const c=S.cur;if(S.rev[c])return;ac();S.rev[c]=true;save();stopTimer();render();sfxReveal();banner('Jawaban: '+'ABCD'[Q[c].k],'#fde68a');setTimeout(()=>speak('Jawaban yang benar adalah '+'ABCD'[Q[c].k]),500)}
+
+/* ================= REKAP ================= */
+function rows(){const sc=L.map((l,i)=>({i,l,n:nm(i),s:score(i),b:S.aw.filter(a=>a.includes(i)).length}));const so=[...sc].sort((a,b)=>b.s-a.s);let r=0,pv=-1;so.forEach((x,k)=>{if(x.s!==pv){r=k+1;pv=x.s}x.r=r});return so}
+function openRecap(final){stopTimer();const so=rows();
+ const answered=S.aw.filter(a=>a.length).length,teacher=S.rev.map((v,i)=>v&&!S.aw[i].length?i+1:0).filter(Boolean),open=S.rev.map((v,i)=>!v&&!S.aw[i].length?i+1:0).filter(Boolean);
+ $('#rkSub').textContent=`${S.judul} · ${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}`;
+ const med=['🥇','🥈','🥉'],H={1:150,2:110,3:80};const top=so.filter(x=>x.r<=3&&x.s>0);const order=[2,1,3];let ph='';
+ order.forEach(rk=>top.filter(x=>x.r===rk).forEach(x=>{ph+=`<div class="pd"><div class="nm">${med[rk-1]} ${x.l} · ${esc(x.n)}</div><div class="sc">${x.s} poin</div><div class="bar" style="height:${H[rk]}px;background:${COL[x.i]}">${rk}</div></div>`}));
+ $('#pod').innerHTML=ph||'<p class="sub">Belum ada poin.</p>';
+ $('#rkTable').innerHTML='<tr><th>Peringkat</th><th>Inisial</th><th>Nama</th><th>Jawaban Benar</th><th>Skor</th></tr>'+so.map(x=>`<tr><td><b>${x.r}</b> ${x.s>0&&x.r<=3?med[x.r-1]:''}</td><td><span class="pill" style="background:${COL[x.i]}">${x.l}</span></td><td style="text-align:left">${esc(x.n)}</td><td>${x.b} / ${Q.length}</td><td><b>${x.s}</b></td></tr>`).join('');
+ let m='<tr><th>Peserta</th>'+Q.map((_,i)=>`<th>${i+1}</th>`).join('')+'<th>Total</th></tr>';
+ L.forEach((l,i)=>{m+=`<tr><th>${l}</th>`+S.aw.map(a=>a.includes(i)?'<td class="y">✓</td>':'<td></td>').join('')+`<td><b>${score(i)}</b></td></tr>`});
+ m+='<tr><th>Kunci</th>'+Q.map(q=>`<td>${'ABCD'[q.k]}</td>`).join('')+'<td></td></tr>';
+ $('#mxt').innerHTML=m;
+ $('#rkNote').innerHTML=`Soal terjawab benar oleh peserta: <b>${answered}</b> dari ${Q.length}. `+(teacher.length?`Dijawab guru (tidak ada yang benar): <b>${teacher.join(', ')}</b>. `:'')+(open.length?`Belum dibahas: ${open.join(', ')}.`:'');
+ $('#recap').classList.add('show');
+ if(final){sfxApplause();setTimeout(sfxApplause,1500);fireworks('#ffd93d',10);const w=so.filter(x=>x.r===1&&x.s>0);setTimeout(()=>speak('Lomba selesai! '+(w.length?'Selamat kepada juara pertama, '+w.map(x=>x.n).join(' dan ')+'!':'Terima kasih semua peserta.')),600)}}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function csv(){const so=rows();let t='Rekap '+S.judul+'\n\nPeringkat;Inisial;Nama;Jawaban Benar;Skor\n';so.forEach(x=>t+=`${x.r};${x.l};${x.n};${x.b};${x.s}\n`);
+ t+='\nPeserta;'+Q.map((_,i)=>'Soal '+(i+1)).join(';')+';Total\n';L.forEach((l,i)=>{t+=l+' - '+nm(i)+';'+S.aw.map(a=>a.includes(i)?PTS:0).join(';')+';'+score(i)+'\n'});
+ t+='Kunci;'+Q.map(q=>'ABCD'[q.k]).join(';')+';\n';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv;charset=utf-8'}));a.download='Rekap-Lomba-Numerasi.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+
+/* ================= LAYAR AWAL ================= */
+function openStart(){stopTimer();const f=$('#inNames');f.innerHTML='';L.forEach((l,i)=>{const lb=document.createElement('label');lb.innerHTML=`<span style="color:${COL[i]}">Peserta ${l}</span><input data-i="${i}" placeholder="Inisial ${l}">`;lb.querySelector('input').value=S.names[i]||'';f.appendChild(lb)});
+ $('#inJudul').value=S.judul;$('#inDur').value=String(S.dur);$('#btnCont').style.display=S.started?'':'none';$('#start').classList.add('show')}
+function readStart(){S.judul=$('#inJudul').value.trim()||'Lomba Numerasi Tingkat SMP';S.dur=+$('#inDur').value;document.querySelectorAll('#inNames input').forEach(x=>S.names[+x.dataset.i]=x.value.trim())}
+function fsOn(){try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen().catch(()=>{})}catch(e){}}
+$('#btnNew').onclick=()=>{if(S.started&&!confirm('Mulai lomba baru? Semua skor sebelumnya akan dihapus.'))return;const keep={names:S.names,judul:S.judul,dur:S.dur,sound:S.sound};S=Object.assign(fresh(),keep);readStart();S.started=true;save();ac();$('#start').classList.remove('show');fsOn();render();setTimeout(announce,300)};
+$('#btnCont').onclick=()=>{readStart();save();ac();$('#start').classList.remove('show');fsOn();render();setTimeout(announce,300)};
+
+/* ================= TOMBOL ================= */
+$('#prev').onclick=()=>go(S.cur-1);
+$('#next').onclick=()=>{if(S.cur===Q.length-1)openRecap(true);else go(S.cur+1)};
+$('#show').onclick=reveal;
+$('#rek').onclick=()=>openRecap(false);
+$('#rkClose').onclick=()=>$('#recap').classList.remove('show');
+$('#rkPrint').onclick=()=>window.print();
+$('#rkCsv').onclick=csv;
+$('#rkReset').onclick=()=>{if(!confirm('Ulangi lomba dari awal? Semua skor akan dihapus.'))return;const keep={names:S.names,judul:S.judul,dur:S.dur,sound:S.sound};S=Object.assign(fresh(),keep);S.started=true;save();$('#recap').classList.remove('show');render();announce()};
+$('#snd').onclick=()=>{S.sound=!S.sound;save();if(!S.sound)try{speechSynthesis.cancel()}catch(e){};render()};
+$('#fs').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else fsOn()}catch(e){}};
+$('#set').onclick=openStart;
+$('#tpp').onclick=()=>{if(tRun)stopTimer();else{if(tLeft<=0)tLeft=S.dur;runTimer()}};
+$('#trs').onclick=()=>{resetTimer();runTimer()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if($('#start').classList.contains('show')||$('#recap').classList.contains('show'))return;
+ if(e.key>='1'&&e.key<='5'){award(+e.key-1)}else if(e.key==='ArrowRight'){$('#next').click()}else if(e.key==='ArrowLeft'){go(S.cur-1)}else if(e.key===' '){e.preventDefault();reveal()}});
+
+buildStu();buildDots();render();openStart();showT();
+</script>
+</body>
+</html>

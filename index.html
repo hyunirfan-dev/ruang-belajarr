@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruang Belajar Seru — Irfan Andi Gafur, M.Pd.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#2b2257;--muted:#6b6496;--bg:#fffaf0;
+  --pink:#ff5fa2;--orange:#ff9f1c;--yellow:#ffd23f;--green:#2ec4b6;--blue:#4d96ff;--purple:#8b5cf6;--red:#ff4b4b;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Nunito',system-ui,sans-serif;color:var(--ink);background:var(--bg);overflow-x:hidden;
+  background-image:radial-gradient(circle at 12% 8%,rgba(255,95,162,.12),transparent 30%),radial-gradient(circle at 90% 30%,rgba(77,150,255,.12),transparent 30%),radial-gradient(circle at 20% 80%,rgba(46,196,182,.12),transparent 30%)}
+h1,h2,h3,.fred{font-family:'Fredoka',system-ui,sans-serif}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+
+/* ---------- NAV ---------- */
+nav{position:sticky;top:0;z-index:50;background:rgba(255,250,240,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:3px dashed #ffd9a8}
+nav .wrap{display:flex;align-items:center;gap:10px;height:66px}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Fredoka',system-ui,sans-serif;font-weight:700;font-size:21px;text-decoration:none;margin-right:auto}
+.brand .lg{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,var(--pink),var(--orange));box-shadow:0 4px 0 #c2410c;transform:rotate(-6deg)}
+.brand small{display:block;font-family:'Nunito';font-size:11px;font-weight:700;color:var(--muted);margin-top:-3px}
+.nl{display:flex;gap:6px}
+.nl a{text-decoration:none;font-weight:800;font-size:15px;padding:8px 14px;border-radius:999px;transition:.2s;white-space:nowrap}
+.nl a:hover{background:#fff;box-shadow:0 3px 0 #ffd9a8}
+.nl a.on{background:var(--ink);color:#fff}
+@media(max-width:760px){.nl a span{display:none}.nl a{font-size:20px;padding:6px 10px}.brand{font-size:17px}.brand small{display:none}}
+
+/* ---------- HERO ---------- */
+.hero{position:relative;padding:58px 0 70px;overflow:hidden}
+.hero .wrap{position:relative;z-index:2;text-align:center}
+.pill{display:inline-flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--yellow);padding:6px 16px;border-radius:999px;font-weight:800;box-shadow:0 4px 0 #f5c400}
+.hero h1{font-size:clamp(36px,6.4vw,74px);line-height:1.02;margin:18px 0 10px}
+.rb span{display:inline-block;animation:bob 2.6s ease-in-out infinite}
+.hero h1 .c1{color:var(--pink);text-shadow:0 5px 0 #c2185b}
+.hero h1 .c2{color:var(--orange);text-shadow:0 5px 0 #c2410c}
+.hero h1 .c3{color:var(--green);text-shadow:0 5px 0 #0f766e}
+.hero h1 .c4{color:var(--blue);text-shadow:0 5px 0 #1d4ed8}
+.hero h1 .c5{color:var(--purple);text-shadow:0 5px 0 #5b21b6}
+.hero p.lead{font-size:clamp(17px,2.2vw,21px);max-width:680px;margin:0 auto 26px;color:var(--muted);font-weight:700}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;border:none;cursor:pointer;font-family:'Fredoka',system-ui,sans-serif;font-weight:600;font-size:19px;padding:13px 24px;border-radius:18px;color:#fff;transition:transform .12s,box-shadow .12s}
+.btn:active{transform:translateY(4px);box-shadow:none!important}
+.b-or{background:linear-gradient(#ffb347,#ff8c00);box-shadow:0 6px 0 #c2410c}
+.b-pu{background:linear-gradient(#a78bfa,#7c3aed);box-shadow:0 6px 0 #4c1d95}
+.b-re{background:linear-gradient(#ff6b6b,#e11d48);box-shadow:0 6px 0 #9f1239}
+.b-gr{background:linear-gradient(#34d399,#059669);box-shadow:0 6px 0 #065f46}
+.stats{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+.st{background:#fff;border-radius:20px;padding:12px 22px;border:3px solid var(--c);box-shadow:0 5px 0 var(--c);min-width:130px}
+.st b{display:block;font-family:'Fredoka',system-ui,sans-serif;font-size:34px;color:var(--c);line-height:1}
+.st span{font-weight:800;font-size:14px}
+.floaty{position:absolute;inset:0;z-index:1;pointer-events:none}
+.floaty i{position:absolute;font-style:normal;font-size:clamp(30px,4vw,52px);animation:fly 7s ease-in-out infinite;opacity:.9;filter:drop-shadow(0 6px 6px rgba(0,0,0,.12))}
+.blob{position:absolute;border-radius:50%;filter:blur(2px);opacity:.35;z-index:0}
+
+/* ---------- SECTION ---------- */
+section.sec{padding:56px 0}
+.sh{text-align:center;margin-bottom:28px}
+.sh .ic{width:74px;height:74px;margin:0 auto 10px;border-radius:24px;display:grid;place-items:center;font-size:38px;background:var(--c);box-shadow:0 6px 0 var(--d);transform:rotate(-5deg)}
+.sh h2{font-size:clamp(30px,4.4vw,46px);margin:6px 0 4px}
+.sh p{margin:0;color:var(--muted);font-weight:700;font-size:17px}
+.wave{display:block;width:100%;height:46px}
+
+/* ---------- GAMES ---------- */
+#game{background:linear-gradient(180deg,#fff1f7,#fff6e5)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-bottom:24px}
+.chip{border:3px solid #eee;background:#fff;font-family:'Fredoka',system-ui,sans-serif;font-weight:600;font-size:16px;padding:8px 16px;border-radius:999px;cursor:pointer;color:var(--ink);box-shadow:0 4px 0 #e5e5e5;transition:.15s}
+.chip:hover{transform:translateY(-2px)}
+.chip.on{background:var(--c,#2b2257);border-color:var(--c,#2b2257);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.chip small{opacity:.8}
+.search{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid #ffd9a8;border-radius:999px;padding:4px 14px;box-shadow:0 4px 0 #ffd9a8}
+.search input{border:none;outline:none;font:inherit;font-weight:700;font-size:16px;width:200px;background:transparent;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}
+.gc{position:relative;background:#fff;border-radius:26px;overflow:hidden;border:3px solid color-mix(in srgb,var(--c) 35%,#fff);box-shadow:0 8px 0 color-mix(in srgb,var(--c) 30%,#eee);display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s;animation:pop .45s both}
+.gc:hover{transform:translateY(-6px) rotate(-.6deg);box-shadow:0 14px 0 color-mix(in srgb,var(--c) 40%,#eee)}
+.gc .top{position:relative;height:138px;display:grid;place-items:center;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,#fff));overflow:hidden}
+.gc .top::before,.gc .top::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.22)}
+.gc .top::before{width:130px;height:130px;left:-30px;top:-40px}
+.gc .top::after{width:90px;height:90px;right:-20px;bottom:-30px}
+.gc .em{font-size:68px;position:relative;z-index:1;filter:drop-shadow(0 6px 4px rgba(0,0,0,.2));transition:transform .3s}
+.gc:hover .em{transform:scale(1.15) rotate(8deg)}
+.gc .mp{position:absolute;left:12px;top:12px;z-index:2;background:#fff;color:var(--c);font-weight:800;font-size:13px;padding:3px 11px;border-radius:999px}
+.gc .jj{position:absolute;right:12px;top:12px;z-index:2;background:rgba(0,0,0,.25);color:#fff;font-weight:800;font-size:12px;padding:3px 10px;border-radius:999px}
+.gc .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.gc h3{margin:0;font-size:20px;line-height:1.2}
+.gc p{margin:0;color:var(--muted);font-size:14.5px;font-weight:700;line-height:1.4;flex:1}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tg{font-size:12px;font-weight:800;padding:3px 9px;border-radius:8px;background:#f3f0ff;color:#5b21b6}
+.tg.cam{background:#e0f7ff;color:#0369a1}
+.play{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-family:'Fredoka',system-ui,sans-serif;font-weight:600;font-size:18px;color:#fff;background:var(--c);padding:10px;border-radius:16px;box-shadow:0 5px 0 color-mix(in srgb,var(--c) 60%,#000);transition:.12s}
+.play:active{transform:translateY(4px);box-shadow:none}
+.empty{text-align:center;font-weight:800;color:var(--muted);padding:30px;display:none}
+.note{max-width:820px;margin:26px auto 0;background:#fff;border:3px dashed var(--blue);border-radius:18px;padding:12px 18px;font-weight:700;font-size:14.5px;color:#334;line-height:1.5}
+
+/* ---------- VIDEO ---------- */
+#video{background:linear-gradient(180deg,#eef6ff,#f2fff9)}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:22px}
+.vc{background:#fff;border-radius:24px;overflow:hidden;border:3px solid #ffd0d0;box-shadow:0 8px 0 #ffd0d0;animation:pop .45s both}
+.vth{position:relative;aspect-ratio:16/9;background:#111;cursor:pointer;overflow:hidden}
+.vth img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.vth:hover img{transform:scale(1.06)}
+.vth iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pb{position:absolute;left:50%;top:50%;width:76px;height:54px;margin:-27px 0 0 -38px;background:#ff0000;border-radius:16px;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.4);transition:transform .2s}
+.vth:hover .pb{transform:scale(1.12)}
+.pb::after{content:"";border-left:22px solid #fff;border-top:13px solid transparent;border-bottom:13px solid transparent;margin-left:5px}
+.vc .bd{padding:12px 16px 16px}
+.vc h3{margin:0 0 4px;font-size:18px;line-height:1.3}
+.vc .ch{font-size:14px;font-weight:800;color:var(--muted)}
+#channels{display:grid;gap:16px;margin-top:30px}
+.yt{margin:0 auto;width:100%;max-width:760px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center;background:#fff;border-radius:26px;padding:18px 22px;border:3px solid #ff9a9a;box-shadow:0 7px 0 #ff9a9a;text-align:left}
+.yt .lgo{width:64px;height:64px;border-radius:20px;background:#ff0000;display:grid;place-items:center;flex:none}
+.yt .lgo::after{content:"";border-left:24px solid #fff;border-top:14px solid transparent;border-bottom:14px solid transparent;margin-left:6px}
+.yt h3{margin:0;font-size:22px}
+.yt p{margin:2px 0 0;font-weight:700;color:var(--muted)}
+
+/* ---------- BIODATA ---------- */
+#biodata{background:linear-gradient(180deg,#fffbe6,#fff0f6)}
+.bio-hero{display:grid;grid-template-columns:340px 1fr;gap:34px;align-items:center;background:#fff;border-radius:34px;padding:30px;border:3px solid #ffe08a;box-shadow:0 10px 0 #ffe08a}
+.ph{position:relative;width:100%;max-width:320px;justify-self:center}
+.ph .fr{position:relative;aspect-ratio:1;border-radius:46% 54% 42% 58%/52% 44% 56% 48%;overflow:hidden;border:8px solid #fff;box-shadow:0 0 0 6px var(--pink),0 0 0 12px var(--yellow),0 22px 40px rgba(0,0,0,.18);animation:morph 9s ease-in-out infinite}
+.ph img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;display:block}
+.ph .sticker{position:absolute;font-size:38px;animation:bob 3s ease-in-out infinite}
+.seal{position:absolute;right:-6px;bottom:6px;width:104px;height:104px;border-radius:50%;background:linear-gradient(135deg,var(--yellow),var(--orange));display:grid;place-items:center;text-align:center;font-family:'Fredoka',system-ui,sans-serif;font-weight:700;font-size:14px;line-height:1.05;color:#5a2a00;border:4px solid #fff;box-shadow:0 8px 18px rgba(0,0,0,.2);transform:rotate(10deg)}
+.seal small{display:block;font-size:10px;letter-spacing:1px}
+.bio-hero h2{font-size:clamp(32px,4.6vw,50px);margin:0;line-height:1.05}
+.bio-hero h2 .deg{font-size:.5em;background:var(--purple);color:#fff;padding:2px 10px;border-radius:10px;vertical-align:.5em;margin-left:6px}
+.tagline{font-family:'Fredoka',system-ui,sans-serif;font-size:22px;color:var(--pink);margin:6px 0 12px}
+.roles{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.role{font-weight:800;font-size:14px;padding:6px 12px;border-radius:12px;color:#fff}
+.quote{background:#f5f3ff;border-left:6px solid var(--purple);border-radius:14px;padding:12px 16px;font-weight:700;font-style:italic;color:#4c3d8f}
+.quote small{display:block;font-style:normal;margin-top:6px;font-size:12px;letter-spacing:1px;color:var(--purple);font-weight:800}
+.bgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:22px;margin-top:26px}
+.card{background:#fff;border-radius:26px;padding:22px;border:3px solid color-mix(in srgb,var(--c) 40%,#fff);box-shadow:0 8px 0 color-mix(in srgb,var(--c) 35%,#eee)}
+.card h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:23px}
+.card h3 .i{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--c);box-shadow:0 4px 0 color-mix(in srgb,var(--c) 60%,#000)}
+.s4{grid-column:span 4}.s6{grid-column:span 6}.s8{grid-column:span 8}.s12{grid-column:span 12}
+@media(max-width:900px){.bio-hero{grid-template-columns:1fr;text-align:center}.roles{justify-content:center}.s4,.s6,.s8{grid-column:span 12}}
+.about p{margin:0 0 10px;font-weight:700;color:#4a4470;line-height:1.6}
+.ct{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:2px dashed #eee;text-decoration:none}
+.ct:last-child{border:none}
+.ct .i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex:none}
+.ct b{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.ct span{font-weight:800;word-break:break-word}
+.tl{position:relative;padding-left:40px}
+.tl::before{content:"";position:absolute;left:10px;top:6px;bottom:6px;width:4px;border-radius:4px;background:linear-gradient(var(--c),#eee)}
+.ti{position:relative;padding-bottom:16px}
+.ti:last-child{padding-bottom:0}
+.ti::before{content:attr(data-e);position:absolute;left:-42px;top:-2px;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid var(--c);display:grid;place-items:center;font-size:13px}
+.ti h4{margin:0;font-family:'Fredoka',system-ui,sans-serif;font-size:18px}
+.ti p{margin:2px 0 0;font-weight:700;color:var(--muted);font-size:14.5px}
+.now{display:inline-block;margin-top:4px;font-size:11px;font-weight:800;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:6px}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.ai{border-radius:20px;padding:16px;text-align:center;color:#fff;font-family:'Fredoka',system-ui,sans-serif;font-weight:600;font-size:17px;line-height:1.2;box-shadow:0 5px 0 rgba(0,0,0,.18);transition:transform .2s}
+.ai:hover{transform:translateY(-4px) rotate(-2deg)}
+.ai .e{font-size:38px;display:block;margin-bottom:6px}
+.sk{margin-bottom:14px}
+.sk div:first-child{display:flex;justify-content:space-between;font-weight:800;margin-bottom:6px}
+.bar{height:14px;background:#f1f1f1;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;transition:width 1.6s cubic-bezier(.2,.8,.2,1);background:repeating-linear-gradient(45deg,var(--c),var(--c) 10px,color-mix(in srgb,var(--c) 75%,#fff) 10px,color-mix(in srgb,var(--c) 75%,#fff) 20px)}
+.hb{display:flex;gap:10px;flex-wrap:wrap}
+.hb span{font-weight:800;padding:9px 16px;border-radius:999px;background:#fff7ed;border:3px solid #fed7aa}
+.soc{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.soc a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;text-decoration:none;font-weight:800;color:#fff;transition:transform .15s;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.soc a:hover{transform:translateY(-3px)}
+.soc a .e{font-size:20px}
+
+footer{background:var(--ink);color:#fff;text-align:center;padding:34px 18px 40px;font-weight:700}
+footer .em{font-size:28px;letter-spacing:8px}
+footer small{display:block;opacity:.7;margin-top:6px}
+#toTop{position:fixed;right:16px;bottom:16px;z-index:60;width:52px;height:52px;border-radius:18px;border:none;font-size:24px;cursor:pointer;background:linear-gradient(var(--yellow),var(--orange));box-shadow:0 5px 0 #c2410c;display:none}
+
+@media(max-width:640px){.floaty i{font-size:26px;opacity:.55}.floaty i:nth-child(n+5){display:none}.st{min-width:0;flex:1;padding:10px 8px}.st b{font-size:26px}.st span{font-size:12px}.stats{flex-wrap:nowrap;gap:8px}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes fly{0%,100%{transform:translate(0,0) rotate(-6deg)}50%{transform:translate(12px,-22px) rotate(8deg)}}
+@keyframes pop{from{opacity:0;transform:scale(.85) translateY(16px)}to{opacity:1;transform:none}}
+@keyframes morph{0%,100%{border-radius:46% 54% 42% 58%/52% 44% 56% 48%}50%{border-radius:58% 42% 55% 45%/44% 58% 42% 56%}}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
+.reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#beranda" target="_self"><span class="lg">🎨</span><div>Ruang Belajar Seru<small>by Irfan Andi Gafur, M.Pd.</small></div></a>
+    <div class="nl">
+      <a href="#beranda" target="_self" data-s="beranda">🏠 <span>Beranda</span></a>
+      <a href="#game" target="_self" data-s="game">🎮 <span>Game</span></a>
+      <a href="#video" target="_self" data-s="video">🎬 <span>Video</span></a>
+      <a href="#biodata" target="_self" data-s="biodata">👤 <span>Biodata</span></a>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= BERANDA ================= -->
+<header class="hero" id="beranda">
+  <div class="blob" style="width:340px;height:340px;background:var(--yellow);left:-90px;top:-60px"></div>
+  <div class="blob" style="width:280px;height:280px;background:var(--pink);right:-70px;top:40px"></div>
+  <div class="blob" style="width:260px;height:260px;background:var(--green);left:40%;bottom:-150px"></div>
+  <div class="floaty">
+    <i style="left:6%;top:18%">🎈</i><i style="left:14%;top:68%;animation-delay:-2s">🦟</i>
+    <i style="right:8%;top:16%;animation-delay:-1s">🧪</i><i style="right:14%;top:66%;animation-delay:-3s">🌳</i>
+    <i style="left:28%;top:6%;animation-delay:-4s">⭐</i><i style="right:30%;top:8%;animation-delay:-5s">📚</i>
+    <i style="left:4%;top:44%;animation-delay:-2.5s">🐝</i><i style="right:4%;top:42%;animation-delay:-1.5s">🕋</i>
+  </div>
+  <div class="wrap">
+    <span class="pill">👋 Halo, Sobat Belajar!</span>
+    <h1 class="rb">
+      <span class="c1">Belajar</span> <span class="c2" style="animation-delay:-.4s">Jadi</span>
+      <span class="c3" style="animation-delay:-.8s">Seru</span> <span class="c4" style="animation-delay:-1.2s">&amp;</span>
+      <span class="c5" style="animation-delay:-1.6s">Ceria!</span>
+    </h1>
+    <p class="lead">Kumpulan game edukasi 3D, video pembelajaran, dan profil pembuatnya. Pilih game, ajak teman, dan mainkan langsung dari browser! 🚀</p>
+    <div class="cta">
+      <a class="btn b-or" href="#game" target="_self">🎮 Main Game</a>
+      <a class="btn b-re" href="#video" target="_self">▶️ Tonton Video</a>
+      <a class="btn b-pu" href="#biodata" target="_self">👤 Kenalan Yuk</a>
+    </div>
+    <div class="stats">
+      <div class="st" style="--c:var(--orange)"><b id="nGame">0</b><span>🎮 Game Edukasi</span></div>
+      <div class="st" style="--c:var(--green)"><b id="nMapel">0</b><span>📘 Mata Pelajaran</span></div>
+      <div class="st" style="--c:var(--red)"><b id="nVideo">0</b><span>🎬 Video YouTube</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- ================= GAME ================= -->
+<svg class="wave" viewBox="0 0 1440 46" preserveAspectRatio="none" style="background:var(--bg)"><path d="M0 30 C240 0 480 46 720 26 C960 6 1200 46 1440 20 V46 H0Z" fill="#fff1f7"/></svg>
+<section class="sec" id="game">
+  <div class="wrap">
+    <div class="sh reveal" style="--c:var(--orange);--d:#c2410c"><div class="ic">🎮</div><h2>Taman Game Edukasi</h2><p>Pilih mata pelajaran, lalu tekan tombol <b>Main</b>!</p></div>
+    <div class="tools" id="filters"></div>
+    <div class="tools"><label class="search">🔍<input id="q" placeholder="Cari game..." autocomplete="off"></label></div>
+    <div class="grid" id="games"></div>
+    <div class="empty" id="empty">😅 Game tidak ditemukan. Coba kata lain, ya!</div>
+    <div class="note reveal">💡 <b>Tips:</b> game bertanda <b>📷 Kamera</b> memakai sensor tangan. Saat game terbuka, tekan <b>Izinkan</b> pada permintaan kamera. Pastikan perangkat terhubung internet.</div>
+  </div>
+</section>
+
+<!-- ================= VIDEO ================= -->
+<svg class="wave" viewBox="0 0 1440 46" preserveAspectRatio="none" style="background:#fff6e5"><path d="M0 20 C240 46 480 0 720 22 C960 46 1200 4 1440 28 V46 H0Z" fill="#eef6ff"/></svg>
+<section class="sec" id="video">
+  <div class="wrap">
+    <div class="sh reveal" style="--c:#ff4b4b;--d:#9f1239"><div class="ic">🎬</div><h2>Bioskop Belajar</h2><p>Klik video untuk menonton langsung di sini 🍿</p></div>
+    <div class="vgrid" id="videos"></div>
+    <div id="channels"></div>
+  </div>
+</section>
+
+<!-- ================= BIODATA ================= -->
+<svg class="wave" viewBox="0 0 1440 46" preserveAspectRatio="none" style="background:#f2fff9"><path d="M0 28 C240 4 480 44 720 24 C960 4 1200 42 1440 18 V46 H0Z" fill="#fffbe6"/></svg>
+<section class="sec" id="biodata">
+  <div class="wrap">
+    <div class="sh reveal" style="--c:var(--purple);--d:#4c1d95"><div class="ic">👤</div><h2>Kenalan dengan Pembuatnya</h2><p>Biodata singkat pembuat media pembelajaran ini</p></div>
+
+    <div class="bio-hero reveal">
+      <div class="ph">
+        <div class="fr"><img src="foto.jpg" alt="Foto Irfan Andi Gafur, M.Pd."></div>
+        <span class="sticker" style="left:-10px;top:4px">⭐</span>
+        <span class="sticker" style="right:8px;top:-12px;animation-delay:-1s">🎓</span>
+        <div class="seal">Sobat<br>Inspiratif<small>ARKAS 2024</small></div>
+      </div>
+      <div>
+        <h2>Irfan Andi Gafur<span class="deg">M.Pd.</span></h2>
+        <div class="tagline">✨ Penggerak Bergema ✨</div>
+        <div class="roles">
+          <span class="role" style="background:var(--blue)">🏫 Guru · UPT SMP Negeri 8 Tambang</span>
+          <span class="role" style="background:var(--green)">🎓 Dosen LB · UIN Suska Riau</span>
+          <span class="role" style="background:var(--pink)">📘 Dosen Tetap · IKTN Pelalawan</span>
+        </div>
+        <div class="quote">“Teruslah belajar hingga mengajarkan kepada orang lain, hingga kita mampu mengubah dunia.”<small>PHILOSOPHIA DE ACQUISITIONE SCIENTIAE</small></div>
+      </div>
+    </div>
+
+    <div class="bgrid">
+      <div class="card s8 about reveal" style="--c:var(--purple)">
+        <h3><span class="i">💬</span>Tentang Saya</h3>
+        <p>Irfan Andi Gafur, M.Pd. adalah pendidik dan penggerak komunitas yang mengembangkan pemanfaatan teknologi untuk pembelajaran. Ia mengajar di UPT SMP Negeri 8 Tambang, menjadi dosen luar biasa di UIN Sultan Syarif Kasim Riau, dan dosen tetap di IKTN Pelalawan.</p>
+        <p>Berpegang pada semangat <em>Philosophia de Acquisitione Scientiae</em>, ia percaya bahwa belajar baru utuh ketika ilmu itu dibagikan. Melalui pelatihan, media interaktif, dan komunitas, ia mendampingi sesama pendidik merancang pembelajaran digital dan mendokumentasikan praktik baik di sekolah.</p>
+      </div>
+      <div class="card s4 reveal" style="--c:var(--green)">
+        <h3><span class="i">📞</span>Kontak</h3>
+        <a class="ct" href="https://wa.me/6289620646456" target="_blank" rel="noopener"><span class="i" style="background:#dcfce7">💬</span><div><b>WhatsApp</b><span>0896-2064-6456</span></div></a>
+        <a class="ct" href="mailto:hyun.irfan@gmail.com"><span class="i" style="background:#dbeafe">✉️</span><div><b>Email</b><span>hyun.irfan@gmail.com</span></div></a>
+        <div class="ct"><span class="i" style="background:#fee2e2">📍</span><div><b>Alamat</b><span>Jl. Suka Karya, Desa Tarai Bangun</span></div></div>
+      </div>
+
+      <div class="card s6 reveal" style="--c:var(--blue)">
+        <h3><span class="i">💼</span>Pekerjaan</h3>
+        <div class="tl">
+          <div class="ti" data-e="🏫"><h4>Guru</h4><p>UPT SMP Negeri 8 Tambang</p></div>
+          <div class="ti" data-e="🕌"><h4>Dosen Luar Biasa</h4><p>UIN Sultan Syarif Kasim Riau</p></div>
+          <div class="ti" data-e="🏛️"><h4>Dosen Tetap</h4><p>IKTN Pelalawan</p></div>
+        </div>
+      </div>
+      <div class="card s6 reveal" style="--c:var(--orange)">
+        <h3><span class="i">🎓</span>Pendidikan</h3>
+        <div class="tl">
+          <div class="ti" data-e="🚀"><h4>S3 Program Studi Pendidikan</h4><p>Program Doktor</p><span class="now">⏳ Sedang berjalan</span></div>
+          <div class="ti" data-e="🧬"><h4>S2 Pendidikan Biologi</h4><p>Universitas Riau</p></div>
+          <div class="ti" data-e="🌱"><h4>S1 Pendidikan Biologi</h4><p>Universitas Riau</p></div>
+        </div>
+      </div>
+
+      <div class="card s12 reveal" style="--c:var(--yellow)">
+        <h3><span class="i">🏆</span>Pencapaian</h3>
+        <div class="ach">
+          <div class="ai" style="background:linear-gradient(135deg,#4d96ff,#3b6fd8)"><span class="e">📖</span>Bimtek Literasi</div>
+          <div class="ai" style="background:linear-gradient(135deg,#2ec4b6,#14917f)"><span class="e">🤖</span>Bimtek KKA</div>
+          <div class="ai" style="background:linear-gradient(135deg,#ff9f1c,#e07800)"><span class="e">🎖️</span>NSBPB Angkatan 3</div>
+          <div class="ai" style="background:linear-gradient(135deg,#ff5fa2,#d63d80)"><span class="e">🤝</span>Fasilitator Baik</div>
+          <div class="ai" style="background:linear-gradient(135deg,#8b5cf6,#6d3fd6)"><span class="e">📣</span>Komunitas Bergema</div>
+          <div class="ai" style="background:linear-gradient(135deg,#ff4b4b,#d62a2a)"><span class="e">🌟</span>Sobat Inspiratif ARKAS 2024</div>
+        </div>
+      </div>
+
+      <div class="card s4 reveal" style="--c:var(--pink)">
+        <h3><span class="i">🛠️</span>Keahlian</h3>
+        <div class="sk" style="--c:var(--pink)"><div><span>🎨 Aplikasi Desain</span><span>90%</span></div><div class="bar"><i data-w="90"></i></div></div>
+        <div class="sk" style="--c:var(--blue)"><div><span>🧰 Aplikasi Tools</span><span>82%</span></div><div class="bar"><i data-w="82"></i></div></div>
+        <div class="sk" style="--c:var(--green)"><div><span>✍️ Aplikasi Writing</span><span>77%</span></div><div class="bar"><i data-w="77"></i></div></div>
+      </div>
+      <div class="card s4 reveal" style="--c:var(--orange)">
+        <h3><span class="i">🎯</span>Hobi</h3>
+        <div class="hb"><span>✒️ Writing</span><span>🎮 Gamers</span></div>
+      </div>
+      <div class="card s4 reveal" style="--c:var(--blue)">
+        <h3><span class="i">🌐</span>Media Sosial</h3>
+        <div class="soc">
+          <a href="https://www.facebook.com/search/top?q=Irfan%20Andi%20Gafur" target="_blank" rel="noopener" style="background:#1877f2"><span class="e">📘</span>Irfan Andi</a>
+          <a href="https://www.tiktok.com/@irfan.andi.gafur" target="_blank" rel="noopener" style="background:#111"><span class="e">🎵</span>@irfan.andi.gafur</a>
+          <a href="https://www.instagram.com/irfanandigafur" target="_blank" rel="noopener" style="background:linear-gradient(45deg,#fa7e1e,#d62976,#4f5bd5)"><span class="e">📸</span>@irfanandigafur</a>
+          <span id="ytSoc" style="display:contents"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="em">🎈🦟🧪🌳📚🕋</div>
+  Ruang Belajar Seru · Didesain oleh Irfan Andi Gafur, M.Pd.
+  <small>Penggerak Bergema · Riau, Indonesia</small>
+</footer>
+<button id="toTop" title="Ke atas" onclick="window.scrollTo({top:0,behavior:'smooth'})">⬆️</button>
+
+<script>
+const DATA = {"games":[{"id":"jentik","file":"g_jentik_nyamuk","judul":"Jentik Nyamuk Matematika 3D","mapel":"Matematika","ikon":"🦟","warna":"#f97316","jenjang":"SD","kamera":true,"url":"","desk":"Tepuk atau jentik nyamuk yang membawa jawaban benar. Bisa 1 atau 2 pemain!"},{"id":"balon","file":"g_balon_hitung","judul":"Balon Hitung","mapel":"Matematika","ikon":"🎈","warna":"#ec4899","jenjang":"SD","kamera":true,"url":"","desk":"Sentuh balon berisi jawaban yang benar dengan ujung jari telunjukmu."},{"id":"kubus","file":"g_kubus_ajaib","judul":"Kubus Ajaib","mapel":"Matematika","ikon":"🧊","warna":"#06b6d4","jenjang":"SD–SMP","kamera":true,"url":"","desk":"Buka telapak tangan, kubus terbuka jadi jaring-jaring. Amati luas & volumenya."},{"id":"numerasi","file":"g_lomba_numerasi","judul":"Lomba Numerasi SMP","mapel":"Matematika","ikon":"🧮","warna":"#8b5cf6","jenjang":"SMP","kamera":false,"url":"","desk":"30 soal HOTS numerasi untuk lomba kelas dengan 5 peserta."},{"id":"ekosistem","file":"g_penjaga_ekosistem","judul":"Penjaga Ekosistem: Hutan Lestari","mapel":"IPA","ikon":"🌳","warna":"#22c55e","jenjang":"SD–SMP","kamera":true,"url":"","desk":"Jelajahi hutan 3D, kenali makhluk hidup, padamkan api, tanam pohon, dan bersihkan sungai."},{"id":"jelajah","file":"g_jelajah_ekosistem","judul":"Jelajah Ekosistem 3D","mapel":"IPA","ikon":"🌿","warna":"#10b981","jenjang":"SMP","kamera":true,"url":"","desk":"Kuis HOTS ekosistem, jawab dengan menunjukkan jari ke kamera."},{"id":"lebah","file":"g_museum_lebah","judul":"Museum Anatomi Lebah 3D","mapel":"IPA","ikon":"🐝","warna":"#eab308","jenjang":"SMP","kamera":true,"url":"","desk":"Bedah anatomi Apis mellifera di museum 3D dengan gerakan tangan."},{"id":"burung","file":"g_burung_kepak","judul":"Kepak Sayap Burung","mapel":"IPA","ikon":"🐦","warna":"#0ea5e9","jenjang":"SD","kamera":true,"url":"","desk":"Jadilah burung! Kepakkan kedua tanganmu untuk terbang melewati tiang."},{"id":"ujimakanan","file":"g_uji_makanan_3d","judul":"Lab Virtual 3D: Uji Makanan","mapel":"IPA","ikon":"🧪","warna":"#f43f5e","jenjang":"SMP","kamera":true,"url":"","desk":"Uji amilum, glukosa, protein, dan lemak di laboratorium 3D dengan panduan suara."},{"id":"ujiar","file":"g_uji_makanan_ar","judul":"Lab AR: Uji Makanan","mapel":"IPA","ikon":"🔬","warna":"#d946ef","jenjang":"SMP","kamera":true,"url":"","desk":"Praktikum uji makanan dengan latar kamera (augmented reality)."},{"id":"kandungan","file":"g_kandungan_makanan","judul":"Praktikum Uji Kandungan Makanan","mapel":"IPA","ikon":"⚗️","warna":"#6366f1","jenjang":"SMP","kamera":true,"url":"","desk":"Praktikum IPA kelas VIII di meja lab 3D, ada mode VR dan pemandu suara."},{"id":"jualbeli","file":"g_jual_beli","judul":"Praktikum Transaksi Jual Beli 3D","mapel":"IPS","ikon":"💰","warna":"#f59e0b","jenjang":"SMP","kamera":true,"url":"","desk":"Jadi kasir! Scan barang, hitung total, dan layani pembeli."},{"id":"pasar","file":"g_petualangan_pasar","judul":"Petualangan Pasar","mapel":"IPS","ikon":"🛒","warna":"#ef4444","jenjang":"SD","kamera":false,"url":"","desk":"Belajar jual beli di pasar tradisional dan pasar modern."},{"id":"literasi","file":"g_lomba_literasi","judul":"Lomba Literasi SMP","mapel":"Literasi","ikon":"📖","warna":"#3b82f6","jenjang":"SMP","kamera":false,"url":"","desk":"30 soal HOTS literasi berbasis skenario dunia nyata untuk 5 peserta."},{"id":"pojokbaca","file":"g_pojok_baca","judul":"Pojok Baca 3D Interaktif","mapel":"Literasi","ikon":"📚","warna":"#14b8a6","jenjang":"SD–SMP","kamera":true,"url":"","desk":"Kenali 8 komponen wajib pojok baca kelas untuk Gerakan Literasi Sekolah."},{"id":"manasik","file":"g_manasik","judul":"Simulasi Manasik Umroh & Haji 3D","mapel":"Agama","ikon":"🕋","warna":"#a16207","jenjang":"SD–SMP","kamera":true,"url":"","desk":"Belajar tata cara ibadah umroh dan haji secara interaktif dalam dunia 3D."}],"videos":["K_ZS2iC0W7I","TwZbMOtBAjw","tU9lWePObXo"],"channels":[{"nama":"Irfan Hyun","handle":"@irfanhyun3351","url":"https://youtube.com/@irfanhyun3351?si=KMFl6R8eAo79JM5J"},{"nama":"Irfan Andi Gafur","handle":"@irfanandigafur2198","url":"https://www.youtube.com/@irfanandigafur2198"}],"ghBase":"","isStatic":true,"url":""};
+const MAPEL = {
+  'Semua':      { ikon:'🌈', warna:'#2b2257' },
+  'Matematika': { ikon:'🔢', warna:'#f97316' },
+  'IPA':        { ikon:'🔬', warna:'#22c55e' },
+  'IPS':        { ikon:'🌏', warna:'#ef4444' },
+  'Literasi':   { ikon:'📖', warna:'#3b82f6' },
+  'Agama':      { ikon:'🕌', warna:'#a16207' }
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cur = 'Semua';
+
+function gameLink(g){
+  if (g.url) return g.url;                                                  // link khusus (mis. Netlify)
+  if (DATA.ghBase) return DATA.ghBase + '/games/' + g.file + '.html';       // GitHub Pages (kamera aktif)
+  if (DATA.isStatic) return 'games/' + g.file + '.html';                    // versi GitHub Pages penuh
+  return DATA.url + '?game=' + encodeURIComponent(g.id);                    // dari Apps Script
+}
+
+function renderFilters(){
+  const counts = { Semua: DATA.games.length };
+  DATA.games.forEach(g => counts[g.mapel] = (counts[g.mapel] || 0) + 1);
+  const keys = Object.keys(MAPEL).filter(k => counts[k]);
+  Object.keys(counts).forEach(k => { if(!MAPEL[k]){ MAPEL[k] = { ikon:'⭐', warna:'#8b5cf6' }; keys.push(k); } });
+  document.getElementById('filters').innerHTML = keys.map(k =>
+    `<button class="chip ${k===cur?'on':''}" style="--c:${MAPEL[k].warna}" data-k="${esc(k)}">${MAPEL[k].ikon} ${esc(k)} <small>(${counts[k]})</small></button>`).join('');
+  document.querySelectorAll('#filters .chip').forEach(b => b.onclick = () => { cur = b.dataset.k; renderFilters(); renderGames(); });
+}
+
+function renderGames(){
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const list = DATA.games.filter(g => (cur === 'Semua' || g.mapel === cur) &&
+    (!q || (g.judul + ' ' + g.desk + ' ' + g.mapel).toLowerCase().includes(q)));
+  document.getElementById('empty').style.display = list.length ? 'none' : 'block';
+  document.getElementById('games').innerHTML = list.map((g, i) => `
+    <div class="gc" style="--c:${g.warna};animation-delay:${i*0.04}s">
+      <div class="top"><span class="mp">${MAPEL[g.mapel] ? MAPEL[g.mapel].ikon : '⭐'} ${esc(g.mapel)}</span><span class="jj">${esc(g.jenjang)}</span><span class="em">${g.ikon}</span></div>
+      <div class="bd">
+        <h3>${esc(g.judul)}</h3>
+        <p>${esc(g.desk)}</p>
+        <div class="tags">${g.kamera ? '<span class="tg cam">📷 Kamera</span>' : '<span class="tg">👆 Sentuh / Klik</span>'}<span class="tg">🎮 Interaktif</span></div>
+        <a class="play" href="${esc(gameLink(g))}" target="_blank" rel="noopener">▶ Main Sekarang</a>
+      </div>
+    </div>`).join('');
+}
+
+function renderVideos(){
+  document.getElementById('videos').innerHTML = DATA.videos.map((id, i) => `
+    <div class="vc" style="animation-delay:${i*0.08}s">
+      <div class="vth" data-id="${esc(id)}"><img src="https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg" alt="Video ${i+1}" loading="lazy"><span class="pb"></span></div>
+      <div class="bd"><h3 id="vt${i}">🎬 Video Pembelajaran ${i+1}</h3><div class="ch">📺 YouTube</div></div>
+    </div>`).join('');
+  document.querySelectorAll('.vth').forEach(el => el.onclick = () => {
+    el.onclick = null;
+    el.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${el.dataset.id}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  });
+  // Ambil judul video otomatis (bila gagal, judul bawaan tetap tampil)
+  DATA.videos.forEach((id, i) => {
+    fetch('https://noembed.com/embed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id))
+      .then(r => r.json()).then(j => { if (j && j.title) document.getElementById('vt' + i).textContent = '🎬 ' + j.title; }).catch(() => {});
+  });
+  document.getElementById('channels').innerHTML = DATA.channels.map((c, i) => `
+    <div class="yt reveal in">
+      <div class="lgo"></div>
+      <div><h3>Channel YouTube ${esc(c.nama)}</h3><p>${esc(c.handle)} · ${i ? 'Video pembelajaran & kegiatan lainnya 📚' : 'Tonton video lainnya dan jangan lupa subscribe! 🔔'}</p></div>
+      <a class="btn ${i ? 'b-or' : 'b-re'}" href="${esc(c.url)}" target="_blank" rel="noopener">🔔 Kunjungi Channel</a>
+    </div>`).join('');
+  document.getElementById('ytSoc').innerHTML = DATA.channels.map(c =>
+    `<a href="${esc(c.url)}" target="_blank" rel="noopener" style="background:#ff0000"><span class="e">▶️</span>${esc(c.handle)}</a>`).join('');
+}
+
+function countUp(id, n){ const el = document.getElementById(id); let k = 0; const t = setInterval(() => { el.textContent = ++k; if (k >= n) clearInterval(t); }, 60); if (!n) clearInterval(t); }
+
+renderFilters(); renderGames(); renderVideos();
+document.getElementById('q').addEventListener('input', renderGames);
+countUp('nGame', DATA.games.length);
+countUp('nMapel', new Set(DATA.games.map(g => g.mapel)).size);
+countUp('nVideo', DATA.videos.length);
+
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); e.target.querySelectorAll('.bar i').forEach(b => b.style.width = b.dataset.w + '%'); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+const secs = ['beranda','game','video','biodata'];
+window.addEventListener('scroll', () => {
+  let a = 'beranda';
+  secs.forEach(s => { const el = document.getElementById(s); if (el.getBoundingClientRect().top < 140) a = s; });
+  document.querySelectorAll('.nl a').forEach(x => x.classList.toggle('on', x.dataset.s === a));
+  document.getElementById('toTop').style.display = scrollY > 500 ? 'block' : 'none';
+}, { passive: true });
+document.querySelector('.nl a').classList.add('on');
+</script>
+</body>
+</html>

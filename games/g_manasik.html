@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Simulasi Manasik Umroh & Haji 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--g:#0f6b4f;--g2:#0a4a37;--gold:#d9a521;--gold2:#f3c94b;--cream:#fffaf0;--ink:#16302a;--red:#c0392b}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b2a22;font-family:'Nunito',system-ui,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
+#view canvas{display:block}
+button{font-family:inherit;cursor:pointer}
+.hide{display:none!important}
+/* HUD */
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start;z-index:5;pointer-events:none}
+.chip{pointer-events:auto;background:rgba(255,250,240,.93);border-radius:16px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2);border:2px solid rgba(217,165,33,.7)}
+#stageChip b{display:block;font-size:15px;color:var(--g2)}
+#stageChip span{font-size:12px;color:#5b6f68}
+#btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;pointer-events:auto;max-width:60vw}
+.ib{width:42px;height:42px;border-radius:50%;border:2px solid rgba(217,165,33,.8);background:rgba(255,250,240,.93);font-size:19px;box-shadow:0 3px 10px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center}
+.ib.on{background:var(--g);color:#fff}
+#obj{position:fixed;top:70px;left:10px;z-index:5;max-width:min(380px,70vw);background:rgba(10,74,55,.9);color:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25);border-left:5px solid var(--gold2)}
+#obj .t{font-weight:800;font-size:15px;line-height:1.3}
+#obj .s{font-size:12.5px;opacity:.9;margin-top:4px}
+#bar{height:8px;background:rgba(255,255,255,.2);border-radius:6px;margin-top:7px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .3s}
+#inv{font-size:12.5px;margin-top:5px;color:var(--gold2);font-weight:800}
+#prompt{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:6;background:rgba(255,250,240,.96);border:3px solid var(--gold);color:var(--g2);font-weight:900;padding:10px 18px;border-radius:30px;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.25);text-align:center;max-width:90vw;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:translateX(-50%) scale(1.04)}}
+#toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-160%);z-index:8;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+.tst{background:rgba(10,74,55,.95);color:#fff;padding:10px 18px;border-radius:14px;font-weight:800;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:86vw;text-align:center;animation:tin .3s}
+.tst.warn{background:rgba(192,57,43,.95)}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}}
+#doa{position:fixed;left:10px;bottom:10px;z-index:5;width:min(420px,calc(100vw - 150px));background:rgba(255,250,240,.96);border-radius:16px;padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);border-top:5px solid var(--g)}
+#doa .h{display:flex;justify-content:space-between;align-items:center;font-weight:900;color:var(--g);font-size:13px}
+#doa .h button{border:none;background:none;font-size:18px;margin-left:6px}
+#doa .ar{font-family:'Amiri',serif;font-size:24px;direction:rtl;text-align:right;line-height:1.8;color:#0b2a22;margin:4px 0}
+#doa .la{font-style:italic;font-size:13px;color:#3d5a51}
+#doa .id{font-size:12.5px;color:#55655f;margin-top:3px}
+body.touch #doa{bottom:auto;top:auto;bottom:170px;width:min(400px,calc(100vw - 20px))}
+#map{position:fixed;right:10px;top:110px;z-index:5;width:140px;height:140px;border-radius:50%;border:3px solid rgba(217,165,33,.85);background:rgba(255,250,240,.85);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+/* touch controls */
+#joy{position:fixed;left:22px;bottom:22px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.22);border:3px solid rgba(255,255,255,.6);z-index:6;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,250,240,.95);border:3px solid var(--gold);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+#act{position:fixed;right:22px;bottom:30px;width:86px;height:86px;border-radius:50%;z-index:6;border:4px solid #fff;background:radial-gradient(circle at 35% 30%,var(--gold2),var(--gold));font-weight:900;color:#3a2a00;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#run{position:fixed;right:118px;bottom:36px;width:56px;height:56px;border-radius:50%;z-index:6;border:3px solid #fff;background:rgba(255,250,240,.9);font-size:22px}
+#run.on{background:var(--g)}
+#cam{position:fixed;right:10px;bottom:130px;z-index:6;width:176px;border-radius:12px;overflow:hidden;border:3px solid var(--gold);background:#000;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#cam video,#cam canvas{width:176px;height:132px;display:block;transform:scaleX(-1)}
+#cam canvas{position:absolute;left:0;top:0}
+#cam .st{position:absolute;left:0;right:0;bottom:0;background:rgba(10,74,55,.85);color:#fff;font-size:12px;font-weight:800;text-align:center;padding:3px}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(5,30,22,.55);backdrop-filter:blur(3px);padding:14px}
+.card{background:var(--cream);border-radius:22px;max-width:640px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4);border:3px solid var(--gold);position:relative}
+.card .hd{background:linear-gradient(135deg,var(--g),var(--g2));color:#fff;padding:16px 20px;border-radius:18px 18px 0 0}
+.card .hd h2{font-size:21px;font-weight:900}
+.card .hd p{font-size:13px;opacity:.9;margin-top:3px}
+.card .bd{padding:16px 20px;font-size:15px;line-height:1.55}
+.card .bd p{margin-bottom:9px}
+.card .ft{padding:0 20px 18px;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.btn{border:none;border-radius:14px;padding:11px 20px;font-weight:900;font-size:15px;background:var(--g);color:#fff;box-shadow:0 4px 0 var(--g2)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--g2)}
+.btn.gold{background:var(--gold);color:#2e2100;box-shadow:0 4px 0 #9c7410}
+.btn.ghost{background:#e7efe9;color:var(--g2);box-shadow:0 4px 0 #c4d4ca}
+.opt{display:block;width:100%;text-align:left;border:2px solid #d6e3dc;background:#fff;border-radius:14px;padding:11px 14px;margin:7px 0;font-size:15px;font-weight:700;color:var(--ink)}
+.opt:hover{border-color:var(--g)}
+.opt.ok{background:#d8f5e4;border-color:#27ae60}
+.opt.no{background:#fde2df;border-color:var(--red);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.exp{background:#fff7dd;border-left:4px solid var(--gold);padding:9px 12px;border-radius:8px;font-size:14px;margin-top:8px}
+/* menu */
+#menu{background:radial-gradient(ellipse at top,#16805f,#063326 70%);backdrop-filter:none}
+#menu .card{max-width:720px}
+.title{text-align:center;padding:22px 20px 6px}
+.title .ar{font-family:'Amiri',serif;font-size:30px;color:var(--gold)}
+.title h1{font-size:28px;font-weight:900;color:var(--g2);line-height:1.15}
+.title p{color:#5b6f68;font-size:14px;margin-top:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
+.pick{flex:1;min-width:140px;border:3px solid #d6e3dc;background:#fff;border-radius:16px;padding:12px;text-align:center;font-weight:800;font-size:15px;color:var(--ink)}
+.pick .e{font-size:30px;display:block}
+.pick small{display:block;font-weight:600;color:#6b7d76;font-size:12px}
+.pick.sel{border-color:var(--g);background:#e5f6ee;box-shadow:0 0 0 3px rgba(15,107,79,.2)}
+label.l{font-weight:900;color:var(--g2);font-size:14px;display:block}
+input.in,select.in{width:100%;border:2px solid #d6e3dc;border-radius:12px;padding:10px 12px;font-size:15px;font-family:inherit;margin:6px 0 12px;background:#fff}
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;font-size:13px;margin-bottom:12px}
+.ctrl div{background:#eef5f1;border-radius:12px;padding:9px 11px}
+.ctrl b{color:var(--g2)}
+kbd{background:#fff;border:1px solid #bbb;border-bottom-width:3px;border-radius:5px;padding:0 5px;font-family:inherit;font-weight:800;font-size:12px}
+.credit{text-align:center;font-size:12.5px;color:#6b7d76;padding:4px 0 16px}
+#fade{position:fixed;inset:0;background:#06261c;z-index:15;opacity:0;pointer-events:none;transition:opacity .45s;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:20px;text-align:center;padding:20px}
+#fade.on{opacity:1}
+.stars{font-size:38px;text-align:center;letter-spacing:4px}
+.cert{border:4px double var(--gold);border-radius:16px;padding:16px;text-align:center;background:#fffdf5}
+.cert h3{font-size:22px;color:var(--g2)}
+@media (max-width:600px){
+ #obj{top:64px;max-width:62vw;padding:8px 10px}#obj .t{font-size:13px}#obj .s{font-size:11.5px}
+ #map{width:104px;height:104px;top:auto;bottom:250px}
+ .ib{width:36px;height:36px;font-size:16px}
+ #stageChip b{font-size:13px}
+ .title h1{font-size:22px}
+ #doa .ar{font-size:20px}
+ #prompt{bottom:178px;font-size:14px}
+}
+</style>
+</head>
+<body>
+<div id="view"></div>
+
+<!-- HUD -->
+<div id="hud" class="hide">
+ <div id="top">
+  <div class="chip" id="stageChip"><b>Tahap</b><span>-</span></div>
+  <div id="btns">
+   <button class="ib" id="bGuide" title="Panduan tahap ini">📖</button>
+   <button class="ib on" id="bSound" title="Suara">🔊</button>
+   <button class="ib" id="bHand" title="Sensor tangan (kamera)">✋</button>
+   <button class="ib" id="bJoy" title="Joystick layar">🕹️</button>
+   <button class="ib" id="bView" title="Ganti sudut kamera">🎥</button>
+   <button class="ib" id="bSkip" title="Lewati tahap">⏭</button>
+   <button class="ib" id="bMenu" title="Menu utama">🏠</button>
+  </div>
+ </div>
+ <div id="obj"><div class="t" id="objT">-</div><div class="s" id="objS"></div><div id="bar"><i></i></div><div id="inv"></div></div>
+ <canvas id="map" width="280" height="280"></canvas>
+ <div id="doa" class="hide"><div class="h"><span id="doaT">Doa</span><span><button id="doaSay" title="Dengarkan">🔊</button><button id="doaX" title="Tutup">✕</button></span></div><div class="ar" id="doaAr"></div><div class="la" id="doaLa"></div><div class="id" id="doaId"></div></div>
+ <div id="joy" class="hide"><div id="knob"></div></div>
+ <button id="run" class="hide" title="Jalan cepat">🏃</button>
+ <button id="act">✋<br>AKSI</button>
+ <div id="cam" class="hide"><video id="vid" playsinline muted></video><canvas id="camc" width="320" height="240"></canvas><div class="st" id="camSt">Memuat…</div></div>
+</div>
+<div id="prompt" class="hide"></div>
+<div id="toast"></div>
+<div id="fade"></div>
+<div id="modal" class="ov hide"><div class="card" id="modalCard"></div></div>
+
+<!-- MENU -->
+<div id="menu" class="ov">
+ <div class="card">
+  <div class="title">
+   <div class="ar">لَبَّيْكَ اللّٰهُمَّ لَبَّيْكَ</div>
+   <h1>Simulasi Manasik<br>Umroh &amp; Haji 3D</h1>
+   <p>Belajar tata cara ibadah umroh dan haji secara interaktif · Kelas 5 SD – SMP</p>
+  </div>
+  <div class="bd">
+   <label class="l">Nama kamu</label>
+   <input class="in" id="nm" maxlength="30" placeholder="Tulis namamu…">
+   <label class="l">Pilih tokoh</label>
+   <div class="row" id="gRow">
+    <button class="pick sel" data-g="m"><span class="e">👳‍♂️</span>Laki-laki<small>Ihram 2 helai kain putih</small></button>
+    <button class="pick" data-g="f"><span class="e">🧕</span>Perempuan<small>Pakaian putih menutup aurat</small></button>
+   </div>
+   <label class="l">Pilih ibadah</label>
+   <div class="row" id="mRow">
+    <button class="pick sel" data-m="umrah"><span class="e">🕋</span>Umroh<small>Ihram · Tawaf · Sa'i · Tahallul</small></button>
+    <button class="pick" data-m="haji"><span class="e">⛺</span>Haji (Tamattu')<small>Arafah · Muzdalifah · Mina · Tawaf</small></button>
+   </div>
+   <div class="row" style="margin-top:0">
+    <div style="flex:2;min-width:200px"><label class="l">Mulai dari tahap</label><select class="in" id="stSel"></select></div>
+    <div style="flex:1;min-width:140px"><label class="l">Grafis</label><select class="in" id="qSel"><option value="1">Normal</option><option value="0.5">Ringan (HP lama)</option></select></div>
+   </div>
+   <label class="l">Cara bermain</label>
+   <div class="ctrl">
+    <div><b>⌨️ Keyboard</b><br><kbd>↑</kbd><kbd>↓</kbd> maju/mundur, <kbd>←</kbd><kbd>→</kbd> belok. <kbd>Spasi</kbd>/<kbd>E</kbd> = Aksi, <kbd>Shift</kbd> = jalan cepat</div>
+    <div><b>🕹️ Joystick</b><br>Joystick layar (HP/tablet) atau gamepad USB/Bluetooth. Tombol A = Aksi</div>
+    <div><b>✋ Sensor tangan</b><br>Tekan ✋, izinkan kamera. Gerakkan telapak tangan ke atas/bawah/kiri/kanan. <b>Kepalkan tangan</b> = Aksi</div>
+   </div>
+  </div>
+  <div class="ft" style="justify-content:center"><button class="btn gold" id="startBtn" style="font-size:18px;padding:14px 34px">▶ Mulai Bermain</button></div>
+  <div class="credit">Didesain oleh Irfan Andi Gafur, M.Pd.</div>
+ </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const rand=(a,b)=>a+Math.random()*(b-a);
+const V=(x,z)=>({x,z});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const now=()=>performance.now()/1000;
+const isTouch=('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches;
+if(isTouch) document.body.classList.add('touch');
+
+/* ================= STATE ================= */
+const S={mode:'umrah',gender:'m',name:'',plan:[],stageIdx:0,steps:[],stepIdx:0,inStage:false,busy:false,lockMove:false,modal:false,
+ obstacles:[],npcs:[],mapItems:[],bounds:null,map:{cx:0,cz:0,sc:0.3},sound:true,stars:0,total:0,pebbles:0,npcMul:1,camMode:0,speedMul:1,run:false,promptText:null,jam:{}};
+const P={x:0,z:0,h:0,moving:false,speed:0,idlePose:'idle'};
+const T={},SA={};
+
+/* ================= RENDERER ================= */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setSize(innerWidth,innerHeight);
+$('#view').appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,700);
+camera.position.set(0,8,20);
+const hemi=new THREE.HemisphereLight(0xffffff,0xb8a27a,0.85);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,0.8);sun.position.set(40,70,30);scene.add(sun);
+let world=new THREE.Group();scene.add(world);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
+/* ================= MATERIALS / HELPERS ================= */
+const MC={};
+function M(c){const k='l'+c;if(!MC[k]){MC[k]=new THREE.MeshLambertMaterial({color:c});MC[k].userData.shared=true;}return MC[k];}
+function MB(c){const k='b'+c;if(!MC[k]){MC[k]=new THREE.MeshBasicMaterial({color:c});MC[k].userData.shared=true;}return MC[k];}
+function canvasTex(w,h,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t;}
+function texRep(t,rx,ry){const c=t.clone();c.needsUpdate=true;c.repeat.set(rx,ry);return c;}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+const TX={};
+function initTextures(){
+ TX.sand=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let i=0;i<1400;i++){const v=200+Math.random()*55|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(Math.random()*w,Math.random()*h,2,2);}});
+ TX.tile=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#ebe6dc';g.fillRect(0,0,w,h);g.strokeStyle='#dcd6ca';g.lineWidth=3;g.strokeRect(0,0,w,h);g.strokeStyle='rgba(180,170,150,.25)';g.lineWidth=1;for(let i=0;i<6;i++){g.beginPath();g.moveTo(Math.random()*w,0);g.bezierCurveTo(Math.random()*w,h/3,Math.random()*w,h*2/3,Math.random()*w,h);g.stroke();}});
+ const arch=(base,dark,trim)=>canvasTex(256,256,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let row=0;row<2;row++){const y0=row*h*0.47+h*0.06,aw=w*0.6,x0=w*0.2,ah=h*0.37;g.fillStyle=dark;g.beginPath();g.moveTo(x0,y0+ah);g.lineTo(x0,y0+aw/2);g.arc(x0+aw/2,y0+aw/2,aw/2,Math.PI,0);g.lineTo(x0+aw,y0+ah);g.closePath();g.fill();g.fillStyle=trim;g.fillRect(0,y0+ah,w,7);g.fillRect(0,y0-8,w,4);}});
+ TX.arch=arch('#e9dfc9','#5b4a35','#cdbd9b');
+ TX.archW=arch('#f5f1e8','#8b7a62','#ded4c0');
+ TX.win=canvasTex(64,64,(g)=>{g.fillStyle='#e6dac2';g.fillRect(0,0,64,64);g.fillStyle='#46698a';g.fillRect(9,9,19,24);g.fillRect(36,9,19,24);g.fillStyle='#cfc0a2';g.fillRect(0,42,64,5);});
+ TX.kiswah=canvasTex(64,64,(g)=>{g.fillStyle='#0d0d0d';g.fillRect(0,0,64,64);g.strokeStyle='#222';g.lineWidth=2;g.beginPath();g.moveTo(32,4);g.lineTo(60,32);g.lineTo(32,60);g.lineTo(4,32);g.closePath();g.stroke();});
+ TX.band=canvasTex(256,32,(g,w,h)=>{g.fillStyle='#c9a23a';g.fillRect(0,0,w,h);g.strokeStyle='#8a6a1c';g.lineWidth=2;for(let x=0;x<w;x+=16){g.beginPath();g.arc(x+8,h/2,6,0,Math.PI*1.6);g.stroke();}g.fillStyle='#e8c766';g.fillRect(0,0,w,3);g.fillRect(0,h-3,w,3);});
+ TX.stone=canvasTex(64,64,(g)=>{g.fillStyle='#8f8a82';g.fillRect(0,0,64,64);for(let i=0;i<200;i++){const v=110+Math.random()*60|0;g.fillStyle=`rgb(${v},${v-4},${v-8})`;g.fillRect(Math.random()*64,Math.random()*64,3,3);}});
+ TX.carpet=canvasTex(64,64,(g)=>{g.fillStyle='#8e1f2c';g.fillRect(0,0,64,64);g.strokeStyle='#d9a521';g.lineWidth=3;g.strokeRect(6,6,52,52);g.fillStyle='#1e6b4a';g.fillRect(24,24,16,16);});
+}
+function makeLabel(text,o={}){const fs=o.size||46;const c=document.createElement('canvas');const g=c.getContext('2d');const font=`900 ${fs}px Nunito, sans-serif`;g.font=font;const tw=g.measureText(text).width;c.width=Math.ceil(tw+44);c.height=fs+30;g.font=font;g.fillStyle=o.bg||'rgba(10,74,55,.9)';rr(g,2,2,c.width-4,c.height-4,20);g.fill();g.strokeStyle=o.border||'rgba(243,201,75,.95)';g.lineWidth=4;g.stroke();g.fillStyle=o.color||'#fff';g.textBaseline='middle';g.fillText(text,22,c.height/2+2);
+ const t=new THREE.CanvasTexture(c);const m=new THREE.SpriteMaterial({map:t,transparent:true,depthTest:o.depthTest!==false,fog:false});const s=new THREE.Sprite(m);const sc=(o.scale||1)*0.011;s.scale.set(c.width*sc,c.height*sc,1);s.renderOrder=o.depthTest===false?10:1;return s;}
+function addLabel(text,x,y,z,o){const s=makeLabel(text,o);s.position.set(x,y,z);world.add(s);return s;}
+function textTex(text,bg,fg,aspect){const H=128,W=Math.round(H*aspect);const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,W,H);g.strokeStyle='#fff';g.lineWidth=6;g.strokeRect(6,6,W-12,H-12);let fs=58;g.font=`900 ${fs}px Nunito, sans-serif`;while(g.measureText(text).width>W-36&&fs>16){fs-=2;g.font=`900 ${fs}px Nunito, sans-serif`;}g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.fillText(text,W/2,H/2+3);return new THREE.CanvasTexture(c);}
+function box(w,h,d,c,x,y,z,o={}){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),o.mat||M(c));m.position.set(x,y,z);if(o.ry)m.rotation.y=o.ry;(o.parent||world).add(m);return m;}
+function cyl(rt,rb,h,c,x,y,z,o={}){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,o.seg||16,1,!!o.open),o.mat||M(c));m.position.set(x,y,z);(o.parent||world).add(m);return m;}
+function obsBox(x,z,hw,hd){S.obstacles.push({t:'b',x,z,hw,hd});}
+function obsC(x,z,r){S.obstacles.push({t:'c',x,z,r});}
+function ground(color,tex,size=800){const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshLambertMaterial({color,map:tex?texRep(tex,size/6,size/6):null}));m.rotation.x=-Math.PI/2;world.add(m);return m;}
+function plane(w,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);world.add(m);return m;}
+
+/* ================= SKY ================= */
+const skyC=document.createElement('canvas');skyC.width=4;skyC.height=256;
+const skyTex=new THREE.CanvasTexture(skyC);
+const sky=new THREE.Mesh(new THREE.SphereGeometry(500,32,16),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,fog:false,depthWrite:false}));
+scene.add(sky);
+function drawSky(top,mid,bot){const g=skyC.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,top);gr.addColorStop(0.42,mid);gr.addColorStop(0.5,bot);gr.addColorStop(1,bot);g.fillStyle=gr;g.fillRect(0,0,4,256);skyTex.needsUpdate=true;}
+function setSky(top,mid,bot,fog,near,far){drawSky(top,mid,bot);scene.fog=new THREE.Fog(fog,near,far);renderer.setClearColor(fog);}
+function setLight(h,s,pos,hc=0xffffff,gc=0xb8a27a,sc=0xffffff){hemi.intensity=h;hemi.color.set(hc);hemi.groundColor.set(gc);sun.intensity=s;sun.color.set(sc);sun.position.set(...pos);}
+function lerpColor(a,b,t){const ca=new THREE.Color(a),cb=new THREE.Color(b);return '#'+ca.lerp(cb,t).getHexString();}
+
+/* ================= PERSON (Tokoh) ================= */
+const G={leg:new THREE.CylinderGeometry(0.075,0.065,0.85,8),foot:new THREE.BoxGeometry(0.13,0.07,0.26),izar:new THREE.CylinderGeometry(0.27,0.31,0.62,10),
+ torso:new THREE.CylinderGeometry(0.25,0.23,0.58,10),arm:new THREE.CylinderGeometry(0.062,0.055,0.6,8),hand:new THREE.SphereGeometry(0.065,8,6),
+ head:new THREE.SphereGeometry(0.15,12,10),hair:new THREE.SphereGeometry(0.156,12,8,0,Math.PI*2,0,Math.PI*0.5),robe:new THREE.CylinderGeometry(0.23,0.42,1.3,12),
+ khimar:new THREE.ConeGeometry(0.4,0.55,14,1,true),hijab:new THREE.SphereGeometry(0.175,12,10),face:new THREE.SphereGeometry(0.13,12,10),
+ shadow:new THREE.CircleGeometry(0.42,16),shirt:new THREE.CylinderGeometry(0.27,0.3,0.75,10),peci:new THREE.CylinderGeometry(0.145,0.15,0.1,12),
+ pebble:new THREE.DodecahedronGeometry(0.13,0),leaf:new THREE.BoxGeometry(3,0.06,0.6)};
+G.leg.translate(0,-0.425,0);G.arm.translate(0,-0.3,0);G.leaf.translate(1.5,0,0);
+Object.values(G).forEach(g=>g.userData.shared=true);
+const SHADOW=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.22,depthWrite:false});SHADOW.userData.shared=true;
+const SKINS=[0xc68b59,0x8d5524,0xe0ac69,0xf1c27d,0xa16e4b,0x7b4b2a,0xd9a377];
+const CLOTH=[0x3b5b8c,0x4a7c59,0x8c6b3b,0x6b4f7a,0x5d6d7e];
+const HIJAB=[0xe9e1d0,0x9bb7d4,0xd8c3a5,0xb9a6c9];
+function makePerson(o={}){
+ const p={female:!!o.female,phase:Math.random()*6,pose:'idle',poseT:Math.random()*9,cloth:o.cloth||CLOTH[Math.random()*CLOTH.length|0],hijabColor:o.hijabColor||HIJAB[Math.random()*HIJAB.length|0]};
+ const root=new THREE.Group();p.root=root;const skin=M(o.skin||0xc68b59),W=M(0xf8f8f3);
+ const sh=new THREE.Mesh(G.shadow,SHADOW);sh.rotation.x=-Math.PI/2;sh.position.y=0.03;root.add(sh);
+ const body=new THREE.Group();root.add(body);p.body=body;
+ const hip=new THREE.Group();hip.position.y=0.9;body.add(hip);
+ const mkLeg=x=>{const g=new THREE.Group();g.position.x=x;hip.add(g);const l=new THREE.Mesh(G.leg,skin);g.add(l);const f=new THREE.Mesh(G.foot,M(0x5a3a22));f.position.set(0,-0.86,0.05);g.add(f);return[g,l];};
+ [p.legL,p.legLm]=mkLeg(0.12);[p.legR,p.legRm]=mkLeg(-0.12);
+ const up=new THREE.Group();hip.add(up);p.upper=up;
+ p.torso=new THREE.Mesh(G.torso,W);p.torso.position.y=0.29;up.add(p.torso);
+ const head=new THREE.Group();head.position.y=0.73;up.add(head);
+ const mkArm=x=>{const g=new THREE.Group();g.position.set(x,0.52,0);up.add(g);const a=new THREE.Mesh(G.arm,W);g.add(a);const h=new THREE.Mesh(G.hand,skin);h.position.y=-0.63;g.add(h);return[g,a];};
+ [p.armL,p.armLm]=mkArm(0.31);[p.armR,p.armRm]=mkArm(-0.31);
+ if(p.female){
+  p.robe=new THREE.Mesh(G.robe,W);p.robe.position.y=-0.22;hip.add(p.robe);
+  const face=new THREE.Mesh(G.face,skin);face.position.set(0,-0.01,0.055);head.add(face);
+  p.hijab=new THREE.Mesh(G.hijab,W);p.hijab.position.set(0,0.01,-0.02);head.add(p.hijab);
+  p.khimar=new THREE.Mesh(G.khimar,W);p.khimar.position.y=-0.22;head.add(p.khimar);
+ }else{
+  p.izar=new THREE.Mesh(G.izar,W);p.izar.position.y=-0.25;hip.add(p.izar);
+  p.shirt=new THREE.Mesh(G.shirt,W);p.shirt.position.y=0.12;up.add(p.shirt);
+  head.add(new THREE.Mesh(G.head,skin));
+  p.hair=new THREE.Mesh(G.hair,M(0x1d1610));p.hair.position.set(0,0.015,-0.01);head.add(p.hair);
+  p.peci=new THREE.Mesh(G.peci,M(0x222222));p.peci.position.y=0.12;head.add(p.peci);
+ }
+ p.setIhram=v=>{p.ihram=v;const C=v?W:M(p.cloth);
+  if(p.female){p.robe.material=C;p.torso.material=C;p.armLm.material=C;p.armRm.material=C;p.legLm.material=C;p.legRm.material=C;const H=v?W:M(p.hijabColor);p.hijab.material=H;p.khimar.material=H;}
+  else{p.izar.visible=v;p.shirt.visible=!v;p.peci.visible=!v;p.shirt.material=C;p.torso.material=C;p.armLm.material=C;p.armRm.material=v?skin:C;const L=v?skin:M(0x2f3640);p.legLm.material=L;p.legRm.material=L;}};
+ p.setBald=b=>{if(p.hair)p.hair.visible=!b;};
+ p.setIhram(o.ihram!==false);
+ root.scale.setScalar(o.scale||1);
+ return p;
+}
+function animPerson(p,dt,sp){
+ p.poseT+=dt;let lL=0,lR=0,aL=0,aR=0,zL=0,zR=0,up=0,by=0,bz=0;const walk=sp>0.15;
+ if(walk){p.phase+=dt*sp*3.0;const s=Math.sin(p.phase),amp=Math.min(1,sp/1.4)*0.6;lL=s*amp;lR=-s*amp;aL=-s*amp*0.7;aR=s*amp*0.7;by=Math.abs(Math.sin(p.phase))*0.035;}
+ else switch(p.pose){
+  case 'doa':aL=aR=-1.25;zL=-0.35;zR=0.35;break;
+  case 'istilam':aR=-1.9;zR=0.1;break;
+  case 'sit':lL=lR=-1.45;by=-0.6;aL=aR=-0.45;break;
+  case 'sitdoa':lL=lR=-1.45;by=-0.6;aL=aR=-1.25;zL=-0.35;zR=0.35;break;
+  case 'lie':bz=1.5;by=0.12;aL=aR=-0.2;break;
+  case 'drink':aR=-2.1;zR=0.5;break;
+  case 'salat':{const t=p.poseT%9;if(t<3){aL=aR=-0.75;zL=-0.55;zR=0.55;}else if(t<4.6){up=1.25;aL=aR=-1.0;}else if(t<5.4){}else if(t<7.6){up=1.55;lL=lR=1.5;by=-0.72;aL=aR=-1.45;}else{lL=lR=1.5;by=-0.55;aL=aR=-0.3;}break;}
+  case 'throw':{const t=p.poseT%2.4;if(t<0.35)aR=-2.7;else if(t<0.6)aR=-0.9;break;}
+ }
+ const k=Math.min(1,dt*(walk?18:8));
+ p.legL.rotation.x+=(lL-p.legL.rotation.x)*k;p.legR.rotation.x+=(lR-p.legR.rotation.x)*k;
+ p.armL.rotation.x+=(aL-p.armL.rotation.x)*k;p.armR.rotation.x+=(aR-p.armR.rotation.x)*k;
+ p.armL.rotation.z+=(zL-p.armL.rotation.z)*k;p.armR.rotation.z+=(zR-p.armR.rotation.z)*k;
+ p.upper.rotation.x+=(up-p.upper.rotation.x)*k;p.body.position.y+=(by-p.body.position.y)*k;p.body.rotation.z+=(bz-p.body.rotation.z)*k;
+}
+
+/* ================= NPC ================= */
+function spawnNPC(o){
+ const female=o.female!=null?o.female:Math.random()<0.4;
+ const p=makePerson({female,ihram:o.ihram!==false,skin:SKINS[Math.random()*SKINS.length|0],scale:0.9+Math.random()*0.18});
+ world.add(p.root);const n=Object.assign({p,female},o);p.root.position.set(o.x||0,0,o.z||0);
+ if(o.pose)p.pose=o.pose;if(o.h!=null)p.root.rotation.y=o.h;if(o.bald)p.setBald(true);
+ S.npcs.push(n);return n;
+}
+function updateNPC(n,dt){
+ let sp=0;const r=n.p.root;
+ if(n.type==='circle'){n.th+=n.w*dt;const x=Math.cos(n.th)*n.r,z=-Math.sin(n.th)*n.r;r.position.set(x,0,z);r.rotation.y=Math.atan2(-Math.sin(n.th),-Math.cos(n.th));sp=n.w*n.r;}
+ else if(n.type==='pace'){let v=n.sp;if(n.green&&!n.female&&Math.abs(n.z)<6)v*=1.7;n.z+=n.dir*v*dt;if(n.z>n.z2)n.dir=-1;if(n.z<n.z1)n.dir=1;r.position.set(n.x,0,n.z);r.rotation.y=n.dir>0?0:Math.PI;sp=v;}
+ else if(n.type==='wander'){
+  if(n.pause>0){n.pause-=dt;}
+  else{if(!n.tx){n.tx=rand(n.b[0],n.b[1]);n.tz=rand(n.b[2],n.b[3]);}const dx=n.tx-r.position.x,dz=n.tz-r.position.z,d=Math.hypot(dx,dz);
+   if(d<0.4){n.tx=null;n.pause=rand(1,5);}else{const v=n.sp||1.2;r.position.x+=dx/d*v*dt;r.position.z+=dz/d*v*dt;r.rotation.y=Math.atan2(dx,dz);sp=v;}}
+ }
+ animPerson(n.p,dt,sp);
+}
+
+/* ================= PLAYER ================= */
+let ME=null,meLabel=null;
+const arrow=new THREE.Group();{const c=new THREE.Mesh(new THREE.ConeGeometry(0.32,0.85,12),new THREE.MeshBasicMaterial({color:0xffc83d,depthTest:false}));c.rotation.x=Math.PI/2;c.renderOrder=11;arrow.add(c);}scene.add(arrow);
+function createPlayer(){
+ if(ME)scene.remove(ME.root);
+ const f=S.gender==='f';
+ ME=makePerson({female:f,ihram:false,skin:0xc99467,cloth:f?0x5b8fa8:0x2e7d5b,hijabColor:f?0xe2cfa8:undefined});
+ scene.add(ME.root);
+ meLabel=makeLabel(S.name?S.name:'Kamu',{bg:'rgba(201,140,20,.95)',border:'#fff',scale:0.75,depthTest:false});meLabel.position.y=2.2;ME.root.add(meLabel);
+}
+
+/* ================= MARKER ================= */
+let marker=null;
+function clearMarker(){if(marker){scene.remove(marker.g);marker.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});marker=null;}}
+function setMarker(pos,text){clearMarker();if(!pos)return;const g=new THREE.Group();
+ const ring=new THREE.Mesh(new THREE.RingGeometry(1.4,1.85,32),new THREE.MeshBasicMaterial({color:0xffc83d,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=0.06;g.add(ring);
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,7,24,1,true),new THREE.MeshBasicMaterial({color:0xffd75e,transparent:true,opacity:.17,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));beam.position.y=3.5;g.add(beam);
+ if(text){const l=makeLabel(text,{bg:'rgba(201,140,20,.95)',border:'#fff',scale:0.9});l.position.y=4.2;g.add(l);}
+ g.position.set(pos.x,0,pos.z);scene.add(g);marker={g,ring,beam};}
+
+/* ================= AUDIO ================= */
+const AU={};
+function initAudio(){if(AU.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext;const ctx=new C();AU.ctx=ctx;AU.master=ctx.createGain();AU.master.gain.value=S.sound?0.9:0;AU.master.connect(ctx.destination);
+ const len=ctx.sampleRate*4,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);let l=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;l=(l+0.02*w)/1.02;d[i]=l*3.5;}
+ const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=480;bp.Q.value=0.6;AU.crowd=ctx.createGain();AU.crowd.gain.value=0;src.connect(bp);bp.connect(AU.crowd);AU.crowd.connect(AU.master);src.start();
+ const lfo=ctx.createOscillator();lfo.frequency.value=0.25;const lg=ctx.createGain();lg.gain.value=0.03;lfo.connect(lg);lg.connect(AU.crowd.gain);lfo.start();
+ AU.pad=ctx.createGain();AU.pad.gain.value=0;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=650;[146.83,220,293.66].forEach((f,i)=>{const o=ctx.createOscillator();o.type=i?'sine':'triangle';o.frequency.value=f;o.detune.value=(i-1)*6;const g=ctx.createGain();g.gain.value=0.3;o.connect(g);g.connect(lp);o.start();});lp.connect(AU.pad);AU.pad.connect(AU.master);
+ AU.nb=ctx.createBuffer(1,ctx.sampleRate*0.5,ctx.sampleRate);const nd=AU.nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+}catch(e){}}
+function setAmbience(a){if(!AU.ctx)return;const t=AU.ctx.currentTime;const lv={haram:[.3,.045],masa:[.26,.04],arafah:[.08,.06],muzdalifah:[.04,.05],mina:[.2,.04],miqat:[.08,.05]}[a]||[.1,.05];AU.crowd.gain.setTargetAtTime(lv[0],t,.8);AU.pad.gain.setTargetAtTime(lv[1],t,.8);AU.night=a==='muzdalifah';}
+function tone(f,dur,type='sine',vol=.2,delay=0,f2){if(!AU.ctx||!S.sound)return;const ctx=AU.ctx,t=ctx.currentTime+delay;const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+dur+0.05);}
+function noise(dur,freq,vol,delay=0){if(!AU.ctx||!S.sound)return;const ctx=AU.ctx,t=ctx.currentTime+delay;const s=ctx.createBufferSource();s.buffer=AU.nb;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;const g=ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);s.connect(f);f.connect(g);g.connect(AU.master);s.start(t);s.stop(t+dur);}
+function sfx(n){switch(n){case 'ding':tone(880,.25,'sine',.18);tone(1318,.35,'sine',.14,.08);break;case 'success':[523,659,784,1046].forEach((f,i)=>tone(f,.45,'triangle',.15,i*.12));break;case 'buzz':tone(160,.3,'square',.07);break;case 'blip':tone(1200,.12,'sine',.16,0,1900);break;case 'whoosh':noise(.35,900,.3);break;case 'hit':noise(.1,2500,.35);break;case 'snip':noise(.06,4200,.4);noise(.06,4200,.4,.14);break;case 'click':tone(620,.06,'sine',.1);break;case 'cricket':for(let i=0;i<3;i++)tone(4300,.04,'sine',.03,i*.07);break;}}
+let VOICE=null;
+function pickVoice(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices();VOICE=vs.find(v=>/^id/i.test(v.lang))||vs.find(v=>/indones/i.test(v.name))||null;}
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+function speak(text){if(!S.sound||!window.speechSynthesis||!text)return;speechSynthesis.cancel();setTimeout(()=>{const u=new SpeechSynthesisUtterance(text);u.lang='id-ID';if(VOICE)u.voice=VOICE;u.rate=0.98;u.pitch=1.05;speechSynthesis.speak(u);},60);}
+
+/* ================= DOA ================= */
+const DOA={
+ niatUmrah:{t:'Niat Umrah',ar:'لَبَّيْكَ اللّٰهُمَّ عُمْرَةً',la:'Labbaika Allāhumma ‘umratan',id:'Aku penuhi panggilan-Mu ya Allah, untuk berumrah.',say:'Labbaika Allahumma umratan. Aku penuhi panggilan-Mu ya Allah untuk berumrah.'},
+ niatHaji:{t:'Niat Haji',ar:'لَبَّيْكَ اللّٰهُمَّ حَجًّا',la:'Labbaika Allāhumma ḥajjan',id:'Aku penuhi panggilan-Mu ya Allah, untuk berhaji.',say:'Labbaika Allahumma hajjan. Aku penuhi panggilan-Mu ya Allah untuk berhaji.'},
+ talbiyah:{t:'Bacaan Talbiyah',ar:'لَبَّيْكَ اللّٰهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيْكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيْكَ لَكَ',la:'Labbaik Allāhumma labbaik, labbaika lā syarīka laka labbaik, innal-ḥamda wan-ni‘mata laka wal-mulk, lā syarīka lak.',id:'Aku penuhi panggilan-Mu ya Allah. Tiada sekutu bagi-Mu. Sesungguhnya segala puji, nikmat, dan kerajaan adalah milik-Mu. Tiada sekutu bagi-Mu.',say:'Labbaik Allahumma labbaik, labbaika laa syariika laka labbaik, innal hamda wan nikmata laka wal mulk, laa syariika lak.'},
+ istilam:{t:'Istilam Hajar Aswad',ar:'بِسْمِ اللهِ وَاللهُ أَكْبَرُ',la:'Bismillāhi wallāhu akbar',id:'Dengan nama Allah, dan Allah Maha Besar.',say:'Bismillahi wallahu akbar'},
+ rabbana:{t:'Doa antara Rukun Yamani & Hajar Aswad',ar:'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',la:'Rabbanā ātinā fid-dunyā ḥasanah, wa fil-ākhirati ḥasanah, wa qinā ‘adzāban-nār.',id:'Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat, dan lindungilah kami dari siksa neraka.',say:'Rabbana atina fid dunya hasanah, wa fil akhirati hasanah, wa qina adzaban nar.'},
+ zamzam:{t:'Doa Minum Air Zamzam',ar:'اَللّٰهُمَّ إِنِّيْ أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا وَاسِعًا، وَشِفَاءً مِنْ كُلِّ دَاءٍ',la:'Allāhumma innī as\'aluka ‘ilman nāfi‘an, wa rizqan wāsi‘an, wa syifā\'an min kulli dā\'.',id:'Ya Allah, aku memohon kepada-Mu ilmu yang bermanfaat, rezeki yang luas, dan kesembuhan dari segala penyakit.',say:'Allahumma inni asaluka ilman nafian, wa rizqan wasian, wa syifaan min kulli da.'},
+ safa:{t:'Bacaan di Bukit Safa',ar:'إِنَّ الصَّفَا وَالْمَرْوَةَ مِنْ شَعَائِرِ اللهِ',la:'Innaṣ-ṣafā wal-marwata min sya‘ā\'irillāh',id:'Sesungguhnya Safa dan Marwah adalah sebagian dari syiar-syiar Allah. (QS. Al-Baqarah: 158)',say:'Innash shafa wal marwata min syaairillah'},
+ tahlil:{t:'Zikir Utama di Arafah',ar:'لَا إِلٰهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيْرٌ',la:'Lā ilāha illallāhu waḥdahū lā syarīka lah, lahul-mulku wa lahul-ḥamdu, wa huwa ‘alā kulli syai\'in qadīr.',id:'Tiada Tuhan selain Allah Yang Maha Esa, tiada sekutu bagi-Nya. Milik-Nya kerajaan dan pujian, dan Dia Maha Kuasa atas segala sesuatu.',say:'Laa ilaaha illallahu wahdahu laa syariika lah, lahul mulku wa lahul hamdu, wa huwa ala kulli syaiin qadiir.'},
+ istighfar:{t:'Istighfar',ar:'أَسْتَغْفِرُ اللهَ الْعَظِيْمَ',la:'Astaghfirullāhal-‘azhīm',id:'Aku memohon ampun kepada Allah Yang Maha Agung.',say:'Astaghfirullahal azhiim'},
+ tasbih:{t:'Tasbih, Tahmid, Takbir',ar:'سُبْحَانَ اللهِ، وَالْحَمْدُ لِلّٰهِ، وَاللهُ أَكْبَرُ',la:'Subḥānallāh, wal-ḥamdu lillāh, wallāhu akbar',id:'Maha Suci Allah, segala puji bagi Allah, dan Allah Maha Besar.',say:'Subhanallah, walhamdulillah, wallahu akbar'},
+ takbir:{t:'Bacaan Melontar Jumrah',ar:'بِسْمِ اللهِ، اللهُ أَكْبَرُ',la:'Bismillāh, Allāhu akbar',id:'Dengan nama Allah, Allah Maha Besar. (dibaca setiap melontar 1 kerikil)',say:'Bismillah, Allahu akbar'},
+ hamdalah:{t:'Alhamdulillah',ar:'اَلْحَمْدُ لِلّٰهِ رَبِّ الْعَالَمِيْنَ',la:'Alḥamdu lillāhi rabbil-‘ālamīn',id:'Segala puji bagi Allah, Tuhan semesta alam.',say:'Alhamdulillahi rabbil alamin'}
+};
+let curDoa=null;
+function showDoa(d){if(!d)return;curDoa=d;$('#doaT').textContent='🤲 '+d.t;$('#doaAr').textContent=d.ar;$('#doaLa').textContent=d.la;$('#doaId').textContent=d.id;$('#doa').classList.remove('hide');}
+$('#doaX').onclick=()=>$('#doa').classList.add('hide');
+$('#doaSay').onclick=()=>curDoa&&speak(curDoa.say);
+
+/* ================= UI HELPERS ================= */
+function toast(msg,cls='',ms=2800){const d=document.createElement('div');d.className='tst '+cls;d.textContent=msg;$('#toast').appendChild(d);setTimeout(()=>d.remove(),ms);while($('#toast').children.length>3)$('#toast').firstChild.remove();}
+function setObjective(t,s=''){$('#objT').textContent='🎯 '+t;$('#objS').textContent=s;}
+function setProgress(f,s){const b=$('#bar');if(f==null){b.style.display='none';}else{b.style.display='block';b.firstElementChild.style.width=Math.max(0,Math.min(1,f))*100+'%';}if(s!=null)$('#objS').textContent=s;}
+function updInv(){$('#inv').textContent=(S.pebbles>0||['muzdalifah','aqabah','tasyrik'].includes(curDef()&&curDef().key))?`🪨 Kerikil: ${S.pebbles}`:'';}
+function fade(on,txt=''){const f=$('#fade');f.textContent=txt;f.classList.toggle('on',on);return wait(480);}
+function openModal(html){S.modal=true;$('#modalCard').innerHTML=html;$('#modal').classList.remove('hide');return $('#modalCard');}
+function closeModal(){S.modal=false;$('#modal').classList.add('hide');}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function askChoice(title,question,options,correct,hint){return new Promise(res=>{
+ const order=shuffle(options.map((o,i)=>i));
+ const c=openModal(`<div class="hd"><h2>${title}</h2></div><div class="bd"><p><b>${question}</b></p>${order.map(i=>`<button class="opt" data-i="${i}">${options[i]}</button>`).join('')}<div id="chx"></div></div>`);
+ c.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i===correct){b.classList.add('ok');sfx('ding');setTimeout(()=>{closeModal();res();},700);}else{b.classList.add('no');sfx('buzz');c.querySelector('#chx').innerHTML=`<div class="exp">💡 ${hint}</div>`;}});});}
+function showQuiz(qs){return new Promise(res=>{let i=0,score=0;
+ const render=()=>{const q=qs[i];const order=shuffle(q.o.map((o,k)=>k));
+  const c=openModal(`<div class="hd"><h2>📝 Kuis Singkat (${i+1}/${qs.length})</h2><p>Jawab dengan benar untuk mendapat ⭐</p></div><div class="bd"><p><b>${q.q}</b></p>${order.map(k=>`<button class="opt" data-k="${k}">${q.o[k]}</button>`).join('')}<div id="qx"></div></div><div class="ft"><button class="btn hide" id="qn">Lanjut ▶</button></div>`);
+  let done=false;speak(q.q);
+  c.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(done)return;done=true;const k=+b.dataset.k;if(k===q.a){b.classList.add('ok');score++;sfx('ding');}else{b.classList.add('no');sfx('buzz');c.querySelector(`[data-k="${q.a}"]`).classList.add('ok');}
+   c.querySelector('#qx').innerHTML=`<div class="exp">${k===q.a?'✅ Benar! ':'❌ Kurang tepat. '}${q.e}</div>`;speak((k===q.a?'Benar! ':'Kurang tepat. ')+q.e);c.querySelector('#qn').classList.remove('hide');});
+  c.querySelector('#qn').onclick=()=>{i++;if(i<qs.length)render();else{closeModal();res(score);}};};
+ render();});}
+
+/* ================= WORLD BUILDERS ================= */
+function clearWorld(){scene.remove(world);world.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();if(o.material&&!Array.isArray(o.material)&&!o.material.userData.shared){if(o.material.map)o.material.map.dispose();o.material.dispose();}});world=new THREE.Group();scene.add(world);}
+function minaret(x,z,h=40,c=0xf2ece0){cyl(1.3,1.7,h,c,x,h/2,z,{seg:12});cyl(2.1,2.1,0.7,c,x,h*0.7,z,{seg:12});cyl(2.1,2.1,0.7,c,x,h*0.9,z,{seg:12});const cn=new THREE.Mesh(new THREE.ConeGeometry(1.4,5,12),M(0xc9a23a));cn.position.set(x,h+2.5,z);world.add(cn);const cr=new THREE.Mesh(new THREE.TorusGeometry(0.8,0.13,6,16,Math.PI*1.4),M(0xd4af37));cr.position.set(x,h+6,z);cr.rotation.z=-0.7;world.add(cr);}
+function clockTower(x,z,s=1){box(20*s,70*s,20*s,0xd9cdb3,x,35*s,z,{mat:new THREE.MeshLambertMaterial({map:texRep(TX.win,6,18)})});box(13*s,42*s,13*s,0xcfc2a6,x,91*s,z);const fm=MB(0xf6f4ea),rm=MB(0x2bbf6a);
+ [[0,1],[0,-1],[1,0],[-1,0]].forEach(([dx,dz])=>{const f=new THREE.Mesh(new THREE.CircleGeometry(5*s,24),fm);const r=new THREE.Mesh(new THREE.RingGeometry(5*s,5.8*s,24),rm);[f,r].forEach(m=>{m.position.set(x+dx*6.6*s,96*s,z+dz*6.6*s);m.rotation.y=Math.atan2(dx,dz);world.add(m);});});
+ const sp=new THREE.Mesh(new THREE.ConeGeometry(4*s,24*s,8),M(0xc9a23a));sp.position.set(x,124*s,z);world.add(sp);}
+function palm(x,z,h=6){cyl(.22,.32,h,0x8a6a45,x,h/2,z,{seg:7});for(let i=0;i<7;i++){const l=new THREE.Mesh(G.leaf,M(0x3f8a3a));l.position.set(x,h,z);l.rotation.set(0,i/7*Math.PI*2,-0.45);world.add(l);}obsC(x,z,.4);}
+function tree(x,z){cyl(.25,.35,3,0x7a5a3a,x,1.5,z,{seg:7});const s=new THREE.Mesh(new THREE.SphereGeometry(2,8,6),M(0x5a8f3c));s.position.set(x,4,z);s.scale.y=0.8;world.add(s);obsC(x,z,.5);}
+function bus(x,z,label){const g=new THREE.Group();box(2.8,3,10,0xf4f4f4,0,1.9,0,{parent:g});box(2.86,.45,10.06,0x1e7b55,0,1.3,0,{parent:g});box(2.9,1,9.2,0x23384d,0,2.5,0,{parent:g});
+ [[1.3,3.3],[-1.3,3.3],[1.3,-3.3],[-1.3,-3.3]].forEach(([wx,wz])=>{const w=cyl(.55,.55,.4,0x222222,wx,.55,wz,{parent:g,seg:12});w.rotation.z=Math.PI/2;});g.position.set(x,0,z);world.add(g);obsBox(x,z,1.5,5.1);if(label)addLabel(label,x,4.6,z);}
+function sign(text,x,z,w=8,h=1.8,bg='#1c6b4a',fg='#fff',ry=0,y=3.6){const g=new THREE.Group();const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:textTex(text,bg,fg,w/h),side:THREE.DoubleSide}));m.position.y=y;g.add(m);
+ cyl(.12,.12,y+h/2,0x555555,-w/2+0.3,(y+h/2)/2,-0.05,{parent:g,seg:6});cyl(.12,.12,y+h/2,0x555555,w/2-0.3,(y+h/2)/2,-0.05,{parent:g,seg:6});g.position.set(x,0,z);g.rotation.y=ry;world.add(g);}
+function tents(pos,base,roof,size=4){if(!pos.length)return;const bg=new THREE.BoxGeometry(size,2.4,size),rg=new THREE.ConeGeometry(size*0.78,1.7,4);rg.rotateY(Math.PI/4);const bi=new THREE.InstancedMesh(bg,M(base),pos.length),ri=new THREE.InstancedMesh(rg,M(roof),pos.length);const m=new THREE.Matrix4();
+ pos.forEach((p,i)=>{m.makeTranslation(p[0],1.2,p[1]);bi.setMatrixAt(i,m);m.makeTranslation(p[0],3.25,p[1]);ri.setMatrixAt(i,m);});world.add(bi,ri);}
+function people(n){return Math.max(2,Math.round(n*S.npcMul));}
+
+function buildHaram(){
+ setSky('#5d9fe0','#bcd8ef','#f4ead6',0xf0e6d2,70,300);setLight(0.9,0.85,[40,70,30]);
+ ground(0xd9cdb5,TX.sand);
+ const mat=new THREE.Mesh(new THREE.CircleGeometry(47,64),new THREE.MeshLambertMaterial({map:texRep(TX.tile,28,28)}));mat.rotation.x=-Math.PI/2;mat.position.y=0.02;world.add(mat);
+ box(8.8,0.35,8.8,0xd8d4cc,0,0.17,0);
+ box(8,9,8,0,0,4.5,0,{mat:new THREE.MeshLambertMaterial({map:texRep(TX.kiswah,6,7)})});
+ box(8.06,0.9,8.06,0,0,6.6,0,{mat:new THREE.MeshLambertMaterial({map:texRep(TX.band,3,1)})});
+ box(0.12,2.8,1.9,0xc9a23a,4.06,3.6,1.7);
+ const ha1=new THREE.Mesh(new THREE.SphereGeometry(0.34,12,10),M(0xb8bcc4));ha1.position.set(4.18,1.5,4.18);world.add(ha1);
+ const ha2=new THREE.Mesh(new THREE.SphereGeometry(0.2,10,8),M(0x2a1f1a));ha2.position.set(4.36,1.5,4.36);world.add(ha2);
+ const hm=new THREE.MeshLambertMaterial({color:0xf2f0ea,side:THREE.DoubleSide});const hj=new THREE.Mesh(new THREE.CylinderGeometry(4.3,4.3,1.3,28,1,true,Math.PI/2,Math.PI),hm);hj.position.set(0,0.65,-4);world.add(hj);
+ const hjt=new THREE.Mesh(new THREE.TorusGeometry(4.3,0.18,6,28,Math.PI),M(0xe2ded4));hjt.rotation.x=Math.PI/2;hjt.rotation.z=Math.PI;hjt.position.set(0,1.3,-4);world.add(hjt);
+ const mq=V(6.8,1.7);cyl(.95,.95,.4,0xdddddd,mq.x,.2,mq.z);cyl(.65,.65,1.6,0xd4af37,mq.x,1.2,mq.z);const dm=new THREE.Mesh(new THREE.SphereGeometry(.66,12,8,0,Math.PI*2,0,Math.PI/2),M(0xd4af37));dm.position.set(mq.x,2,mq.z);world.add(dm);
+ const ln=box(0.3,0.02,34,0x8b5a2b,16.3,0.04,16.3);ln.rotation.y=Math.PI/4;
+ const r1=new THREE.Mesh(new THREE.CylinderGeometry(48,48,14,64,1,true),new THREE.MeshLambertMaterial({map:texRep(TX.arch,36,1),side:THREE.BackSide}));r1.position.y=7;world.add(r1);
+ const r2=new THREE.Mesh(new THREE.CylinderGeometry(55,55,26,64,1,true),new THREE.MeshLambertMaterial({map:texRep(TX.arch,40,2),side:THREE.BackSide,color:0xe8e0d0}));r2.position.y=13;world.add(r2);
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2+0.2;minaret(Math.cos(a)*62,Math.sin(a)*62,44);}
+ clockTower(-30,140,1);
+ for(let i=0;i<4;i++)box(0.9,1.3,0.9,0x9ec9e6,21.6,0.65,2.2+i*1.1);obsBox(21.6,3.85,0.6,2.3);
+ addLabel("Ka'bah",0,11,0,{scale:1.2});addLabel('Hajar Aswad',5.4,3.2,5.4,{scale:.8});addLabel('Rukun Yamani',-5.2,3,5.2,{scale:.75});addLabel('Hijr Ismail',0,2.8,-8.9,{scale:.8});
+ addLabel('Maqam Ibrahim',mq.x,3.8,mq.z,{scale:.8});addLabel('Multazam',4.6,6,3.4,{scale:.7});addLabel('Air Zamzam',21.6,2.8,3.9,{scale:.8});addLabel('Pintu Ka\'bah',5,5.6,1.7,{scale:.6});
+ obsBox(0,0,4.45,4.45);obsC(0,-4,4.45);obsC(mq.x,mq.z,1.05);
+ S.bounds={t:'c',r:45};S.map={cx:0,cz:0,sc:46/70};
+ S.mapItems=[{s:'c',x:0,z:-4,r:4.3,c:'#ddd'},{s:'r',x:0,z:0,w:8,d:8,c:'#111'},{s:'c',x:mq.x,z:mq.z,r:0.8,c:'#d4af37'},{s:'l',x1:5,z1:5,x2:30,z2:30,c:'#8b5a2b'},{s:'c',x:21.6,z:3.9,r:1.2,c:'#7fb8e0'}];
+ for(let i=0;i<people(48);i++){const r=rand(9.6,22);spawnNPC({type:'circle',r,th:rand(0,6.28),w:rand(1.0,1.7)/r,bald:Math.random()<0.3});}
+ for(let i=0;i<people(10);i++){const a=rand(0,6.28),r=rand(30,42);const x=Math.cos(a)*r,z=Math.sin(a)*r;spawnNPC({type:'static',x,z,h:Math.atan2(-x,-z),pose:'salat'});}
+ for(let i=0;i<people(6);i++){const a=rand(0,6.28),r=rand(25,29);const x=Math.cos(a)*r,z=Math.sin(a)*r;spawnNPC({type:'static',x,z,h:Math.atan2(-x,-z),pose:'doa'});}
+}
+function buildMasa(withBarber){
+ setSky('#d9cfb9','#e8e0cf','#e8e0cf',0xe8e0cf,40,140);setLight(1.0,0.5,[10,60,20]);
+ plane(16,64,new THREE.MeshLambertMaterial({map:texRep(TX.tile,8,32)}),0,0.01,0);
+ ground(0xd2c6ae,null,200);
+ [-8,8].forEach(x=>{const w=new THREE.Mesh(new THREE.PlaneGeometry(64,12),new THREE.MeshLambertMaterial({map:texRep(TX.archW,12,1)}));w.position.set(x,6,0);w.rotation.y=x<0?Math.PI/2:-Math.PI/2;world.add(w);});
+ const ce=new THREE.Mesh(new THREE.PlaneGeometry(16,64),M(0xefe7d6));ce.rotation.x=Math.PI/2;ce.position.set(0,12,0);world.add(ce);
+ for(let z=-28;z<=28;z+=4)box(14,0.15,0.8,0,0,11.9,z,{mat:Math.abs(z)<=6?MB(0x2bff6e):MB(0xfff8e0)});
+ for(let z=-28;z<=28;z+=8){[-6.8,6.8].forEach(x=>{cyl(.45,.45,12,0xf3eee2,x,6,z,{seg:10});obsC(x,z,.5);if(Math.abs(z)<=8)cyl(.5,.5,.6,0,x,3,z,{seg:10,mat:MB(0x2bff6e)});});}
+ [-32,32].forEach(z=>box(16,12,0.5,0xe4dccb,0,6,z));
+ const rock=(z)=>{const g=new THREE.Mesh(new THREE.DodecahedronGeometry(3.2,0),new THREE.MeshLambertMaterial({map:TX.stone,color:0xb0a28e}));g.scale.set(2.1,0.8,1.3);g.position.set(0,1,z);world.add(g);for(let i=0;i<4;i++){const s=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(.6,1.2),0),new THREE.MeshLambertMaterial({map:TX.stone,color:0xa89a86}));s.position.set(rand(-5,5),.4,z+rand(-1.5,1.5)*Math.sign(-z)*-1);world.add(s);}};
+ rock(-29.5);rock(29.5);
+ addLabel('Bukit Safa',0,5,-28.5,{scale:1.1});addLabel('Bukit Marwah',0,5,28.5,{scale:1.1});addLabel('Lampu Hijau',0,9.5,0,{scale:.8,bg:'rgba(20,140,70,.9)'});
+ S.mapItems=[{s:'r',x:0,z:-28.5,w:12,d:3,c:'#a89a86'},{s:'r',x:0,z:28.5,w:12,d:3,c:'#a89a86'},{s:'r',x:0,z:0,w:15,d:12,c:'rgba(43,200,110,.35)'}];
+ if(withBarber){box(2.6,2.8,3,0x2e86c1,6.3,1.4,21);sign('TEMPAT CUKUR',6.3,19.4,3,0.9,'#c0392b','#fff',0,3.3);obsBox(6.3,21,1.3,1.5);spawnNPC({type:'static',x:4.9,z:21,h:-Math.PI/2,female:false,ihram:false});S.mapItems.push({s:'r',x:6.3,z:21,w:2.6,d:3,c:'#2e86c1'});}
+ S.bounds={t:'r',x1:-7.3,x2:7.3,z1:-25,z2:25};S.map={cx:0,cz:0,sc:30/70};
+ for(let i=0;i<people(38);i++){spawnNPC({type:'pace',x:rand(-6,withBarber?3.5:6),z:rand(-24,24),z1:-24,z2:24,dir:Math.random()<.5?1:-1,sp:rand(1.0,1.5),green:true,bald:Math.random()<0.2});}
+}
+function buildArafah(){
+ setSky('#4a9be6','#a9d2f2','#f3e2bd',0xf0dfba,80,330);setLight(0.85,0.95,[30,80,40]);
+ ground(0xe0c798,TX.sand);
+ sign('BATAS ARAFAH • ARAFAT BOUNDARY',0,22,12,1.8,'#e2b400','#1a1a1a');
+ const rm=box(16,0.35,12,0xf7f3e8,0,3.6,0);[[-7.6,-5.6],[7.6,-5.6],[-7.6,5.6],[7.6,5.6],[0,-5.6],[0,5.6]].forEach(([x,z])=>cyl(.12,.12,3.6,0xcccccc,x,1.8,z,{seg:6}));
+ plane(15,11,new THREE.MeshLambertMaterial({map:texRep(TX.carpet,6,4)}),0,0.03,0);
+ addLabel('Tenda Wukuf',0,5.2,0,{scale:1});
+ const tp=[];for(let x=-55;x<=55;x+=11)for(let z=-66;z<=44;z+=11){if(Math.abs(x)<13&&z>-14)continue;tp.push([x+rand(-1,1),z+rand(-1,1)]);}
+ tents(tp,0xf3eedf,0xfbfbf6,4.2);tp.forEach(p=>obsBox(p[0],p[1],2.2,2.2));
+ for(let i=0;i<16;i++){const x=rand(-50,50),z=rand(-60,40);if(Math.abs(x)<14&&z>-16)continue;tree(x,z);}
+ const jr=new THREE.Mesh(new THREE.ConeGeometry(34,24,9),new THREE.MeshLambertMaterial({map:texRep(TX.stone,6,3),color:0xb59a7a}));jr.position.set(-50,12,-120);world.add(jr);box(1.4,8,1.4,0xffffff,-50,28,-120);addLabel('Jabal Rahmah',-50,37,-120,{scale:2.4});
+ for(let i=0;i<7;i++){const a=rand(-2.6,-0.5),r=rand(180,240);const c=new THREE.Mesh(new THREE.ConeGeometry(rand(30,60),rand(25,50),7),new THREE.MeshLambertMaterial({color:0xa48c6d}));c.position.set(Math.cos(a)*r,10,Math.sin(a)*r);world.add(c);}
+ S.bounds={t:'r',x1:-58,x2:58,z1:-68,z2:44};S.map={cx:0,cz:4,sc:50/70};
+ S.mapItems=[{s:'r',x:0,z:0,w:16,d:12,c:'#8e1f2c'},{s:'r',x:0,z:22,w:12,d:1,c:'#e2b400'}].concat(tp.map(p=>({s:'r',x:p[0],z:p[1],w:4,d:4,c:'#e9e2cf'})));
+ for(let i=0;i<people(16);i++)spawnNPC({type:'static',x:rand(-6.5,6.5),z:rand(-4.5,4.5),h:rand(-0.4,0.4)+Math.PI,pose:Math.random()<.6?'sitdoa':'sit'});
+ for(let i=0;i<people(12);i++){const p=tp[Math.random()*tp.length|0];spawnNPC({type:'static',x:p[0]+rand(-3,3)*0+2.8,z:p[1]+rand(-1.5,1.5),h:rand(0,6.28),pose:Math.random()<.5?'doa':'sitdoa'});}
+ for(let i=0;i<people(8);i++)spawnNPC({type:'wander',x:rand(-8,8),z:rand(10,40),b:[-9,9,8,42],sp:rand(1,1.4)});
+}
+function buildMuzdalifah(){
+ setSky('#030817','#111d3d','#1d2a4a',0x0f1830,30,170);setLight(0.4,0.35,[-30,60,20],0x8899cc,0x3a3226,0x9fb5ff);
+ ground(0x6d604f,TX.sand);
+ const sg=new THREE.BufferGeometry(),sp=[];for(let i=0;i<700;i++){const a=rand(0,6.28),e=rand(0.08,1.4),r=420;sp.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r);}sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+ world.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,fog:false})));
+ const moon=new THREE.Mesh(new THREE.SphereGeometry(10,16,12),new THREE.MeshBasicMaterial({color:0xfff6d8,fog:false}));moon.position.set(-150,160,-250);world.add(moon);
+ [[-18,-18],[18,-18],[-18,18],[18,18],[0,-28],[0,28],[-28,0],[28,0]].forEach(([x,z],i)=>{cyl(.15,.2,8,0x555555,x,4,z,{seg:6});const l=new THREE.Mesh(new THREE.SphereGeometry(.5,10,8),MB(0xffe8a8));l.position.set(x,8.2,z);world.add(l);if(i<4){const pl=new THREE.PointLight(0xffd99a,0.9,36);pl.position.set(x,8,z);world.add(pl);}obsC(x,z,.4);});
+ const matC=[0x8e1f2c,0x1e6b4a,0x2a5d8f,0x7a5a1e,0x5b3f7a];
+ for(let i=0;i<people(16);i++){const a=rand(0,6.28),r=rand(7,30);const x=Math.cos(a)*r,z=Math.sin(a)*r;box(2.4,0.05,1.6,matC[i%5],x,0.03,z,{ry:a});
+  spawnNPC({type:'static',x,z,h:a+Math.PI/2,pose:['lie','sit','sitdoa'][i%3]});}
+ S.pebs=[];for(let i=0;i<7;i++){const a=i/7*6.28+rand(-.3,.3),r=rand(7,22);const x=Math.cos(a)*r,z=Math.sin(a)*r;const g=new THREE.Group();const pb=new THREE.Mesh(G.pebble,M(0x9a9a9a));pb.position.y=.1;g.add(pb);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.35,.6,20),new THREE.MeshBasicMaterial({color:0xffe066,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;g.add(ring);
+  const gl=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshBasicMaterial({color:0xfff1a0,transparent:true,opacity:.5}));gl.position.y=.12;g.add(gl);g.position.set(x,0,z);world.add(g);S.pebs.push({g,x,z,taken:false,ring});}
+ box(2.6,0.06,1.8,0x1e6b4a,0,0.03,-5);addLabel('Tikar Istirahat',0,2,-5,{scale:.7});
+ for(let i=0;i<8;i++){const a=rand(0,6.28),r=rand(160,220);const c=new THREE.Mesh(new THREE.ConeGeometry(rand(30,55),rand(20,40),7),new THREE.MeshLambertMaterial({color:0x222a3a}));c.position.set(Math.cos(a)*r,8,Math.sin(a)*r);world.add(c);}
+ S.bounds={t:'c',r:34};S.map={cx:0,cz:0,sc:34/70};S.mapItems=[{s:'r',x:0,z:-5,w:2.6,d:1.8,c:'#1e6b4a'}];
+}
+function buildMina(tasyrik){
+ setSky('#5aa5e6','#b1d6f2','#f2e4c6',0xf0e2c4,80,320);setLight(0.85,0.9,[40,80,20]);
+ ground(0xd8c39a,TX.sand);
+ plane(30,92,new THREE.MeshLambertMaterial({map:texRep(TX.tile,10,30),color:0xd7d7d2}),0,0.02,-4);
+ [-15,15].forEach(x=>box(1,2.2,92,0xcfc8ba,x,1.1,-4));
+ const J=[['Ula',-26],['Wustha',0],['Aqabah',24]];S.jam={};
+ J.forEach(([n,z])=>{const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.2,1.1,32,1,true),new THREE.MeshLambertMaterial({color:0xdedad2,side:THREE.DoubleSide}));b.position.y=.55;g.add(b);const fl=new THREE.Mesh(new THREE.CircleGeometry(4.2,32),M(0x8a8a86));fl.rotation.x=-Math.PI/2;fl.position.y=.06;g.add(fl);g.scale.set(1.6,1,1);g.position.set(0,0,z);world.add(g);
+  box(7,7,1.3,0,0,3.5,z,{mat:new THREE.MeshLambertMaterial({map:texRep(TX.stone,4,4)})});addLabel('Jumrah '+n,0,8.6,z,{scale:1.1});obsBox(0,z,6.8,4.3);
+  S.jam[n]={x:0,z,target:new THREE.Vector3(0,3,z),marker:V(0,z-6.5)};S.mapItems.push({s:'r',x:0,z,w:13.4,d:8.4,c:'#bdb9b0'},{s:'r',x:0,z,w:7,d:1.3,c:'#666'});
+  for(let i=0;i<people(9);i++){const a=rand(0,6.28);const x=Math.cos(a)*8.6,zz=z+Math.sin(a)*5.8;spawnNPC({type:'static',x,z:zz,h:Math.atan2(-x,z-zz),pose:'throw',bald:tasyrik&&Math.random()<.4});}});
+ const tp=[];for(let x=24;x<=79;x+=11)for(let z=-55;z<=50;z+=11){tp.push([x,z]);tp.push([-x,z]);}tents(tp,0xf5f5f0,0xffffff,4.6);
+ if(!tasyrik){box(3,2.8,3,0x2e86c1,11,1.4,31);sign('TEMPAT CUKUR',11,29.3,3,.9,'#c0392b','#fff',0,3.3);obsBox(11,31,1.5,1.5);spawnNPC({type:'static',x:9.3,z:31,h:-Math.PI/2,female:false,ihram:false});S.mapItems.push({s:'r',x:11,z:31,w:3,d:3,c:'#2e86c1'});}
+ else{box(4.4,2.4,4.4,0xf5f5f0,9,1.2,-43.5);const rf=new THREE.Mesh(new THREE.ConeGeometry(3.4,1.7,4),M(0xffffff));rf.rotation.y=Math.PI/4;rf.position.set(9,3.25,-43.5);world.add(rf);addLabel('Tenda Mina (Mabit)',9,5.2,-43.5,{scale:.8});obsBox(9,-43.5,2.3,2.3);S.mapItems.push({s:'r',x:9,z:-43.5,w:4.4,d:4.4,c:'#e9e2cf'});}
+ for(let i=0;i<people(14);i++){const side=Math.random()<.5?-1:1;spawnNPC({type:'pace',x:side*rand(10,12.5),z:rand(-44,26),z1:-44,z2:27,dir:Math.random()<.5?1:-1,sp:rand(1,1.4),bald:tasyrik&&Math.random()<.4});}
+ S.bounds={t:'r',x1:-13.8,x2:13.8,z1:-47,z2:38};S.map={cx:0,cz:-4,sc:46/70};
+}
+function buildMiqat(makkah){
+ if(makkah){setSky('#5d9fe0','#bcd8ef','#f4ead6',0xefe5d0,60,300);}else setSky('#4f9be3','#b4d6f0','#f2e6cc',0xefe3c8,70,320);
+ setLight(0.9,0.85,[30,70,40]);
+ ground(0xdcc8a0,TX.sand);
+ plane(62,42,new THREE.MeshLambertMaterial({map:texRep(TX.tile,20,14)}),0,0.02,2);
+ box(32,8,16,0,0,4,-26,{mat:new THREE.MeshLambertMaterial({map:texRep(TX.archW,6,1)})});
+ [-9,0,9].forEach(x=>{const d=new THREE.Mesh(new THREE.SphereGeometry(x?2.6:3.6,16,10,0,Math.PI*2,0,Math.PI/2),M(makkah?0x2e8b57:0xf1ede4));d.position.set(x,8,-26);world.add(d);});
+ minaret(18,-22,makkah?30:36);obsBox(0,-26,16.2,8.2);obsC(18,-22,1.8);
+ addLabel(makkah?'Masjid':'Masjid Bir Ali',0,11.5,-18.5,{scale:1.1});
+ if(makkah){box(14,34,10,0,-19,17,-9,{mat:new THREE.MeshLambertMaterial({map:texRep(TX.win,7,17)})});obsBox(-19,-9,7.1,5.1);addLabel('Hotel Jamaah (Ganti Ihram)',-19,4.5,-3.5,{scale:.85});
+  for(let i=0;i<10;i++){const a=rand(0,6.28),r=rand(70,120);const h=rand(25,70);box(rand(12,22),h,rand(12,22),0,Math.cos(a)*r,h/2,Math.sin(a)*r,{mat:new THREE.MeshLambertMaterial({map:texRep(TX.win,6,h/4|0)})});}
+  clockTower(-20,-150,1.15);sign('MAKKAH • 8 DZULHIJJAH (HARI TARWIYAH)',7,-6.5,10,1.8,'#1c6b4a','#fff');}
+ else{box(9,4,6,0xe8dcc2,-17,2,-7);box(1.6,2.6,0.1,0x6b4f2a,-17,1.3,-3.95);obsBox(-17,-7,4.6,3.1);addLabel('Tempat Mandi & Ganti Ihram',-17,5.6,-4,{scale:.85});
+  sign('MIQAT DZUL HULAIFAH (BIR ALI)',7,-6.5,10,1.8,'#1c6b4a','#fff');
+  for(let i=0;i<12;i++){const x=rand(-29,29),z=rand(-17,24);if(Math.abs(x)<26&&z>-16&&z<23)continue;palm(x,z);}
+  [[-26,10],[-26,-4],[26,-6],[24,18],[-12,20],[0,22.5],[-24,20]].forEach(([x,z])=>palm(x,z,rand(5,7)));}
+ bus(16.5,8,makkah?'Bus ke Arafah':'Bus ke Makkah');
+ S.mapItems=[{s:'r',x:0,z:-26,w:32,d:16,c:'#e9e2cf'},{s:'r',x:-17,z:-7,w:9,d:6,c:'#d8c39a'},{s:'r',x:16.5,z:8,w:2.8,d:10,c:'#1e7b55'},{s:'r',x:7,z:-6.5,w:10,d:.6,c:'#1c6b4a'}];
+ if(makkah)S.mapItems[1]={s:'r',x:-19,z:-9,w:14,d:10,c:'#c7b896'};
+ S.bounds={t:'r',x1:-29,x2:29,z1:-17.3,z2:23};S.map={cx:0,cz:2,sc:32/70};
+ for(let i=0;i<people(16);i++)spawnNPC({type:'wander',x:rand(-20,20),z:rand(-10,18),b:[-24,10,-12,20],ihram:makkah?Math.random()<.8:Math.random()<.5});
+ for(let i=0;i<people(7);i++){let x=rand(-13,13);if(Math.abs(x)<2.5)x+=x<0?-3:3;spawnNPC({type:'static',x,z:-16.6,h:Math.PI,pose:'salat'});}
+}
+
+/* ================= STEPS ================= */
+const goStep=(text,pos,label,o={})=>Object.assign({text,target:pos,label},o);
+const actStep=(text,pos,label,act,onAct,o={})=>Object.assign({text,target:pos,label,act,onAct},o);
+function faceTo(x,z){P.h=Math.atan2(x-P.x,z-P.z);}
+async function playPose(pose,sec){ME.pose=pose;ME.poseT=0;S.lockMove=true;await wait(sec*1000);S.lockMove=false;ME.pose='idle';}
+async function doChangeIhram(){S.lockMove=true;await fade(true,S.gender==='f'?'🚿 Mandi sunnah, lalu memakai pakaian ihram putih yang menutup aurat…':'🚿 Mandi sunnah, lalu memakai 2 helai kain ihram putih tanpa jahitan…');speak('Mandi sunnah, lalu memakai pakaian ihram');ME.setIhram(true);await wait(1600);await fade(false);S.lockMove=false;
+ toast(S.gender==='f'?'✅ Pakaian ihram dipakai. Wajah & telapak tangan tetap terbuka.':'✅ Kain ihram dipakai: izar (bawah) & rida\' (atas). Kepala tidak ditutup.');}
+async function doSalat(face){if(face)faceTo(face.x,face.z);toast('🧎 Shalat sunnah 2 rakaat (diperpendek dalam simulasi)');speak('Melaksanakan shalat sunnah dua rakaat');await playPose('salat',9);}
+async function doNiat(kind){
+ const opts=kind==='umrah'?["Labbaika Allāhumma ‘umratan","Labbaika Allāhumma ḥajjan","Bismillāhirraḥmānirraḥīm","Subḥānallāh"]:["Labbaika Allāhumma ḥajjan","Labbaika Allāhumma ‘umratan","Astaghfirullāh","Allāhu akbar"];
+ await askChoice('🤲 Berniat '+(kind==='umrah'?'Umrah':'Haji'),`Pilih lafal niat ${kind==='umrah'?'umrah':'haji'} yang benar:`,opts,0,kind==='umrah'?'Niat umrah menyebut kata ‘umratan (umrah).':'Niat haji menyebut kata ḥajjan (haji).');
+ const d=kind==='umrah'?DOA.niatUmrah:DOA.niatHaji;showDoa(d);speak(d.say);ME.pose='doa';S.lockMove=true;await wait(4200);
+ showDoa(DOA.talbiyah);speak(DOA.talbiyah.say);await wait(5500);S.lockMove=false;ME.pose='idle';
+ toast('⚠️ Sekarang berlaku LARANGAN IHRAM: tidak memakai wangi-wangian, tidak memotong rambut/kuku, tidak berburu, tidak bertengkar.','warn',5000);}
+async function doTahallul(awal){S.lockMove=true;await fade(true,S.gender==='f'?'✂️ Memotong ujung rambut minimal 3 helai…':'💈 Mencukur rambut (lebih utama gundul)…');sfx('snip');await wait(700);sfx('snip');if(S.gender!=='f')ME.setBald(true);await wait(900);await fade(false);S.lockMove=false;
+ showDoa(DOA.hamdalah);
+ if(awal){toast('🎉 Tahallul Awal! Sebagian besar larangan ihram sudah gugur.','',4000);speak('Alhamdulillah, tahallul awal. Sebagian besar larangan ihram sudah gugur.');}
+ else{toast('🎉 Tahallul! Ibadah umrah selesai. Alhamdulillah!','',4000);speak('Alhamdulillah, dengan tahallul, ibadah umrah telah selesai.');}}
+function throwPebble(target){return new Promise(res=>{ME.pose='throw';ME.poseT=0;S.lockMove=true;sfx('whoosh');
+ const m=new THREE.Mesh(G.pebble,M(0x9a9a9a));const st=new THREE.Vector3(P.x,1.9,P.z);const en=target.clone().add(new THREE.Vector3(rand(-2.5,2.5),rand(-1.5,2),rand(-.3,.3)));m.position.copy(st);world.add(m);
+ PROJ.push({m,st,en,t:0,dur:0.65,res:()=>{S.lockMove=false;ME.pose='idle';res();}});});}
+const PROJ=[];
+function throwStep(name,count){return{text:`Lontar Jumrah ${name}: ${count} kerikil, satu per satu`,target:S.jam[name]?S.jam[name].marker:V(0,0),label:'Jumrah '+name,
+ setup(){S.thrown=0;setMarker(S.jam[name].marker,'Jumrah '+name);showDoa(DOA.takbir);},
+ update(){const j=S.jam[name];const d=Math.hypot(P.x-j.x,P.z-j.z);setProgress(S.thrown/count,`Lontaran ${S.thrown}/${count} · kerikil tersisa ${S.pebbles}`);
+  let other=null;for(const k in S.jam)if(k!==name&&Math.hypot(P.x-S.jam[k].x,P.z-S.jam[k].z)<10.5)other=k;
+  if(d<10.5){S.promptText=`Tekan AKSI untuk melontar ke Jumrah ${name} (${S.thrown}/${count})`;
+   if(consumeAction()&&!S.lockMove){if(S.pebbles<=0){toast('Kerikil habis!','warn');}else{S.pebbles--;updInv();faceTo(j.x,j.z);speak('Bismillah, Allahu akbar');throwPebble(j.target).then(()=>{S.thrown++;sfx('hit');});}}}
+  else if(other&&consumeAction()){toast(`⚠️ Itu Jumrah ${other}. Urutannya: Ula → Wustha → Aqabah`,'warn');sfx('buzz');}
+  return S.thrown>=count;}};}
+function tawafSteps(kind){
+ const HA=V(8.2,8.2),behind=V(9.8,2.0),zam=V(19.6,3.9);
+ const st=[
+  actStep("Menuju garis cokelat sejajar Hajar Aswad untuk memulai tawaf",HA,'Mulai Tawaf (Hajar Aswad)','Istilam: angkat tangan kanan ke Hajar Aswad',async()=>{faceTo(4.2,4.2);showDoa(DOA.istilam);speak('Bismillahi wallahu akbar');await playPose('istilam',2);},{r:3,
+   setup(){if(S.gender!=='f'&&kind==='umrah')setObjective("Menuju garis cokelat sejajar Hajar Aswad untuk memulai tawaf","Laki-laki: buka bahu kanan (idhtiba').");}}),
+  {text:"Tawaf 7 putaran — Ka'bah selalu di sebelah KIRI-mu",target:null,
+   setup(){T.acc=0;T.prev=Math.atan2(-P.z,P.x);T.laps=0;T.wrong=0;T.warnT=0;T.farT=0;T.rab=-1;},
+   update(dt){const th=Math.atan2(-P.z,P.x);let d=th-T.prev;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;T.prev=th;const r=Math.hypot(P.x,P.z);
+    if(r<32)T.acc+=d;else if(now()-T.farT>6){T.farT=now();toast("Mendekatlah ke Ka'bah agar putaran terhitung");}
+    if(P.moving&&d<-0.001){T.wrong+=dt;if(T.wrong>0.6&&now()-T.warnT>4){T.warnT=now();toast("⚠️ Arah terbalik! Putar berlawanan arah jarum jam — Ka'bah harus di sebelah KIRI",'warn');sfx('buzz');speak("Arah terbalik. Ka'bah harus di sebelah kiri.");}}else if(d>0)T.wrong=0;
+    if(T.acc>=(T.laps+1)*2*Math.PI){T.laps++;sfx('ding');if(T.laps<7){toast(`✅ Putaran ${T.laps}/7 selesai — istilam: Bismillahi Allahu akbar`);speak(`Putaran ke ${T.laps} selesai. Bismillahi wallahu akbar`);showDoa(DOA.istilam);}}
+    if(th<-Math.PI/4-0.2&&th>-3*Math.PI/4&&T.rab!==T.laps){T.rab=T.laps;showDoa(DOA.rabbana);}
+    let sub=`Putaran ke-${Math.min(7,T.laps+1)} dari 7`;if(S.gender!=='f'&&kind==='umrah'&&T.laps<3)sub+=' · Laki-laki: jalan cepat (raml) — tahan Shift / tombol 🏃';
+    setProgress(T.acc/(14*Math.PI),sub);return T.laps>=7;}},
+  actStep('Shalat sunnah tawaf 2 rakaat di belakang Maqam Ibrahim',behind,'Shalat di sini','Mulai shalat sunnah 2 rakaat',()=>doSalat(V(0,0)),{r:2.4})];
+ if(kind!=='wada')st.push(actStep('Minum air Zamzam',zam,'Air Zamzam','Minum air Zamzam sambil berdoa',async()=>{faceTo(21.6,3.9);showDoa(DOA.zamzam);speak('Minum air zamzam. '+DOA.zamzam.say);await playPose('drink',3);}));
+ else st.push(actStep("Berdoa agar dapat kembali ke Baitullah, lalu bersiap pulang",V(12,12),'Doa Perpisahan','Berdoa',async()=>{faceTo(0,0);showDoa(DOA.hamdalah);speak("Ya Allah, izinkan kami kembali lagi ke Baitullah.");await playPose('doa',3.5);}));
+ return st;}
+function saiSteps(withTahallul){
+ const st=[actStep('Naik ke Bukit Safa, menghadap Ka\'bah, lalu berdoa',V(0,-23),'Bukit Safa','Berdoa di Bukit Safa',async()=>{faceTo(0,-40);showDoa(DOA.safa);speak(DOA.safa.say+'. Abdau bima badaallahu bihi.');await playPose('doa',3.5);},{r:2.6}),
+  {text:"Sa'i 7 kali antara Safa dan Marwah",target:null,
+   setup(){SA.trips=0;SA.at='safa';setMarker(V(0,23.5),'Bukit Marwah');},
+   update(){let arrived=null;if(SA.at==='safa'&&P.z>22){SA.trips++;SA.at='marwah';arrived='Marwah';}else if(SA.at==='marwah'&&P.z<-22){SA.trips++;SA.at='safa';arrived='Safa';}
+    if(arrived){sfx('ding');toast(`✅ Perjalanan ${SA.trips}/7 — tiba di Bukit ${arrived}`);speak(`Perjalanan ke ${SA.trips}, sampai di bukit ${arrived}`);if(SA.trips<7)setMarker(SA.at==='safa'?V(0,23.5):V(0,-23.5),SA.at==='safa'?'Bukit Marwah':'Bukit Safa');else clearMarker();}
+    const g=Math.abs(P.z)<6;S.speedMul=g&&S.gender!=='f'?1.5:1;
+    if(g)S.promptText=S.gender==='f'?'🟢 Area lampu hijau — perempuan berjalan biasa':'🟢 Lampu hijau: laki-laki berlari-lari kecil!';
+    setProgress(SA.trips/7,`Perjalanan ${SA.trips}/7 · menuju ${SA.at==='safa'?'Marwah':'Safa'}`);return SA.trips>=7;},onDone(){S.speedMul=1;}}];
+ if(withTahallul)st.push(actStep('Tahallul: cukur atau potong rambut di tempat cukur',V(3.7,21),'Tahallul','Cukur / potong rambut',()=>doTahallul(false)));
+ return st;}
+
+/* ================= STAGES ================= */
+const ST={
+ ihram_umrah:{key:'ihram_umrah',short:'Ihram di Miqat',title:'Ihram di Miqat',place:'Miqat Dzul Hulaifah (Bir Ali)',day:'Awal ibadah umrah',amb:'miqat',ihram:false,start:[0,16,Math.PI],build:()=>buildMiqat(false),
+  guide:["<b>Ihram</b> adalah niat memulai ibadah umrah atau haji. Ihram dimulai dari <b>Miqat</b>, yaitu batas tempat yang telah ditentukan. Jamaah dari Madinah mengambil miqat di <b>Bir Ali</b>; jamaah dari Indonesia yang langsung ke Jeddah biasanya berniat di pesawat saat melintasi <b>Yalamlam</b>.",
+   "Sebelum berihram disunnahkan <b>mandi</b>, memakai <b>pakaian ihram</b>, lalu <b>shalat sunnah ihram</b> 2 rakaat.",
+   "👳‍♂️ Laki-laki memakai 2 helai kain putih tanpa jahitan dan tidak menutup kepala. 🧕 Perempuan memakai pakaian yang menutup aurat; wajah dan telapak tangan tetap terbuka.",
+   "Setelah niat, berlaku <b>larangan ihram</b>: tidak memakai wangi-wangian, tidak memotong rambut dan kuku, tidak berburu, serta tidak bertengkar."],
+  voice:'Tahap pertama, ihram di miqat. Mandi sunnah, pakai pakaian ihram, shalat sunnah dua rakaat, lalu berniat umrah dan membaca talbiyah.',
+  steps:()=>[actStep('Pergi ke tempat mandi & ganti pakaian ihram',V(-17,-2.6),'Ganti Ihram','Mandi sunnah & pakai ihram',doChangeIhram),
+   actStep('Shalat sunnah ihram 2 rakaat di depan masjid',V(0,-16),'Shalat Sunnah Ihram','Mulai shalat sunnah ihram',()=>doSalat(V(0,-30))),
+   actStep('Berniat umrah di papan Miqat',V(7,-4.6),'Titik Miqat','Berniat umrah',()=>doNiat('umrah')),
+   goStep('Naik bus menuju Makkah sambil membaca talbiyah',V(13.6,8),'Bus ke Makkah',{doa:DOA.talbiyah})],
+  quiz:[{q:'Di mana ihram dimulai?',o:['Miqat','Mina','Arafah','Marwah'],a:0,e:'Ihram dimulai dari Miqat, batas tempat yang ditentukan untuk berniat umrah atau haji.'},
+   {q:'Manakah yang DILARANG saat berihram?',o:['Membaca talbiyah','Memakai wangi-wangian','Berdoa','Minum air'],a:1,e:'Memakai wangi-wangian termasuk larangan ihram.'}]},
+ tawaf_umrah:{key:'tawaf_umrah',short:'Tawaf Umrah',title:'Tawaf Umrah',place:'Masjidil Haram, Makkah',day:'Rukun umrah',amb:'haram',ihram:true,start:[14,14,-2.356],build:buildHaram,
+  guide:["<b>Tawaf</b> adalah mengelilingi Ka'bah sebanyak <b>7 putaran</b>. Tawaf dimulai dan diakhiri di garis sejajar <b>Hajar Aswad</b> (garis cokelat di lantai).",
+   "Ka'bah harus selalu berada di sebelah <b>KIRI</b> kita, artinya berputar berlawanan arah jarum jam.",
+   "Setiap melewati Hajar Aswad, angkat tangan kanan ke arahnya (<b>istilam</b>) sambil membaca <i>Bismillāhi wallāhu akbar</i>. Antara Rukun Yamani dan Hajar Aswad dianjurkan membaca doa <i>Rabbanā ātinā…</i>",
+   "Laki-laki disunnahkan membuka bahu kanan (<b>idhtiba'</b>) dan berjalan cepat (<b>raml</b>) pada 3 putaran pertama. Setelah tawaf: shalat sunnah 2 rakaat di belakang <b>Maqam Ibrahim</b> lalu minum air <b>Zamzam</b>."],
+  voice:"Tahap tawaf. Kelilingi Ka'bah tujuh putaran, mulai dari garis Hajar Aswad. Ingat, Ka'bah harus di sebelah kiri.",
+  steps:()=>tawafSteps('umrah'),
+  quiz:[{q:"Saat tawaf, Ka'bah berada di sebelah …",o:['Kanan','Kiri','Depan','Belakang'],a:1,e:"Tawaf berlawanan arah jarum jam sehingga Ka'bah berada di sebelah kiri."},
+   {q:'Tawaf dimulai dari garis sejajar …',o:['Maqam Ibrahim','Hijr Ismail','Hajar Aswad','Rukun Yamani'],a:2,e:'Tawaf dimulai dan diakhiri sejajar Hajar Aswad.'},
+   {q:'Berapa putaran tawaf?',o:['3','5','7','9'],a:2,e:'Tawaf dilakukan sebanyak 7 putaran.'}]},
+ sai_umrah:{key:'sai_umrah',short:"Sa'i & Tahallul",title:"Sa'i & Tahallul",place:"Mas'a (Safa – Marwah)",day:'Rukun umrah',amb:'masa',ihram:true,start:[0,-18,Math.PI],build:()=>buildMasa(true),
+  guide:["<b>Sa'i</b> adalah berjalan antara Bukit <b>Safa</b> dan Bukit <b>Marwah</b> sebanyak <b>7 kali</b>. Dimulai dari Safa dan berakhir di Marwah (Safa→Marwah = 1 kali, Marwah→Safa = 1 kali).",
+   "Sa'i mengenang perjuangan <b>Siti Hajar</b> yang berlari-lari mencari air untuk putranya, <b>Nabi Ismail AS</b>, hingga Allah memancarkan air <b>Zamzam</b>.",
+   "Di antara <b>lampu hijau</b>, laki-laki disunnahkan berlari-lari kecil. Perempuan cukup berjalan biasa.",
+   "Setelah sa'i, lakukan <b>tahallul</b>: laki-laki lebih utama mencukur gundul, perempuan cukup memotong ujung rambut minimal 3 helai. Dengan tahallul, <b>umrah selesai</b>!"],
+  voice:"Tahap sa'i. Berjalan tujuh kali antara bukit Safa dan Marwah, dimulai dari Safa. Setelah itu, tahallul.",
+  steps:()=>saiSteps(true),
+  quiz:[{q:"Sa'i dimulai dari bukit … dan berakhir di bukit …",o:['Marwah → Safa','Safa → Marwah','Arafah → Mina','Safa → Safa'],a:1,e:"Sa'i dimulai di Safa dan berakhir di Marwah."},
+   {q:"Sa'i mengenang perjuangan …",o:['Siti Hajar mencari air','Nabi Nuh membuat kapal','Nabi Musa membelah laut','Nabi Yunus di perut ikan'],a:0,e:'Siti Hajar berlari antara Safa dan Marwah mencari air untuk Nabi Ismail.'},
+   {q:'Tahallul dilakukan dengan …',o:['Mencukur/memotong rambut','Memotong kuku','Mandi','Memakai wangi-wangian'],a:0,e:'Tahallul adalah mencukur atau memotong rambut sebagai tanda selesai ihram.'}]},
+ ihram_haji:{key:'ihram_haji',short:'Ihram Haji',title:'Ihram Haji',place:'Makkah',day:'8 Dzulhijjah (Hari Tarwiyah)',amb:'miqat',ihram:false,start:[0,16,Math.PI],build:()=>buildMiqat(true),
+  guide:["Pada <b>8 Dzulhijjah (Hari Tarwiyah)</b>, jamaah haji <b>tamattu'</b> (yang sudah berumrah lebih dulu) berihram haji dari tempat tinggalnya di Makkah.",
+   "Caranya seperti ihram umrah: mandi, memakai pakaian ihram, shalat sunnah, lalu berniat haji: <i>Labbaika Allāhumma ḥajjan</i>.",
+   "Setelah itu jamaah berangkat ke <b>Arafah</b> (sebagian singgah di Mina terlebih dahulu) sambil memperbanyak <b>talbiyah</b>."],
+  voice:'Tahap pertama haji, ihram haji pada tanggal delapan Dzulhijjah. Ganti pakaian ihram, shalat sunnah, lalu berniat haji.',
+  steps:()=>[actStep('Ganti pakaian ihram di hotel',V(-19,-2.4),'Ganti Ihram','Mandi sunnah & pakai ihram',doChangeIhram),
+   actStep('Shalat sunnah 2 rakaat di depan masjid',V(0,-16),'Shalat Sunnah','Mulai shalat sunnah',()=>doSalat(V(0,-30))),
+   actStep('Berniat haji',V(7,-4.6),'Berniat Haji','Berniat haji',()=>doNiat('haji')),
+   goStep('Naik bus menuju Arafah sambil membaca talbiyah',V(13.6,8),'Bus ke Arafah',{doa:DOA.talbiyah})],
+  quiz:[{q:'Lafal niat haji yang benar adalah …',o:["Labbaika Allāhumma ‘umratan","Labbaika Allāhumma ḥajjan",'Allāhu akbar','Subḥānallāh'],a:1,e:'Niat haji: Labbaika Allāhumma ḥajjan.'},
+   {q:'Tanggal 8 Dzulhijjah disebut Hari …',o:['Tarwiyah','Arafah','Tasyrik','Nahar'],a:0,e:'8 Dzulhijjah disebut Hari Tarwiyah.'}]},
+ wukuf:{key:'wukuf',short:'Wukuf di Arafah',title:'Wukuf di Arafah',place:'Padang Arafah',day:'9 Dzulhijjah',amb:'arafah',ihram:true,start:[0,34,Math.PI],build:buildArafah,
+  guide:["<b>Wukuf di Arafah</b> adalah rukun haji yang paling utama. Rasulullah ﷺ bersabda: <i>“Haji itu adalah (wukuf di) Arafah.”</i>",
+   "Wukuf dilaksanakan pada <b>9 Dzulhijjah</b>, sejak tergelincir matahari (waktu Zuhur) sampai matahari terbenam.",
+   "Selama wukuf, jamaah berdiam diri, berzikir, membaca Al-Qur'an, beristighfar, dan berdoa dengan khusyuk. <b>Jabal Rahmah</b> adalah bukit yang terkenal di Arafah.",
+   "🎮 Masuklah ke <b>Tenda Wukuf</b> dan tetap berada di dalamnya sampai matahari terbenam."],
+  voice:'Tahap wukuf di Arafah, tanggal sembilan Dzulhijjah. Masuk ke tenda wukuf, lalu berzikir dan berdoa sampai matahari terbenam.',
+  steps:()=>[goStep('Masuk ke kawasan Arafah melewati papan Batas Arafah',V(0,19),'Batas Arafah',{onDone(){toast('✅ Kamu sudah berada di Padang Arafah');}}),
+   actStep('Masuk ke Tenda Wukuf dan mulai wukuf',V(0,3),'Tenda Wukuf','Mulai wukuf (zikir & doa)',async()=>{showDoa(DOA.tahlil);speak('Waktu wukuf dimulai. '+DOA.tahlil.say);},{r:4}),
+   {text:'Tetap di dalam tenda: berzikir & berdoa hingga matahari terbenam',target:V(0,0),
+    setup(){S.wt=0;S.wdur=26;S.di=0;S.dT=0;P.idlePose='sitdoa';},
+    update(dt){const inside=Math.abs(P.x)<7.6&&Math.abs(P.z)<5.6;if(inside){S.wt+=dt;S.dT+=dt;if(S.dT>8){S.dT=0;S.di++;const L=[DOA.tahlil,DOA.istighfar,DOA.tasbih,DOA.rabbana];const d=L[S.di%L.length];showDoa(d);speak(d.say);}}else S.promptText='⛺ Kembali ke dalam Tenda Wukuf!';
+     const f=Math.min(1,S.wt/S.wdur);drawSky(lerpColor('#4a9be6','#2e2a63',f),lerpColor('#a9d2f2','#e07a4a',f),lerpColor('#f3e2bd','#ffb070',f));sun.intensity=0.95-0.55*f;sun.color.set(lerpColor('#ffffff','#ff9a55',f));sun.position.set(30,80-70*f,40);hemi.intensity=0.85-0.3*f;
+     setProgress(f,`Waktu: ${f<0.33?'Zuhur':f<0.75?'Asar':'Menjelang Maghrib'} · tetap berzikir & berdoa`);return S.wt>=S.wdur;},
+    onDone(){P.idlePose='idle';toast('🌇 Matahari terbenam. Wukuf selesai, saatnya menuju Muzdalifah.');}}],
+  quiz:[{q:'Wukuf di Arafah dilaksanakan pada tanggal …',o:['8 Dzulhijjah','9 Dzulhijjah','10 Dzulhijjah','1 Syawal'],a:1,e:'Wukuf dilaksanakan pada 9 Dzulhijjah.'},
+   {q:'Apa yang dilakukan saat wukuf?',o:['Berbelanja','Berzikir dan berdoa','Melontar jumrah','Bermain'],a:1,e:'Saat wukuf jamaah berzikir, beristighfar, membaca Al-Qur\'an, dan berdoa.'}]},
+ muzdalifah:{key:'muzdalifah',short:'Mabit di Muzdalifah',title:'Mabit di Muzdalifah',place:'Muzdalifah',day:'Malam 10 Dzulhijjah',amb:'muzdalifah',ihram:true,pebbles:0,start:[0,10,Math.PI],build:buildMuzdalifah,
+  guide:["Setelah matahari terbenam pada 9 Dzulhijjah, jamaah bergerak ke <b>Muzdalifah</b> untuk <b>mabit</b> (bermalam/singgah) hingga lewat tengah malam. Mabit di Muzdalifah termasuk <b>wajib haji</b>.",
+   "Di sini jamaah mengumpulkan <b>batu kerikil</b> kecil untuk melontar jumrah: 49 butir (Nafar Awal) atau 70 butir (Nafar Tsani).",
+   "🎮 Kumpulkan <b>7 kerikil yang bercahaya</b> (cukup berjalan mendekatinya), lalu beristirahat di tikar."],
+  voice:'Tahap Muzdalifah. Kumpulkan tujuh kerikil yang bercahaya, lalu beristirahat di tikar.',
+  steps:()=>[{text:'Kumpulkan 7 kerikil yang bercahaya',label:'Kerikil',target:()=>{let b=null,bd=1e9;S.pebs.forEach(p=>{if(!p.taken){const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<bd){bd=d;b=p;}}});return b?V(b.x,b.z):null;},
+    setup(){S.got=0;},update(){S.pebs.forEach(p=>{if(!p.taken&&Math.hypot(p.x-P.x,p.z-P.z)<1.7){p.taken=true;world.remove(p.g);S.got++;S.pebbles++;updInv();sfx('blip');toast(`🪨 Kerikil terkumpul ${S.got}/7`);}});setProgress(S.got/7,`${S.got}/7 kerikil`);return S.got>=7;}},
+   actStep('Beristirahat (mabit) di tikar',V(0,-5),'Tikar Istirahat','Bermalam di Muzdalifah',async()=>{S.lockMove=true;ME.pose='lie';await fade(true,'🌙 Bermalam di Muzdalifah… hingga lewat tengah malam');await wait(2200);drawSky('#1c2b55','#5b5a8a','#c7885a');hemi.intensity=0.6;await fade(false);ME.pose='idle';S.lockMove=false;toast('🌅 Menjelang fajar. Saatnya ke Mina untuk melontar Jumrah Aqabah.');},{r:2.4})],
+  quiz:[{q:'Di Muzdalifah jamaah mengumpulkan …',o:['Air zamzam','Batu kerikil','Kurma','Kain ihram'],a:1,e:'Jamaah mengumpulkan kerikil untuk melontar jumrah di Mina.'},
+   {q:'Mabit artinya …',o:['Berlari','Bermalam/singgah','Mencukur','Berpuasa'],a:1,e:'Mabit artinya bermalam atau singgah.'}]},
+ aqabah:{key:'aqabah',short:'Jumrah Aqabah',title:'Melontar Jumrah Aqabah',place:'Jamarat, Mina',day:'10 Dzulhijjah (Idul Adha)',amb:'mina',ihram:true,pebbles:7,start:[0,6,0],build:()=>buildMina(false),
+  guide:["Pada <b>10 Dzulhijjah</b> (Hari Raya Idul Adha), jamaah melontar <b>Jumrah Aqabah</b> dengan <b>7 butir kerikil</b>, satu per satu sambil membaca <i>Bismillāh, Allāhu akbar</i>.",
+   "Melontar jumrah mengenang <b>Nabi Ibrahim AS</b> yang melempari setan yang menggodanya agar tidak menaati perintah Allah. Ini mengajarkan kita untuk <b>melawan godaan setan</b>.",
+   "Setelah melontar, jamaah melakukan <b>tahallul awal</b> (mencukur/memotong rambut), sehingga sebagian besar larangan ihram gugur. Jamaah haji tamattu' juga membayar <b>dam</b> (menyembelih kambing)."],
+  voice:'Tahap melontar Jumrah Aqabah, tanggal sepuluh Dzulhijjah. Lontarkan tujuh kerikil, lalu lakukan tahallul awal.',
+  steps:()=>[throwStep('Aqabah',7),actStep('Tahallul awal: cukur/potong rambut',V(8.7,31),'Tahallul Awal','Cukur / potong rambut',()=>doTahallul(true))],
+  quiz:[{q:'Pada 10 Dzulhijjah jamaah melontar jumrah …',o:['Ula','Wustha','Aqabah','Ketiganya'],a:2,e:'Pada 10 Dzulhijjah hanya Jumrah Aqabah yang dilontar.'},
+   {q:'Berapa kerikil untuk satu jumrah?',o:['3','5','7','10'],a:2,e:'Setiap jumrah dilontar 7 kerikil.'},
+   {q:'Melontar jumrah melambangkan …',o:['Melawan godaan setan','Bermain lempar batu','Mengusir hewan','Membangun rumah'],a:0,e:'Melontar jumrah mengenang Nabi Ibrahim melawan godaan setan.'}]},
+ tawaf_ifadah:{key:'tawaf_ifadah',short:'Tawaf Ifadah',title:'Tawaf Ifadah',place:'Masjidil Haram, Makkah',day:'Mulai 10 Dzulhijjah',amb:'haram',ihram:true,bald:true,start:[14,14,-2.356],build:buildHaram,
+  guide:["<b>Tawaf Ifadah</b> adalah <b>rukun haji</b>, dilakukan setelah wukuf di Arafah, mulai 10 Dzulhijjah.",
+   "Caranya sama seperti tawaf umrah: 7 putaran, dimulai dari garis sejajar Hajar Aswad, Ka'bah di sebelah kiri.",
+   "Setelah tahallul awal, jamaah boleh memakai pakaian biasa. Di simulasi ini tokoh tetap berpakaian putih."],
+  voice:"Tahap tawaf ifadah, rukun haji. Kelilingi Ka'bah tujuh putaran.",steps:()=>tawafSteps('ifadah'),
+  quiz:[{q:'Tawaf Ifadah termasuk … haji',o:['Rukun','Sunnah','Makruh','Mubah'],a:0,e:'Tawaf Ifadah adalah rukun haji; haji tidak sah tanpanya.'}]},
+ sai_haji:{key:'sai_haji',short:"Sa'i Haji",title:"Sa'i Haji",place:"Mas'a (Safa – Marwah)",day:'Setelah Tawaf Ifadah',amb:'masa',ihram:true,bald:true,start:[0,-18,Math.PI],build:()=>buildMasa(false),
+  guide:["<b>Sa'i haji</b> termasuk rukun haji bagi jamaah haji tamattu'. Caranya sama: 7 kali perjalanan dari Safa ke Marwah.",
+   "Setelah tawaf ifadah dan sa'i (dan sudah tahallul awal), jamaah mencapai <b>tahallul tsani</b>: semua larangan ihram sudah gugur."],
+  voice:"Tahap sa'i haji. Tujuh kali perjalanan dari Safa ke Marwah.",steps:()=>saiSteps(false),
+  quiz:[{q:"Berapa kali perjalanan sa'i?",o:['5','6','7','8'],a:2,e:"Sa'i dilakukan 7 kali, berakhir di Marwah."}]},
+ tasyrik:{key:'tasyrik',short:'Hari Tasyrik',title:'Mabit di Mina & Melontar 3 Jumrah',place:'Mina',day:'11–13 Dzulhijjah (Hari Tasyrik)',amb:'mina',ihram:true,bald:true,pebbles:21,start:[0,-38,0],build:()=>buildMina(true),
+  guide:["<b>Hari Tasyrik</b> adalah 11, 12, dan 13 Dzulhijjah. Jamaah <b>bermalam (mabit) di Mina</b> — termasuk wajib haji.",
+   "Setiap hari Tasyrik jamaah melontar <b>3 jumrah berurutan</b>: <b>Ula → Wustha → Aqabah</b>, masing-masing 7 kerikil.",
+   "Setelah melontar Jumrah Ula dan Wustha, disunnahkan berdoa menghadap kiblat.",
+   "Jamaah boleh meninggalkan Mina pada 12 Dzulhijjah (<b>Nafar Awal</b>) atau 13 Dzulhijjah (<b>Nafar Tsani</b>)."],
+  voice:'Tahap hari tasyrik. Bermalam di Mina, lalu lontar jumrah Ula, Wustha, dan Aqabah secara berurutan.',
+  steps:()=>[actStep('Bermalam (mabit) di tenda Mina',V(6,-40.5),'Tenda Mina','Bermalam di Mina',async()=>{S.lockMove=true;await fade(true,'🌙 Mabit di Mina… pagi hari 11 Dzulhijjah');await wait(2000);await fade(false);S.lockMove=false;toast('☀️ Hari Tasyrik. Lontar 3 jumrah: Ula → Wustha → Aqabah');},{r:2.6}),
+   Object.assign(throwStep('Ula',7),{onDone(){showDoa(DOA.rabbana);toast('🤲 Berdoa menghadap kiblat, lalu lanjut ke Jumrah Wustha');}}),
+   Object.assign(throwStep('Wustha',7),{onDone(){showDoa(DOA.rabbana);toast('🤲 Berdoa, lalu lanjut ke Jumrah Aqabah');}}),
+   throwStep('Aqabah',7)],
+  quiz:[{q:'Urutan melontar pada hari Tasyrik adalah …',o:['Aqabah – Wustha – Ula','Ula – Wustha – Aqabah','Wustha – Ula – Aqabah','Bebas'],a:1,e:'Urutannya: Ula, Wustha, lalu Aqabah.'},
+   {q:'Hari Tasyrik adalah tanggal …',o:['8, 9, 10 Dzulhijjah','11, 12, 13 Dzulhijjah','1, 2, 3 Muharram','10, 11, 12 Ramadhan'],a:1,e:'Hari Tasyrik: 11, 12, dan 13 Dzulhijjah.'}]},
+ tawaf_wada:{key:'tawaf_wada',short:"Tawaf Wada'",title:"Tawaf Wada' (Perpisahan)",place:'Masjidil Haram, Makkah',day:'Sebelum meninggalkan Makkah',amb:'haram',ihram:true,bald:true,start:[14,14,-2.356],build:buildHaram,
+  guide:["<b>Tawaf Wada'</b> (tawaf perpisahan) dilakukan ketika jamaah akan meninggalkan kota Makkah. Hukumnya <b>wajib haji</b>.",
+   "Lakukan 7 putaran seperti biasa, lalu berdoa agar dapat kembali lagi ke Baitullah.",
+   "Perempuan yang sedang haid diberi keringanan untuk tidak melakukan tawaf wada'."],
+  voice:"Tahap terakhir, tawaf wada' atau tawaf perpisahan sebelum meninggalkan Makkah.",steps:()=>tawafSteps('wada'),
+  quiz:[{q:"Tawaf Wada' dilakukan saat …",o:['Tiba di Makkah','Akan meninggalkan Makkah','Di Arafah','Di Muzdalifah'],a:1,e:"Tawaf Wada' adalah tawaf perpisahan sebelum meninggalkan Makkah."}]}
+};
+const PLANS={umrah:['ihram_umrah','tawaf_umrah','sai_umrah'],haji:['ihram_haji','wukuf','muzdalifah','aqabah','tawaf_ifadah','sai_haji','tasyrik','tawaf_wada']};
+const curDef=()=>S.plan[S.stageIdx];
+
+/* ================= STAGE FLOW ================= */
+function startStep(i){S.stepIdx=i;const st=S.steps[i];if(!st){finishStage();return;}clearMarker();const tp=typeof st.target==='function'?st.target():st.target;
+ setObjective(st.text);setProgress(null);if(tp&&st.label!==null)setMarker(tp,st.label);if(st.setup)st.setup();if(st.say)speak(st.say);if(st.doa)showDoa(st.doa);}
+function runStep(dt){const st=S.steps[S.stepIdx];if(!st||S.busy)return;
+ if(typeof st.target==='function'&&marker){const tp=st.target();if(tp)marker.g.position.set(tp.x,0,tp.z);}
+ if(st.update){if(st.update(dt))completeStep();return;}
+ const tp=typeof st.target==='function'?st.target():st.target;const near=tp&&Math.hypot(P.x-tp.x,P.z-tp.z)<(st.r||2.6);
+ if(st.act){if(near){S.promptText='✋ '+st.act+(isTouch?'':' — tekan Spasi/E');if(consumeAction()){S.busy=true;Promise.resolve(st.onAct&&st.onAct()).then(()=>{S.busy=false;completeStep();}).catch(e=>{console.error(e);S.busy=false;});}}}
+ else if(near)completeStep();}
+function completeStep(){const st=S.steps[S.stepIdx];if(st&&st.onDone)st.onDone();sfx('ding');startStep(S.stepIdx+1);}
+async function finishStage(){if(!S.inStage)return;S.inStage=false;clearMarker();setProgress(1,'Tahap selesai!');sfx('success');const def=curDef();speak(`Alhamdulillah, tahap ${def.short} selesai. Ayo jawab kuis.`);await wait(1200);
+ const got=await showQuiz(def.quiz);S.stars+=got;S.total+=def.quiz.length;
+ if(S.stageIdx+1<S.plan.length)loadStage(S.stageIdx+1);else showEnd();}
+async function loadStage(i){S.stageIdx=i;const def=curDef();S.inStage=false;await fade(true,'⏳ Menuju '+def.place+'…');clearWorld();clearMarker();
+ S.obstacles=[];S.npcs=[];S.mapItems=[];S.bounds=null;S.jam={};PROJ.length=0;S.speedMul=1;P.idlePose='idle';S.lockMove=false;S.busy=false;$('#doa').classList.add('hide');
+ def.build();ME.setIhram(def.ihram);ME.setBald(!!def.bald&&S.gender!=='f');ME.pose='idle';
+ P.x=def.start[0];P.z=def.start[1];P.h=def.start[2];ME.root.position.set(P.x,0,P.z);ME.root.rotation.y=P.h;snapCam();
+ if(def.pebbles!=null)S.pebbles=Math.max(def.key==='muzdalifah'?0:S.pebbles,def.pebbles);updInv();setAmbience(def.amb);
+ $('#stageChip').innerHTML=`<b>Tahap ${i+1}/${S.plan.length} · ${def.short}</b><span>📍 ${def.place} · ${def.day}</span>`;setObjective('Baca panduan terlebih dahulu');setProgress(null);
+ S.steps=def.steps();await fade(false);showGuide(true);}
+function showGuide(start){const def=curDef();const c=openModal(`<div class="hd"><h2>📖 ${def.title}</h2><p>📍 ${def.place} · 🗓️ ${def.day}</p></div><div class="bd">${def.guide.map(g=>`<p>${g}</p>`).join('')}</div><div class="ft"><button class="btn ghost" id="gSay">🔊 Dengarkan</button><button class="btn gold" id="gGo">${start?'▶ Mulai':'Lanjutkan'}</button></div>`);
+ speak(def.voice);c.querySelector('#gSay').onclick=()=>speak(def.guide.map(g=>g.replace(/<[^>]+>/g,'')).join(' '));
+ c.querySelector('#gGo').onclick=()=>{closeModal();sfx('click');if(start){S.inStage=true;startStep(0);}};}
+function showEnd(){const st=S.stars,tot=S.total;const pct=tot?st/tot:0;const n=pct>=.85?3:pct>=.55?2:1;
+ const c=openModal(`<div class="hd"><h2>🎉 Alhamdulillah, Selesai!</h2><p>${S.mode==='umrah'?'Simulasi Manasik Umroh':'Simulasi Manasik Haji'}</p></div><div class="bd"><div class="cert"><div style="font-family:Amiri,serif;font-size:24px;color:#b8860b">بَارَكَ اللّٰهُ فِيْكَ</div><h3>Selamat, ${S.name||'Calon Tamu Allah'}!</h3><p>Kamu telah menyelesaikan seluruh tahapan ${S.mode==='umrah'?'umroh':'haji'} dalam simulasi ini.</p><div class="stars">${'⭐'.repeat(n)}${'☆'.repeat(3-n)}</div><p><b>Skor kuis: ${st} / ${tot}</b></p><p style="font-size:13px;color:#6b7d76">Semoga kelak dapat menunaikannya di Tanah Suci dan menjadi ${S.mode==='umrah'?'umrah':'haji'} yang mabrur. Aamiin.</p></div></div><div class="ft"><button class="btn ghost" id="eM">🏠 Menu</button><button class="btn gold" id="eR">🔁 Main Lagi</button></div>`);
+ sfx('success');speak(`Selamat ${S.name}! Kamu telah menyelesaikan simulasi ${S.mode==='umrah'?'umroh':'haji'}. Skor kuis ${st} dari ${tot}.`);
+ c.querySelector('#eM').onclick=()=>{closeModal();toMenu();};c.querySelector('#eR').onclick=()=>{closeModal();S.stars=0;S.total=0;S.pebbles=0;loadStage(0);};}
+function toMenu(){S.inStage=false;closeModal();$('#menu').classList.remove('hide');$('#hud').classList.add('hide');$('#prompt').classList.add('hide');if(window.speechSynthesis)speechSynthesis.cancel();}
+
+/* ================= INPUT ================= */
+const keys={};const IN={action:false,joy:{x:0,y:0},gp:{x:0,y:0},hand:{x:0,y:0}};
+function pressAction(){if(!S.modal)IN.action=true;}
+function consumeAction(){const a=IN.action;IN.action=false;return a;}
+addEventListener('keydown',e=>{if(S.modal||!$('#menu').classList.contains('hide'))return;keys[e.code]=true;if(['Space','KeyE','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat)pressAction();}if(e.code.startsWith('Arrow'))e.preventDefault();if(e.code==='KeyV')cycleCam();});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+$('#act').addEventListener('pointerdown',e=>{e.preventDefault();pressAction();});
+$('#run').onclick=()=>{S.run=!S.run;$('#run').classList.toggle('on',S.run);};
+(function(){const j=$('#joy'),k=$('#knob');let id=null,cx=0,cy=0;const R=48;
+ j.addEventListener('pointerdown',e=>{id=e.pointerId;j.setPointerCapture(id);const r=j.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;mv(e);});
+ const mv=e=>{if(e.pointerId!==id)return;let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(d>R){dx=dx/d*R;dy=dy/d*R;}k.style.transform=`translate(${dx}px,${dy}px)`;IN.joy.x=dx/R;IN.joy.y=dy/R;};
+ j.addEventListener('pointermove',mv);const up=e=>{if(e.pointerId!==id)return;id=null;k.style.transform='';IN.joy.x=IN.joy.y=0;};j.addEventListener('pointerup',up);j.addEventListener('pointercancel',up);})();
+let gpA=false,gpOK=true;
+function pollGamepad(){IN.gp.x=IN.gp.y=0;if(!gpOK||!navigator.getGamepads)return;let gps;try{gps=navigator.getGamepads()||[];}catch(e){gpOK=false;console.info('Gamepad tidak diizinkan di halaman ini; kontrol lain tetap berfungsi.');return;}for(const gp of gps){if(!gp)continue;let x=gp.axes[0]||0,y=gp.axes[1]||0;if(Math.abs(x)<.18)x=0;if(Math.abs(y)<.18)y=0;
+ const b=i=>gp.buttons[i]&&gp.buttons[i].pressed;if(b(14))x=-1;if(b(15))x=1;if(b(12))y=-1;if(b(13))y=1;IN.gp.x=x;IN.gp.y=y;const a=b(0)||b(2);if(a&&!gpA)pressAction();gpA=a;if(b(1)||b(5)||b(7))IN.gpRun=true;else IN.gpRun=false;break;}}
+addEventListener('wheel',e=>{CAMS[S.camMode].d=Math.max(3,Math.min(18,CAMS[S.camMode].d+e.deltaY*0.01));},{passive:true});
+
+/* ===== Sensor tangan (MediaPipe Hand Landmarker) ===== */
+const HT={on:false,lm:null,last:-1,fist:false,loading:false};
+async function toggleHand(){if(HT.on){stopHand();return;}if(HT.loading)return;HT.loading=true;$('#cam').classList.remove('hide');$('#camSt').textContent='Memuat sensor tangan…';
+ try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Kamera tidak didukung. Buka lewat https (mis. Netlify).');
+  if(!HT.lm){const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';const vision=await import(base+'/vision_bundle.mjs');const fs=await vision.FilesetResolver.forVisionTasks(base+'/wasm');
+   const mk=d=>vision.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:1});
+   try{HT.lm=await mk('GPU');}catch(e){HT.lm=await mk('CPU');}}
+  const st=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240,facingMode:'user'},audio:false});const v=$('#vid');v.srcObject=st;await v.play();
+  HT.on=true;$('#bHand').classList.add('on');$('#camSt').textContent='✋ Siap';toast('✋ Sensor tangan aktif: gerakkan telapak tangan, kepalkan untuk AKSI');speak('Sensor tangan aktif. Gerakkan telapak tangan untuk berjalan. Kepalkan tangan untuk aksi.');
+ }catch(e){console.error(e);toast('Sensor tangan gagal: '+(e.message||e),'warn',4500);$('#cam').classList.add('hide');}HT.loading=false;}
+function stopHand(){HT.on=false;const v=$('#vid');if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null;}$('#cam').classList.add('hide');$('#bHand').classList.remove('on');IN.hand.x=IN.hand.y=0;}
+function updateHand(){if(!HT.on||!HT.lm)return;const v=$('#vid');if(v.readyState<2||v.currentTime===HT.last)return;HT.last=v.currentTime;
+ let res;try{res=HT.lm.detectForVideo(v,performance.now());}catch(e){return;}
+ const c=$('#camc'),g=c.getContext('2d');g.clearRect(0,0,320,240);g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=2;g.beginPath();g.arc(160,120,0.2*0.25*320*2,0,7);g.stroke();
+ const lm=res&&res.landmarks&&res.landmarks[0];if(!lm){IN.hand.x=IN.hand.y=0;$('#camSt').textContent='Tunjukkan telapak tangan';return;}
+ g.fillStyle='#ffd23d';lm.forEach(p=>{g.beginPath();g.arc(p.x*320,p.y*240,3,0,7);g.fill();});
+ const ids=[0,5,9,13,17];let px=0,py=0;ids.forEach(i=>{px+=lm[i].x;py+=lm[i].y;});px/=5;py/=5;
+ const dd=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);const palm=dd(lm[0],lm[9])||0.001;const ratio=[8,12,16,20].reduce((s,i)=>s+dd(lm[i],lm[0]),0)/4/palm;
+ if(!HT.fist&&ratio<1.2){HT.fist=true;pressAction();}else if(HT.fist&&ratio>1.5)HT.fist=false;
+ const dz=v=>Math.abs(v)<0.2?0:Math.max(-1,Math.min(1,(v-Math.sign(v)*0.2)/0.6));
+ const jx=dz(((1-px)-0.5)/0.25),jy=dz((py-0.5)/0.25);
+ if(HT.fist){IN.hand.x=IN.hand.y=0;$('#camSt').textContent='✊ AKSI!';}else{IN.hand.x=jx;IN.hand.y=jy;$('#camSt').textContent=jy<0?'⬆️ Maju':jy>0?'⬇️ Mundur':jx?(jx>0?'➡️ Belok kanan':'⬅️ Belok kiri'):'✋ Diam';}
+ g.fillStyle='#2bff6e';g.beginPath();g.arc(px*320,py*240,8,0,7);g.fill();}
+
+/* ================= CAMERA ================= */
+const CAMS=[{d:7,h:4},{d:13,h:10},{d:3.8,h:2.4}];
+function cycleCam(){S.camMode=(S.camMode+1)%CAMS.length;toast(['🎥 Kamera: belakang','🎥 Kamera: atas','🎥 Kamera: dekat'][S.camMode],'',1400);}
+function camTarget(){const c=CAMS[S.camMode];return new THREE.Vector3(P.x-Math.sin(P.h)*c.d,c.h,P.z-Math.cos(P.h)*c.d);}
+function snapCam(){camera.position.copy(camTarget());camera.lookAt(P.x,1.5,P.z);}
+
+/* ================= MINIMAP ================= */
+const mctx=$('#map').getContext('2d');let mapT=0;
+function drawMap(){const W=280,c=mctx,m=S.map,k=(W/2)/(m.sc*70);c.clearRect(0,0,W,W);c.save();c.beginPath();c.arc(W/2,W/2,W/2,0,7);c.clip();c.fillStyle='#f6efe0';c.fillRect(0,0,W,W);
+ const tx=x=>W/2+(x-m.cx)*k,tz=z=>W/2+(z-m.cz)*k;
+ S.mapItems.forEach(it=>{c.fillStyle=it.c;c.strokeStyle=it.c;if(it.s==='r')c.fillRect(tx(it.x-it.w/2),tz(it.z-it.d/2),it.w*k,it.d*k);else if(it.s==='c'){c.beginPath();c.arc(tx(it.x),tz(it.z),Math.max(2,it.r*k),0,7);c.fill();}else if(it.s==='l'){c.lineWidth=3;c.beginPath();c.moveTo(tx(it.x1),tz(it.z1));c.lineTo(tx(it.x2),tz(it.z2));c.stroke();}});
+ c.fillStyle='rgba(90,90,90,.55)';S.npcs.forEach(n=>{const p=n.p.root.position;c.fillRect(tx(p.x)-2,tz(p.z)-2,4,4);});
+ if(marker){const p=marker.g.position;c.fillStyle='#f0a800';c.beginPath();c.arc(tx(p.x),tz(p.z),7+Math.sin(now()*5)*2,0,7);c.fill();}
+ const px=tx(P.x),pz=tz(P.z),fx=Math.sin(P.h),fz=Math.cos(P.h);c.fillStyle='#c0392b';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(px+fx*13,pz+fz*13);c.lineTo(px-fz*8-fx*7,pz+fx*8-fz*7);c.lineTo(px+fz*8-fx*7,pz-fx*8-fz*7);c.closePath();c.fill();c.stroke();c.restore();}
+
+/* ================= COLLISION ================= */
+function collide(x,z){const pr=0.35;for(const o of S.obstacles){if(o.t==='c'){const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz),m=o.r+pr;if(d<m&&d>1e-4){x=o.x+dx/d*m;z=o.z+dz/d*m;}}else{const hw=o.hw+pr,hd=o.hd+pr,dx=x-o.x,dz=z-o.z;if(Math.abs(dx)<hw&&Math.abs(dz)<hd){if(hw-Math.abs(dx)<hd-Math.abs(dz))x=o.x+Math.sign(dx||1)*hw;else z=o.z+Math.sign(dz||1)*hd;}}}
+ const b=S.bounds;if(b){if(b.t==='c'){const d=Math.hypot(x,z);if(d>b.r){x=x/d*b.r;z=z/d*b.r;}}else{x=Math.max(b.x1,Math.min(b.x2,x));z=Math.max(b.z1,Math.min(b.z2,z));}}return[x,z];}
+
+/* ================= MAIN LOOP ================= */
+let last=performance.now();
+function update(dt){
+ pollGamepad();updateHand();S.promptText=null;
+ if(ME&&S.inStage&&!S.modal){
+  let fwd=0,turn=0;if(keys.ArrowUp||keys.KeyW)fwd+=1;if(keys.ArrowDown||keys.KeyS)fwd-=1;if(keys.ArrowLeft||keys.KeyA)turn+=1;if(keys.ArrowRight||keys.KeyD)turn-=1;
+  fwd+=-IN.joy.y-IN.gp.y-IN.hand.y;turn+=-IN.joy.x-IN.gp.x-IN.hand.x;fwd=Math.max(-1,Math.min(1,fwd));turn=Math.max(-1,Math.min(1,turn));
+  if(S.lockMove){fwd=0;turn=0;}
+  P.h+=turn*2.3*dt;const runK=(keys.ShiftLeft||keys.ShiftRight||S.run||IN.gpRun)?1.55:1;const spd=7*runK*S.speedMul*(fwd<0?0.55:1);
+  const ox=P.x,oz=P.z;let nx=P.x+Math.sin(P.h)*fwd*spd*dt,nz=P.z+Math.cos(P.h)*fwd*spd*dt;[nx,nz]=collide(nx,nz);P.x=nx;P.z=nz;
+  const moved=Math.hypot(P.x-ox,P.z-oz)/dt;P.moving=moved>0.3;P.speed=moved;
+  if(!S.lockMove)ME.pose=P.moving?'walk':P.idlePose;
+ }
+ if(ME){ME.root.position.set(P.x,0,P.z);ME.root.rotation.y=P.h;animPerson(ME,dt,P.moving&&!S.lockMove?Math.min(P.speed,4)*0.55:0);}
+ for(const n of S.npcs)updateNPC(n,dt);
+ for(let i=PROJ.length-1;i>=0;i--){const p=PROJ[i];p.t+=dt/p.dur;const t=Math.min(1,p.t);p.m.position.lerpVectors(p.st,p.en,t);p.m.position.y+=Math.sin(Math.PI*t)*3;p.m.rotation.x+=dt*12;if(p.t>=1){world.remove(p.m);PROJ.splice(i,1);p.res();}}
+ if(marker){const t=now();marker.ring.scale.setScalar(1+Math.sin(t*4)*0.08);marker.beam.material.opacity=0.12+Math.sin(t*3)*0.06;}
+ if(S.pebs)S.pebs.forEach(p=>{if(!p.taken)p.ring.scale.setScalar(1+Math.sin(now()*5+p.x)*0.2);});
+ if(ME&&marker&&S.inStage){const mp=marker.g.position,dx=mp.x-P.x,dz=mp.z-P.z,d=Math.hypot(dx,dz);arrow.visible=d>4;arrow.position.set(P.x,2.9+Math.sin(now()*4)*0.12,P.z);arrow.rotation.y=Math.atan2(dx,dz);}else arrow.visible=false;
+ if(S.inStage&&!S.modal)runStep(dt);
+ IN.action=false;
+ const pr=$('#prompt');if(S.promptText&&S.inStage&&!S.modal){if(pr.textContent!==S.promptText)pr.textContent=S.promptText;pr.classList.remove('hide');}else pr.classList.add('hide');
+ if(ME){const k=1-Math.exp(-dt*5);camera.position.lerp(camTarget(),k);camera.lookAt(P.x,1.4,P.z);}
+ sky.position.copy(camera.position);
+ if(AU.night&&Math.random()<dt*1.2)sfx('cricket');
+ mapT+=dt;if(mapT>0.07&&S.inStage!==undefined){mapT=0;drawMap();}
+}
+let loopErr=0;
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(0.05,(t-last)/1000);last=t;try{update(dt);}catch(e){if(loopErr++<3)console.warn('Kesalahan kecil diabaikan:',e);}renderer.render(scene,camera);}
+
+/* ================= MENU ================= */
+function fillStages(){const sel=$('#stSel');sel.innerHTML=PLANS[S.mode].map((k,i)=>`<option value="${i}">${i+1}. ${ST[k].short} — ${ST[k].day}</option>`).join('');}
+document.querySelectorAll('#gRow .pick').forEach(b=>b.onclick=()=>{document.querySelectorAll('#gRow .pick').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');S.gender=b.dataset.g;});
+document.querySelectorAll('#mRow .pick').forEach(b=>b.onclick=()=>{document.querySelectorAll('#mRow .pick').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');S.mode=b.dataset.m;fillStages();});
+fillStages();
+$('#startBtn').onclick=async()=>{initAudio();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();
+ try{await document.fonts.ready;}catch(e){}
+ S.name=$('#nm').value.trim();S.npcMul=+$('#qSel').value;S.plan=PLANS[S.mode].map(k=>ST[k]);S.stars=0;S.total=0;S.pebbles=0;
+ createPlayer();$('#menu').classList.add('hide');$('#hud').classList.remove('hide');
+ if(isTouch){$('#joy').classList.remove('hide');$('#run').classList.remove('hide');$('#bJoy').classList.add('on');}
+ loadStage(+$('#stSel').value||0);};
+$('#bGuide').onclick=()=>{if(S.inStage)showGuide(false);};
+$('#bSound').onclick=()=>{S.sound=!S.sound;$('#bSound').textContent=S.sound?'🔊':'🔇';$('#bSound').classList.toggle('on',S.sound);if(AU.master)AU.master.gain.value=S.sound?0.9:0;if(!S.sound&&window.speechSynthesis)speechSynthesis.cancel();};
+$('#bHand').onclick=toggleHand;
+$('#bJoy').onclick=()=>{const h=$('#joy').classList.toggle('hide');$('#run').classList.toggle('hide',h);$('#bJoy').classList.toggle('on',!h);};
+$('#bView').onclick=cycleCam;
+$('#bSkip').onclick=()=>{if(!S.inStage)return;const c=openModal(`<div class="hd"><h2>⏭ Lewati tahap ini?</h2></div><div class="bd"><p>Tahap “${curDef().short}” akan dilewati dan langsung menuju kuis. (Cocok untuk guru saat demonstrasi di kelas.)</p></div><div class="ft"><button class="btn ghost" id="sN">Batal</button><button class="btn gold" id="sY">Lewati</button></div>`);
+ c.querySelector('#sN').onclick=closeModal;c.querySelector('#sY').onclick=()=>{closeModal();S.busy=false;S.lockMove=false;S.speedMul=1;P.idlePose='idle';finishStage();};};
+$('#bMenu').onclick=()=>{const c=openModal(`<div class="hd"><h2>🏠 Kembali ke menu utama?</h2></div><div class="bd"><p>Kemajuan tahap saat ini akan hilang.</p></div><div class="ft"><button class="btn ghost" id="mN">Batal</button><button class="btn gold" id="mY">Ya, ke Menu</button></div>`);c.querySelector('#mN').onclick=closeModal;c.querySelector('#mY').onclick=()=>{closeModal();toMenu();};};
+
+initTextures();
+buildHaram();P.x=16;P.z=16;P.h=-2.356;camera.position.set(26,14,30);camera.lookAt(0,4,0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

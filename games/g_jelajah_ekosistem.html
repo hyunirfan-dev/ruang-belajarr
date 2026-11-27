@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jelajah Ekosistem 3D – Kuis HOTS Sensor Jari</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+<style>
+  :root{
+    --leaf:#2e7d32; --leaf2:#66bb6a; --sun:#ffca28; --p1:#2f80ed; --p2:#f2994a;
+    --ink:#0f2a1c; --card:rgba(255,255,255,.94);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#8fd3ff;font-family:'Nunito',system-ui,sans-serif;color:var(--ink)}
+  #scene{position:fixed;inset:0}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+  .hidden{display:none!important}
+  .panel{background:var(--card);border-radius:24px;box-shadow:0 20px 60px rgba(0,40,20,.35);padding:26px 28px;max-width:780px;width:100%;max-height:92vh;overflow:auto;border:4px solid #fff}
+  h1{font-family:'Baloo 2',cursive;font-weight:800;font-size:clamp(28px,4.5vw,46px);line-height:1.05;color:var(--leaf);text-align:center}
+  h1 span{color:#ef6c00}
+  .sub{text-align:center;margin:6px 0 18px;font-weight:700;color:#3b5d48}
+  .row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .field{flex:1;min-width:200px}
+  .field label{display:block;font-weight:800;font-size:14px;margin-bottom:6px;color:#2b4a37}
+  .seg{display:flex;gap:8px}
+  .seg button{flex:1;padding:10px 8px;border-radius:12px;border:2px solid #cfe8d4;background:#f3fbf4;font:800 15px 'Nunito';cursor:pointer;color:#2b4a37}
+  .seg button.on{background:var(--leaf);border-color:var(--leaf);color:#fff}
+  input[type=text]{width:100%;padding:10px 12px;border-radius:12px;border:2px solid #cfe8d4;font:700 15px 'Nunito';outline:none}
+  input[type=text]:focus{border-color:var(--leaf2)}
+  .fingers{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0 16px}
+  .finger{background:#f3fbf4;border:2px dashed #a5d6a7;border-radius:14px;text-align:center;padding:10px 4px}
+  .finger b{font-family:'Baloo 2';font-size:26px;color:var(--leaf);display:block;line-height:1}
+  .finger svg{width:46px;height:46px;margin:4px 0}
+  .finger small{font-weight:700;font-size:12px;color:#456}
+  .note{font-size:13px;background:#fff8e1;border-left:5px solid var(--sun);padding:10px 12px;border-radius:10px;margin-bottom:16px;line-height:1.45}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 26px;border:none;border-radius:16px;font:800 20px 'Baloo 2';cursor:pointer;background:linear-gradient(180deg,#43a047,#2e7d32);color:#fff;box-shadow:0 6px 0 #1b5e20;transition:transform .1s}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #1b5e20}
+  .btn.alt{background:linear-gradient(180deg,#ffb74d,#ef6c00);box-shadow:0 6px 0 #bf360c}
+  .center{text-align:center}
+  .credit{text-align:center;font-size:12px;color:#5b7a66;margin-top:14px;font-weight:700}
+  #hud{position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:30}
+  .ic{width:46px;height:46px;border-radius:14px;border:none;background:rgba(255,255,255,.9);font-size:22px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center}
+  .ic:hover{background:#fff}
+  #camBox{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:220px;height:165px;border-radius:16px;overflow:hidden;border:3px solid #fff;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:20;background:#123}
+  #camBox video,#camBox canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #camBox .div{position:absolute;top:0;bottom:0;left:50%;width:2px;background:rgba(255,255,255,.8)}
+  #camBox .lb{position:absolute;top:4px;font:800 11px 'Nunito';color:#fff;padding:2px 7px;border-radius:8px}
+  #camBox .l1{left:4px;background:var(--p1)} #camBox .l2{right:4px;background:var(--p2)}
+  #camMsg{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.55);color:#fff;font:700 11px 'Nunito';text-align:center;padding:3px}
+  #countdown{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:25;pointer-events:none;font:800 min(30vw,240px) 'Baloo 2';color:#fff;text-shadow:0 10px 0 rgba(0,0,0,.2),0 0 40px rgba(46,125,50,.8)}
+  #loading{position:fixed;inset:0;background:rgba(10,40,25,.7);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:800 20px 'Nunito';z-index:40;gap:16px;text-align:center;padding:20px}
+  .spin{width:56px;height:56px;border:6px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .res{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:16px 0}
+  .rc{border-radius:18px;padding:16px;color:#fff;text-align:center}
+  .rc h3{font:800 22px 'Baloo 2'} .rc .sc{font:800 44px 'Baloo 2';line-height:1}
+  .winner{font:800 26px 'Baloo 2';text-align:center;color:#ef6c00}
+  details{background:#f3fbf4;border-radius:14px;padding:10px 14px;margin-bottom:10px}
+  summary{font-weight:800;cursor:pointer}
+  .rv{font-size:13px;border-top:1px dashed #b7d9bd;padding:8px 0;line-height:1.4}
+  .rv .ok{color:#2e7d32;font-weight:800}.rv .no{color:#c62828;font-weight:800}
+  .kbd{font-size:12px;color:#5b7a66;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+
+<div id="hud">
+  <button class="ic" id="btnHome" title="Kembali ke menu">🏠</button>
+  <button class="ic" id="btnCam" title="Tampilkan/sembunyikan kamera">📷</button>
+  <button class="ic" id="btnMute" title="Suara">🔊</button>
+  <button class="ic" id="btnFs" title="Layar penuh">⛶</button>
+</div>
+
+<!-- MENU -->
+<div class="overlay" id="menu">
+  <div class="panel">
+    <h1>🌿 Jelajah <span>Ekosistem</span> 3D</h1>
+    <p class="sub">Kuis HOTS IPA SMP • Jawab dengan sensor jari tangan</p>
+
+    <div class="row">
+      <div class="field">
+        <label>Jumlah pemain</label>
+        <div class="seg" id="segMode">
+          <button data-v="1" class="on">👤 1 Pemain</button>
+          <button data-v="2">👥 2 Pemain</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Soal per pemain</label>
+        <div class="seg" id="segCount">
+          <button data-v="5">5</button>
+          <button data-v="10" class="on">10</button>
+          <button data-v="15">15</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Waktu per soal</label>
+        <div class="seg" id="segTime">
+          <button data-v="30">30 dtk</button>
+          <button data-v="45" class="on">45 dtk</button>
+          <button data-v="60">60 dtk</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field"><label>Nama Pemain 1 (sisi kiri)</label><input type="text" id="n1" value="Pemain 1" maxlength="16"></div>
+      <div class="field" id="f2" style="opacity:.4"><label>Nama Pemain 2 (sisi kanan)</label><input type="text" id="n2" value="Pemain 2" maxlength="16" disabled></div>
+    </div>
+
+    <label style="font-weight:800;font-size:14px;color:#2b4a37">Cara menjawab (tahan ±1 detik):</label>
+    <div class="fingers" id="fingerGuide"></div>
+
+    <div class="note">
+      ✋ Tunjukkan jari ke kamera dan <b>tahan sampai bilah terisi</b>. Setelah menjawab, <b>kepalkan tangan / turunkan tangan</b> dulu sebelum menjawab soal berikutnya.<br>
+      👥 Mode 2 pemain: <b>Pemain 1 di sisi kiri layar</b>, <b>Pemain 2 di sisi kanan</b>. Setiap pemain mendapat soal yang berbeda.
+    </div>
+
+    <div class="center"><button class="btn" id="btnStart">▶ MULAI BERMAIN</button></div>
+    <div class="kbd">Tanpa kamera? Keyboard: Pemain 1 → tombol 1·2·3·4 &nbsp;|&nbsp; Pemain 2 → tombol 7·8·9·0</div>
+    <div class="credit">Didesain oleh Irfan Andi Gafur, M.Pd.</div>
+  </div>
+</div>
+
+<!-- END -->
+<div class="overlay hidden" id="endScreen">
+  <div class="panel">
+    <h1>🏆 Hasil Permainan</h1>
+    <div class="winner" id="winnerTxt"></div>
+    <div class="res" id="resCards"></div>
+    <div id="reviews"></div>
+    <div class="center" style="margin-top:10px"><button class="btn alt" id="btnAgain">🔄 Main Lagi</button></div>
+  </div>
+</div>
+
+<div id="camBox" class="hidden">
+  <video id="video" playsinline muted></video>
+  <canvas id="camCanvas" width="640" height="480"></canvas>
+  <div class="div hidden" id="camDiv"></div>
+  <span class="lb l1">P1</span><span class="lb l2 hidden" id="camL2">P2</span>
+  <div id="camMsg">Kamera</div>
+</div>
+
+<div id="countdown" class="hidden"></div>
+<div id="loading" class="hidden"><div class="spin"></div><div id="loadTxt">Menyiapkan kamera &amp; sensor tangan…</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* =========================================================
+   BANK SOAL HOTS – EKOSISTEM (IPA SMP Fase D)
+   o[0] = jawaban benar (urutan diacak otomatis saat bermain)
+   Setiap opsi dalam satu soal memiliki jumlah kata yang sama.
+   ========================================================= */
+/*BANK_START*/
+const BANK = [
+{q:"Petani menyemprotkan pestisida secara berlebihan di sawah sehingga banyak katak mati. Beberapa minggu kemudian, populasi wereng justru meningkat tajam. Penjelasan yang paling tepat adalah…",
+ o:["Pemangsa alami wereng berkurang drastis","Wereng kebal terhadap pestisida berlebihan","Padi menghasilkan lebih banyak biji","Ular memangsa wereng lebih sedikit"],
+ e:"Katak adalah pemangsa wereng. Saat katak mati, tekanan pemangsaan hilang sehingga populasi wereng meledak."},
+{q:"Sebuah kolam berisi ikan nila, eceng gondok, bakteri, lumpur, dan air. Jika kolam ditutup terpal gelap selama seminggu, komponen yang paling awal terganggu adalah…",
+ o:["Eceng gondok karena tidak dapat berfotosintesis","Ikan nila karena kehilangan tempat berlindung","Bakteri karena suhu air menjadi dingin","Lumpur karena kehilangan kandungan bahan organik"],
+ e:"Eceng gondok adalah produsen yang membutuhkan cahaya. Tanpa cahaya, produsen terganggu lebih dulu, lalu konsumen ikut terdampak."},
+{q:"Rantai makanan: padi → tikus → ular → elang. Energi pada padi 10.000 kJ. Jika hanya 10% energi berpindah ke tiap tingkat trofik berikutnya, energi yang diterima elang adalah…",
+ o:["10 kJ","100 kJ","1.000 kJ","1 kJ"],
+ e:"10.000 kJ (padi) → 1.000 kJ (tikus) → 100 kJ (ular) → 10 kJ (elang)."},
+{q:"Di sebuah danau terdapat populasi ikan mas, ganggang, bakteri, dan katak yang saling berinteraksi. Air, suhu, dan cahaya belum diperhitungkan. Kumpulan tersebut paling tepat disebut…",
+ o:["Komunitas, karena terdiri atas berbagai populasi","Ekosistem, karena terdapat interaksi antarmakhluk hidup","Populasi, karena hidup di tempat sama","Bioma, karena mencakup wilayah perairan luas"],
+ e:"Kumpulan berbagai populasi disebut komunitas. Ekosistem baru terbentuk jika komponen abiotik (air, suhu, cahaya) ikut diperhitungkan."},
+{q:"Sebatang pohon mangga besar dihuni ratusan ulat, sedangkan ulat-ulat itu dimakan oleh belasan burung. Bentuk piramida jumlah yang terbentuk beserta alasannya adalah…",
+ o:["Dasar sempit, karena satu pohon menopang ratusan ulat","Tegak sempurna, karena produsen selalu berjumlah paling banyak","Terbalik penuh, karena burung lebih banyak dari ulat","Tegak sempurna, karena energi berkurang pada setiap tingkatan"],
+ e:"Produsennya hanya 1 pohon, sedangkan konsumen I ratusan ulat, sehingga dasar piramida jumlah sempit. Pernyataan tentang energi memang benar, tetapi itu untuk piramida energi."},
+{q:"Piramida jumlah dan piramida biomassa kadang berbentuk terbalik, tetapi piramida energi selalu tegak. Alasan yang paling tepat adalah…",
+ o:["Sebagian energi hilang sebagai panas tiap tingkat","Produsen selalu berjumlah lebih banyak daripada konsumen","Konsumen puncak memiliki ukuran tubuh paling besar","Pengurai mengembalikan seluruh energi ke tingkat produsen"],
+ e:"Di setiap tingkat trofik sebagian besar energi dipakai untuk aktivitas hidup dan lepas sebagai panas, sehingga energi selalu makin kecil ke atas."},
+{q:"Ikan remora menempel pada hiu dan memakan sisa makanannya. Jika remora menempel terlalu banyak hingga memperlambat gerak hiu, interaksi tersebut cenderung bergeser menjadi…",
+ o:["Parasitisme, karena hiu mulai dirugikan remora","Mutualisme, karena keduanya tetap saling diuntungkan","Komensalisme, karena hiu tetap tidak terpengaruh","Predasi, karena remora mulai memangsa hiu"],
+ e:"Jika satu pihak untung dan pihak lain mulai dirugikan tanpa dibunuh, ciri interaksinya mengarah ke parasitisme."},
+{q:"Kambing dan sapi di sebuah padang rumput sama-sama memakan rumput. Kemarau panjang membuat rumput berkurang drastis. Interaksi yang paling meningkat intensitasnya adalah…",
+ o:["Kompetisi interspesies antara kambing dan sapi","Predasi antara kambing dan rumput kering","Mutualisme antara sapi dan rumput liar","Komensalisme antara kambing dan tumbuhan kering"],
+ e:"Kambing dan sapi memperebutkan sumber daya yang sama. Saat rumput langka, persaingan antarspesies (kompetisi interspesies) makin ketat."},
+{q:"Dua tanaman jagung sejenis ditanam pada tanah dan penyiraman yang sama. Tanaman X di tempat teduh, tanaman Y di tempat terbuka. Setelah 3 minggu, X lebih tinggi tetapi pucat dan batangnya lemah. Faktor abiotik yang diuji adalah…",
+ o:["Intensitas cahaya","Jenis tanah","Kelembapan udara","Ketersediaan nutrien"],
+ e:"Satu-satunya perbedaan perlakuan adalah teduh vs terbuka, yaitu cahaya. Kurang cahaya membuat tanaman cepat memanjang tetapi pucat (etiolasi)."},
+{q:"Jika seluruh bakteri dan jamur pengurai di suatu hutan tiba-tiba hilang, dampak jangka panjang yang paling mungkin terjadi adalah…",
+ o:["Tumbuhan kekurangan unsur hara dari tanah","Populasi herbivora meningkat karena tanpa penyakit","Energi matahari tidak dapat masuk ekosistem","Karnivora beralih memakan sisa organisme mati"],
+ e:"Pengurai mengubah sisa organisme menjadi unsur hara. Tanpa pengurai, hara tidak kembali ke tanah sehingga produsen kekurangan nutrisi."},
+{q:"Kebakaran lahan gambut di Riau melepaskan banyak gas ke atmosfer sekaligus memusnahkan tumbuhan. Dampak ganda kejadian ini terhadap daur karbon adalah…",
+ o:["CO₂ bertambah dan penyerapnya ikut berkurang","Oksigen bertambah karena tumbuhan baru tumbuh","CO₂ berkurang karena terbakar menjadi abu","Nitrogen bertambah sehingga tanah makin subur"],
+ e:"Pembakaran melepaskan CO₂ dari biomassa dan gambut, sekaligus membunuh tumbuhan yang menyerap CO₂ melalui fotosintesis."},
+{q:"Ekosistem P memiliki jaring makanan sangat kompleks, sedangkan ekosistem Q hanya memiliki beberapa rantai makanan sederhana. Jika satu spesies herbivora punah di kedua ekosistem, prediksi yang tepat adalah…",
+ o:["P lebih stabil karena predator punya makanan alternatif","Q lebih stabil karena jumlah spesiesnya lebih sedikit","Keduanya sama stabil karena produsen tidak ikut terpengaruh","P lebih rusak karena banyak predator kehilangan mangsa"],
+ e:"Jaring makanan yang kompleks menyediakan banyak jalur makanan, sehingga hilangnya satu spesies dapat digantikan oleh mangsa lain."},
+{q:"Pada suatu jaring makanan: rumput → belalang → ayam. Ayam juga memakan biji rumput secara langsung. Tingkat trofik yang ditempati ayam adalah…",
+ o:["Kedua dan ketiga sekaligus","Pertama dan kedua sekaligus","Ketiga dan keempat sekaligus","Hanya tingkat trofik kedua"],
+ e:"Makan biji rumput → konsumen I (trofik 2); makan belalang → konsumen II (trofik 3). Omnivora dapat menempati lebih dari satu tingkat trofik."},
+{q:"Di lahan 2 hektare terdapat 400 batang kelapa sawit. Setelah sebagian lahan dialihfungsikan, tersisa 300 batang di lahan 1,5 hektare. Kepadatan populasi sawit sekarang…",
+ o:["Tetap sama, 200 batang per hektare","Turun menjadi 150 batang per hektare","Naik menjadi 250 batang per hektare","Turun menjadi 100 batang per hektare"],
+ e:"Awal: 400 ÷ 2 = 200 batang/ha. Akhir: 300 ÷ 1,5 = 200 batang/ha. Jumlah turun, tetapi kepadatannya tetap."},
+{q:"Penggunaan insektisida di kebun buah membuat lebah menghilang. Panen buah menurun walaupun tanaman tampak sehat. Interaksi yang terputus adalah…",
+ o:["Mutualisme, karena penyerbukan bunga tidak terjadi","Parasitisme, karena lebah tidak mengisap nektar","Kompetisi, karena serangga lain menguasai bunga","Komensalisme, karena hanya lebah memperoleh keuntungan"],
+ e:"Lebah mendapat nektar dan membantu penyerbukan. Tanpa lebah, bunga tidak terserbuki sehingga buah tidak terbentuk."},
+{q:"Limbah pupuk dari perkebunan mengalir ke danau. Ganggang tumbuh pesat menutupi permukaan air, lalu banyak ikan mati. Penyebab utama kematian ikan adalah…",
+ o:["Oksigen terlarut menurun saat ganggang mati terurai","Ikan keracunan langsung oleh kandungan pupuk nitrogen","Ganggang memangsa telur dan anak ikan kecil","Suhu air naik karena ganggang menyerap panas"],
+ e:"Pupuk memicu ledakan ganggang (eutrofikasi). Saat ganggang mati, bakteri pengurai menghabiskan oksigen terlarut sehingga ikan mati lemas."},
+{q:"Populasi rusa di suatu hutan meningkat tajam setelah serigala diburu habis. Beberapa tahun kemudian, populasi rusa justru turun drastis. Penjelasan yang paling logis adalah…",
+ o:["Rusa kehabisan makanan karena tumbuhan habis dimakan","Serigala dari hutan lain datang memangsa rusa","Rusa bermigrasi karena tidak ada lagi predator","Suhu hutan meningkat akibat hilangnya populasi serigala"],
+ e:"Tanpa predator, rusa berkembang melebihi daya dukung lingkungan. Tumbuhan habis dimakan, lalu rusa kekurangan makanan."},
+{q:"Manakah peristiwa berikut yang menunjukkan pengaruh komponen biotik terhadap komponen abiotik?",
+ o:["Akar pohon mencegah erosi tanah","Cahaya memicu pertumbuhan daun tanaman","Suhu tinggi membuat kadal berjemur","Air hujan menumbuhkan biji kacang"],
+ e:"Akar (biotik) memengaruhi tanah (abiotik). Pilihan lain menunjukkan komponen abiotik yang memengaruhi makhluk hidup."},
+{q:"Masyarakat Kampar menerapkan lubuk larangan: ikan di bagian sungai tertentu hanya boleh dipanen setahun sekali. Dampak ekologis kebijakan ini adalah…",
+ o:["Populasi ikan memiliki waktu untuk berkembang biak","Ikan predator punah karena tidak mendapat mangsa","Kualitas air menurun karena ikan terlalu banyak","Rantai makanan sungai terputus pada konsumen pertama"],
+ e:"Larangan menangkap ikan dalam waktu tertentu memberi kesempatan ikan bertelur dan tumbuh, sehingga populasinya tetap lestari."},
+{q:"Hutan mangrove di sebuah pesisir ditebang untuk dijadikan tambak. Akibat yang paling luas terhadap ekosistem pesisir adalah…",
+ o:["Abrasi meningkat dan tempat pemijahan ikan hilang","Kadar garam laut turun karena tambak bertambah","Populasi udang liar meningkat karena tambak baru","Gelombang laut berkurang karena pantai menjadi terbuka"],
+ e:"Akar mangrove menahan ombak serta menjadi tempat ikan, udang, dan kepiting bertelur dan berlindung."},
+{q:"Di laut, biomassa fitoplankton pada satu waktu dapat lebih kecil daripada biomassa zooplankton, namun ekosistem tetap seimbang. Hal ini terjadi karena fitoplankton…",
+ o:["Berkembang biak cepat sehingga terus tergantikan","Memperoleh energi dari zooplankton yang mati","Tidak dimakan zooplankton pada malam hari","Menyimpan energi lebih besar daripada zooplankton"],
+ e:"Piramida biomassa di laut bisa terbalik karena fitoplankton berkembang biak sangat cepat walaupun biomassanya sesaat kecil."},
+{q:"Tali putri berbatang kuning, tidak memiliki daun hijau, dan melilit tanaman lain. Peran tali putri dalam ekosistem lebih tepat sebagai…",
+ o:["Konsumen, karena mengambil zat makanan inangnya","Produsen, karena tergolong ke dalam tumbuhan","Pengurai, karena menguraikan batang tanaman inang","Produsen, karena batangnya mampu berfotosintesis sendiri"],
+ e:"Tali putri tidak berklorofil sehingga tidak berfotosintesis. Ia mengambil zat makanan dari inang, jadi berperan sebagai konsumen (parasit)."},
+{q:"Pestisida DDT ditemukan dengan kadar tertinggi di tubuh elang, padahal elang tidak pernah terkena semprotan secara langsung. Hal ini terjadi karena…",
+ o:["Zat tersebut terakumulasi melalui rantai makanan","Elang menghirup udara yang terkontaminasi pestisida","Elang memakan tumbuhan yang terkena pestisida","Pestisida terbawa angin ke sarang elang"],
+ e:"Zat yang sulit terurai menumpuk di tubuh organisme dan kadarnya makin tinggi pada tingkat trofik yang lebih tinggi (biomagnifikasi)."},
+{q:"Anggrek menempel pada batang pohon mangga yang tinggi. Pernyataan yang paling tepat tentang hubungan keduanya adalah…",
+ o:["Anggrek diuntungkan, pohon tidak terpengaruh nyata","Anggrek menyerap air dan makanan pohon","Keduanya saling memperoleh keuntungan dari hubungan","Pohon diuntungkan karena anggrek menyimpan air"],
+ e:"Anggrek menumpang untuk mendapat cahaya dan membuat makanan sendiri, sehingga pohon tidak dirugikan (komensalisme)."},
+{q:"Setelah letusan gunung, lahan tandus berbatu mula-mula ditumbuhi lumut kerak. Peran utama lumut kerak pada tahap ini adalah…",
+ o:["Melapukkan batuan sehingga terbentuk tanah awal","Menyediakan makanan utama bagi herbivora pendatang","Menaungi tanah agar suhu menjadi stabil","Menyerap abu vulkanik dari udara sekitar"],
+ e:"Lumut kerak adalah organisme perintis (pionir) yang melapukkan batuan sehingga terbentuk tanah awal bagi tumbuhan berikutnya."},
+{q:"Penebangan hutan di hulu sungai menyebabkan banjir di hilir saat musim hujan dan kekeringan saat kemarau. Tahap daur air yang paling terganggu adalah…",
+ o:["Infiltrasi air hujan ke dalam tanah","Evaporasi air laut oleh panas matahari","Kondensasi uap air menjadi butiran awan","Presipitasi yang turun di wilayah hilir"],
+ e:"Tanpa pepohonan, air hujan sulit meresap ke tanah (infiltrasi rendah), sehingga cepat mengalir menjadi banjir dan cadangan air tanah berkurang."},
+{q:"Benalu, nyamuk, dan cacing pita memiliki kesamaan bentuk interaksi dengan inangnya. Ciri yang membedakan interaksi tersebut dari predasi adalah…",
+ o:["Inang biasanya tidak langsung mati seketika","Pelakunya selalu lebih besar daripada inang","Kedua organisme sama-sama mendapatkan keuntungan nyata","Hanya terjadi antara tumbuhan dan hewan"],
+ e:"Predator membunuh mangsanya, sedangkan parasit mengambil makanan dari inang yang tetap hidup dalam waktu lama."},
+{q:"Pada rantai makanan rumput → tikus → ular, ular memperoleh energi 50 kJ. Jika efisiensi perpindahan energi 10%, energi minimal yang harus tersedia pada rumput adalah…",
+ o:["5.000 kJ","500 kJ","50.000 kJ","5 kJ"],
+ e:"Ular 50 kJ ← tikus 500 kJ ← rumput 5.000 kJ (setiap turun satu tingkat dikali 10)."},
+{q:"Seorang peneliti mencatat perubahan jumlah burung pipit di sawah setelah elang mulai sering berburu di sana. Tingkat organisasi kehidupan terendah yang tepat untuk kajian ini adalah…",
+ o:["Komunitas","Populasi","Individu","Ekosistem"],
+ e:"Kajian melibatkan interaksi dua populasi berbeda (pipit dan elang), sehingga tingkat organisasi terendahnya adalah komunitas."},
+{q:"Sebuah akuarium tertutup berisi ikan, tanaman air, siput, dan bakteri. Agar ekosistem kecil ini bertahan lama, akuarium sebaiknya diletakkan…",
+ o:["Di dekat jendela dengan cahaya tidak langsung","Di ruang gelap agar suhu air stabil","Di bawah terik matahari langsung sepanjang hari","Di lemari tertutup agar terhindar dari debu"],
+ e:"Tumbuhan air membutuhkan cahaya untuk fotosintesis, tetapi cahaya matahari langsung membuat air terlalu panas."}
+];
+/*BANK_END*/
+
+const LETTERS = ['A','B','C','D'];
+const HOLD_TIME = 1.0;      // detik menahan gesture
+const FEEDBACK_TIME = 4.5;  // detik tampil pembahasan
+
+/* ================= STATE ================= */
+const CFG = { mode:1, count:10, time:45 };
+let gamePhase = 'menu'; // menu | countdown | play | end
+let players = [];
+let muted = false;
+
+/* ================= AUDIO (WebAudio) ================= */
+let ac = null;
+function audio(){ if(!ac){ ac = new (window.AudioContext||window.webkitAudioContext)(); } if(ac.state==='suspended') ac.resume(); return ac; }
+function tone(freq, dur, type='sine', vol=0.2, delay=0, slideTo=null){
+  if(muted) return; const a = audio(); const t = a.currentTime + delay;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t+dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+0.05);
+}
+const SFX = {
+  correct(){ [523,659,784,1047].forEach((f,i)=>tone(f,0.22,'triangle',0.22,i*0.08)); tone(1568,0.4,'sine',0.08,0.34); },
+  wrong(){ tone(220,0.35,'sawtooth',0.14,0,110); tone(165,0.45,'square',0.07,0.06,82); },
+  timeout(){ [660,520,390,260].forEach((f,i)=>tone(f,0.18,'square',0.09,i*0.12)); },
+  tick(urgent){ tone(urgent?1320:980,0.05,'square',urgent?0.09:0.05); },
+  select(){ tone(700,0.07,'sine',0.12); },
+  armed(){ tone(440,0.06,'triangle',0.06); },
+  count(){ tone(600,0.15,'triangle',0.2); },
+  go(){ tone(900,0.35,'triangle',0.25); tone(1200,0.35,'sine',0.1,0.05); },
+  win(){ [523,659,784,659,784,1047,1319].forEach((f,i)=>tone(f,0.25,'triangle',0.2,i*0.13)); },
+  click(){ tone(500,0.05,'sine',0.1); },
+  bird(){ if(muted||!ac) return; const b=2200+Math.random()*900; for(let i=0;i<3;i++) tone(b,0.08,'sine',0.025,i*0.11,b*1.3); }
+};
+
+/* ================= THREE.JS SCENE ================= */
+const container = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fd3ff);
+scene.fog = new THREE.Fog(0x8fd3ff, 35, 95);
+const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.1, 200);
+
+scene.add(new THREE.HemisphereLight(0xdff6ff, 0x3d6b2a, 0.95));
+const sunLight = new THREE.DirectionalLight(0xfff3d6, 1.5);
+sunLight.position.set(14, 22, 12); sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048,2048);
+Object.assign(sunLight.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:70});
+scene.add(sunLight);
+
+const GROUND_Y = -3.4;
+// Ground
+const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 64), new THREE.MeshStandardMaterial({color:0x6cbf4f, roughness:1}));
+ground.rotation.x = -Math.PI/2; ground.position.y = GROUND_Y; ground.receiveShadow = true; scene.add(ground);
+// Path
+const path = new THREE.Mesh(new THREE.PlaneGeometry(4, 40), new THREE.MeshStandardMaterial({color:0xd8c18f, roughness:1}));
+path.rotation.x = -Math.PI/2; path.position.set(0, GROUND_Y+0.01, 10); path.receiveShadow = true; scene.add(path);
+
+// Sun
+const sun = new THREE.Mesh(new THREE.SphereGeometry(4, 32, 16), new THREE.MeshBasicMaterial({color:0xffe082}));
+sun.position.set(30, 30, -70); scene.add(sun);
+const sunGlow = new THREE.Mesh(new THREE.SphereGeometry(6.5, 32, 16), new THREE.MeshBasicMaterial({color:0xfff3c4, transparent:true, opacity:0.35}));
+sunGlow.position.copy(sun.position); scene.add(sunGlow);
+
+// Hills & mountains
+const hillMat = new THREE.MeshStandardMaterial({color:0x4f9a3d, roughness:1, flatShading:true});
+[[-40,-55,22],[0,-65,26],[42,-55,20],[-70,-30,18],[70,-25,18]].forEach(([x,z,r])=>{
+  const h = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), hillMat); h.position.set(x, GROUND_Y-r*0.55, z); scene.add(h);
+});
+const mtMat = new THREE.MeshStandardMaterial({color:0x5c7f8f, flatShading:true});
+[[-25,-80,18,26],[18,-85,22,32],[55,-80,16,22]].forEach(([x,z,r,h])=>{
+  const m = new THREE.Mesh(new THREE.ConeGeometry(r,h,7), mtMat); m.position.set(x, GROUND_Y+h/2-2, z); scene.add(m);
+});
+
+// Trees
+const trunkMat = new THREE.MeshStandardMaterial({color:0x7a4e2a, roughness:1});
+const leafMats = [0x2e7d32,0x388e3c,0x43a047,0x558b2f].map(c=>new THREE.MeshStandardMaterial({color:c, flatShading:true, roughness:0.9}));
+function tree(x,z,s=1){
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18*s,0.28*s,2*s,7), trunkMat);
+  trunk.position.y = s; trunk.castShadow = true; g.add(trunk);
+  const mat = leafMats[Math.floor(Math.random()*leafMats.length)];
+  if(Math.random()<0.5){
+    for(let i=0;i<3;i++){ const c = new THREE.Mesh(new THREE.ConeGeometry((1.4-i*0.35)*s, 1.6*s, 8), mat); c.position.y = (2+i*0.85)*s; c.castShadow = true; g.add(c); }
+  } else {
+    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35*s, 0), mat); b.position.y = 2.6*s; b.castShadow = true; g.add(b);
+    const b2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9*s, 0), mat); b2.position.set(0.7*s, 2.2*s, 0.3*s); b2.castShadow = true; g.add(b2);
+  }
+  g.position.set(x, GROUND_Y, z); g.rotation.y = Math.random()*6; scene.add(g); return g;
+}
+for(let i=0;i<70;i++){
+  const a = Math.random()*Math.PI*2, r = 14+Math.random()*40;
+  const x = Math.cos(a)*r, z = Math.sin(a)*r - 8;
+  if(z>6 && Math.abs(x)<16) continue;
+  tree(x, z, 0.8+Math.random()*0.9);
+}
+// Pond
+const pond = new THREE.Mesh(new THREE.CircleGeometry(4.5, 40), new THREE.MeshStandardMaterial({color:0x3fa9f5, roughness:0.15, metalness:0.1}));
+pond.rotation.x = -Math.PI/2; pond.position.set(-15, GROUND_Y+0.02, -4); scene.add(pond);
+const padMat = new THREE.MeshStandardMaterial({color:0x2e7d32});
+for(let i=0;i<6;i++){ const p = new THREE.Mesh(new THREE.CircleGeometry(0.45,12,0.3,5.8), padMat); p.rotation.x=-Math.PI/2; p.position.set(-15+(Math.random()-0.5)*6, GROUND_Y+0.04, -4+(Math.random()-0.5)*6); scene.add(p); }
+// Rocks & flowers
+const rockMat = new THREE.MeshStandardMaterial({color:0x9e9e9e, flatShading:true});
+for(let i=0;i<18;i++){ const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3+Math.random()*0.5,0), rockMat); r.position.set((Math.random()-0.5)*50, GROUND_Y+0.15, (Math.random()-0.5)*40-5); r.castShadow=true; scene.add(r); }
+const flowerCols = [0xff7043,0xffee58,0xec407a,0xffffff,0xab47bc];
+for(let i=0;i<120;i++){
+  const x=(Math.random()-0.5)*44, z=Math.random()*24-6; if(Math.abs(x)<10 && z<3) continue;
+  const f = new THREE.Mesh(new THREE.SphereGeometry(0.12,6,4), new THREE.MeshStandardMaterial({color:flowerCols[i%5]}));
+  f.position.set(x, GROUND_Y+0.25, z); scene.add(f);
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.25,4), padMat); st.position.set(x, GROUND_Y+0.12, z); scene.add(st);
+}
+
+// Fireflies / pollen
+function glowTex(){ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'); const g=x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'rgba(255,255,220,1)'); g.addColorStop(0.4,'rgba(255,240,150,.6)'); g.addColorStop(1,'rgba(255,240,150,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); }
+const PN = 220, pPos = new Float32Array(PN*3), pSeed = [];
+for(let i=0;i<PN;i++){ pPos[i*3]=(Math.random()-0.5)*50; pPos[i*3+1]=GROUND_Y+Math.random()*12; pPos[i*3+2]=(Math.random()-0.5)*40-6; pSeed.push(Math.random()*10); }
+const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos,3));
+const pollen = new THREE.Points(pGeo, new THREE.PointsMaterial({size:0.35, map:glowTex(), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending}));
+scene.add(pollen);
+
+// Birds & butterflies
+const birds = [];
+const birdMat = new THREE.MeshBasicMaterial({color:0x263238, side:THREE.DoubleSide});
+for(let i=0;i<6;i++){
+  const g = new THREE.Group();
+  const wg = new THREE.PlaneGeometry(0.9,0.25); wg.translate(0.45,0,0);
+  const w1 = new THREE.Mesh(wg, birdMat), w2 = new THREE.Mesh(wg, birdMat); w2.rotation.y = Math.PI;
+  g.add(w1,w2); g.userData={w1,w2,r:18+Math.random()*12,h:8+Math.random()*6,s:0.15+Math.random()*0.1,o:Math.random()*6.28,zc:-20};
+  scene.add(g); birds.push(g);
+}
+const butterflies = [];
+for(let i=0;i<7;i++){
+  const g = new THREE.Group(); const col = [0xffb300,0xe91e63,0x29b6f6,0xab47bc][i%4];
+  const m = new THREE.MeshStandardMaterial({color:col, side:THREE.DoubleSide});
+  const wg = new THREE.CircleGeometry(0.22, 10); wg.translate(0.2,0,0);
+  const a = new THREE.Mesh(wg,m), b = new THREE.Mesh(wg,m); b.rotation.y = Math.PI;
+  g.add(a,b); g.userData={a,b,cx:(Math.random()-0.5)*30,cz:Math.random()*10-4,r:1.5+Math.random()*3,o:Math.random()*6};
+  scene.add(g); butterflies.push(g);
+}
+
+/* ================= CANVAS TEXT HELPERS ================= */
+function canvasTex(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return {c, ctx:c.getContext('2d'), tex:t}; }
+function rr(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function wrap(ctx,text,maxW){
+  const out=[]; text.split('\n').forEach(par=>{ const words=par.split(' '); let cur='';
+    for(const w of words){ const t=cur?cur+' '+w:w; if(ctx.measureText(t).width>maxW && cur){ out.push(cur); cur=w; } else cur=t; }
+    out.push(cur); }); return out;
+}
+function fitText(ctx,text,x,y,maxW,maxH,size,minSize,{weight=700,color='#fff',align='left',lh=1.22,family='Nunito'}={}){
+  let lines;
+  for(; size>=minSize; size--){ ctx.font=`${weight} ${size}px "${family}", system-ui, sans-serif`; lines=wrap(ctx,text,maxW); if(lines.length*size*lh<=maxH) break; }
+  ctx.fillStyle=color; ctx.textAlign=align; ctx.textBaseline='top';
+  const total=lines.length*size*lh; const y0=y+(maxH-total)/2;
+  lines.forEach((l,i)=>ctx.fillText(l, align==='center'?x+maxW/2:x, y0+i*size*lh));
+}
+
+/* ================= BOARDS ================= */
+const FRAME_Y = 0.9;
+function createBoard(pi){
+  const color = pi===0 ? 0x2f80ed : 0xf2994a;
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({color:0x7b4a24, roughness:0.85});
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(8.4,7.4,0.3), wood); frame.position.set(0,FRAME_Y,-0.18); frame.castShadow=true; g.add(frame);
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(8.05,7.05,0.06), new THREE.MeshStandardMaterial({color:0x173d29, roughness:0.9})); inner.position.set(0,FRAME_Y,0); g.add(inner);
+  [-3.9,3.9].forEach(x=>{ const post=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.2,9,8), wood); post.position.set(x,FRAME_Y-0.9,-0.4); post.castShadow=true; g.add(post); });
+  // leaf ornaments on top corners
+  const lm = new THREE.MeshStandardMaterial({color:0x43a047, flatShading:true});
+  [-3.9,3.9].forEach(x=>{ const l=new THREE.Mesh(new THREE.IcosahedronGeometry(0.55,0), lm); l.position.set(x,FRAME_Y+3.85,-0.3); l.castShadow=true; g.add(l); });
+  // player color stripe
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(8.4,0.14,0.34), new THREE.MeshStandardMaterial({color, emissive:color, emissiveIntensity:0.35}));
+  stripe.position.set(0,FRAME_Y+3.72,-0.18); g.add(stripe);
+
+  const header = canvasTex(1024,96);
+  const hMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.8,0.73), new THREE.MeshBasicMaterial({map:header.tex, transparent:true}));
+  hMesh.position.set(0,4.03,0.05); g.add(hMesh);
+
+  const barBg = new THREE.Mesh(new THREE.BoxGeometry(7.6,0.16,0.04), new THREE.MeshBasicMaterial({color:0x0b2416}));
+  barBg.position.set(0,3.52,0.05); g.add(barBg);
+  const barGeo = new THREE.BoxGeometry(7.6,0.16,0.06); barGeo.translate(3.8,0,0);
+  const bar = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({color:0x66bb6a})); bar.position.set(-3.8,3.52,0.06); g.add(bar);
+
+  const qc = canvasTex(1024,337);
+  const qMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.6,2.5), new THREE.MeshBasicMaterial({map:qc.tex, transparent:true}));
+  qMesh.position.set(0,2.08,0.05); g.add(qMesh);
+
+  const tiles = [];
+  const pos = [[-1.93,0.15],[1.93,0.15],[-1.93,-1.3],[1.93,-1.3]];
+  pos.forEach(([x,y],i)=>{
+    const tc = canvasTex(640,225);
+    const side = new THREE.MeshStandardMaterial({color:0xe8f5e9});
+    const front = new THREE.MeshBasicMaterial({map:tc.tex});
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(3.7,1.3,0.18), [side,side,side,side,front,side]);
+    mesh.position.set(x,y,0.14); mesh.castShadow = true; g.add(mesh);
+    tiles.push({mesh, ...tc, base:new THREE.Vector3(x,y,0.14), state:'idle', progress:0, text:'', shake:0, pulse:0});
+  });
+
+  const sc = canvasTex(1024,60);
+  const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.6,0.445), new THREE.MeshBasicMaterial({map:sc.tex, transparent:true}));
+  sMesh.position.set(0,-2.33,0.05); g.add(sMesh);
+
+  g.visible = false; scene.add(g);
+  return {group:g, header, qc, tiles, sc, bar, color};
+}
+const boards = [createBoard(0), createBoard(1)];
+
+function hex(c){ return '#'+c.toString(16).padStart(6,'0'); }
+function drawHeader(p){
+  const {ctx,c,tex} = p.board.header; ctx.clearRect(0,0,c.width,c.height);
+  rr(ctx,0,4,c.width,88,24); ctx.fillStyle=hex(p.board.color); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.textBaseline='middle';
+  ctx.font='800 40px "Baloo 2", sans-serif'; ctx.textAlign='left';
+  ctx.fillText(`P${p.id+1} • ${p.name}`, 24, 50);
+  ctx.textAlign='center'; ctx.font='800 36px "Baloo 2", sans-serif';
+  const qn = Math.min(p.idx+1, p.questions.length);
+  const t = p.state==='question' ? `  ⏱ ${Math.max(0,Math.ceil(p.timeLeft))}s` : '';
+  ctx.fillText(`Soal ${qn}/${p.questions.length}${t}`, 600, 50);
+  ctx.textAlign='right'; ctx.fillText(`⭐ ${p.score}`, c.width-24, 50);
+  tex.needsUpdate = true;
+}
+function drawQuestion(p, mode='q'){
+  const {ctx,c,tex} = p.board.qc; ctx.clearRect(0,0,c.width,c.height);
+  rr(ctx,0,0,c.width,c.height,26); ctx.fillStyle='rgba(255,255,255,0.97)'; ctx.fill();
+  const q = p.questions[p.idx];
+  if(mode==='q'){
+    ctx.fillStyle='#e8f5e9'; rr(ctx,18,16,150,44,14); ctx.fill();
+    ctx.fillStyle='#2e7d32'; ctx.font='800 26px "Nunito"'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('🌿 HOTS',93,39);
+    fitText(ctx, q.q, 30, 66, c.width-60, c.height-80, 40, 20, {weight:800, color:'#14301f'});
+  } else if(mode==='fb'){
+    const ok = p.lastResult==='ok', to = p.lastResult==='timeout';
+    ctx.fillStyle = ok?'#2e7d32':(to?'#ef6c00':'#c62828');
+    rr(ctx,0,0,c.width,70,26); ctx.fill(); ctx.fillRect(0,40,c.width,30);
+    ctx.fillStyle='#fff'; ctx.font='800 38px "Baloo 2"'; ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.fillText(ok?`✅ Benar! +${p.lastGain}`:(to?'⏰ Waktu habis!':'❌ Kurang tepat'), 26, 38);
+    ctx.textAlign='right'; ctx.font='800 30px "Nunito"'; ctx.fillText(`Kunci: ${LETTERS[q.key]}`, c.width-26, 38);
+    fitText(ctx, '💡 '+q.e, 30, 84, c.width-60, c.height-98, 36, 18, {weight:700, color:'#14301f'});
+  } else if(mode==='done'){
+    ctx.fillStyle='#14301f'; fitText(ctx, `🎉 Selesai!\nSkor ${p.score} • Benar ${p.correct}/${p.questions.length}\n${players.length>1?'Menunggu pemain lain…':''}`, 30, 20, c.width-60, c.height-40, 52, 24, {weight:800, color:'#14301f', align:'center', family:'Baloo 2'});
+  }
+  tex.needsUpdate = true;
+}
+const FINGER_TXT = ['1 jari','2 jari','3 jari','4 jari'];
+function drawTile(p,i){
+  const T = p.board.tiles[i]; const {ctx,c,tex} = T; const w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const pal = {idle:['#ffffff','#2e7d32'], hold:['#fff8e1','#ef6c00'], correct:['#c8e6c9','#2e7d32'], wrong:['#ffcdd2','#c62828'], dim:['#eceff1','#90a4ae']}[T.state];
+  ctx.fillStyle=pal[0]; ctx.fillRect(0,0,w,h);
+  ctx.lineWidth=10; ctx.strokeStyle=pal[1]; ctx.strokeRect(5,5,w-10,h-10);
+  // letter badge
+  ctx.beginPath(); ctx.arc(70,82,48,0,Math.PI*2); ctx.fillStyle=pal[1]; ctx.fill();
+  ctx.fillStyle='#fff'; ctx.font='800 58px "Baloo 2"'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(LETTERS[i],70,86);
+  ctx.fillStyle=pal[1]; ctx.font='800 22px "Nunito"'; ctx.fillText(FINGER_TXT[i],70,160);
+  fitText(ctx, T.text, 135, 18, w-160, h-40, 40, 18, {weight:800, color: T.state==='dim'?'#78909c':'#14301f'});
+  if(T.state==='correct'){ ctx.font='60px sans-serif'; ctx.textAlign='right'; ctx.fillText('✅', w-14, h-44); }
+  if(T.state==='wrong'){ ctx.font='60px sans-serif'; ctx.textAlign='right'; ctx.fillText('❌', w-14, h-44); }
+  if(T.progress>0){ ctx.fillStyle='rgba(239,108,0,0.25)'; ctx.fillRect(10,h-26,w-20,16); ctx.fillStyle='#ef6c00'; ctx.fillRect(10,h-26,(w-20)*Math.min(1,T.progress),16); }
+  tex.needsUpdate = true;
+}
+function drawStatus(p){
+  const {ctx,c,tex} = p.board.sc; ctx.clearRect(0,0,c.width,c.height);
+  rr(ctx,0,0,c.width,c.height,20); ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.fill();
+  let msg;
+  if(p.state==='question'){
+    if(!p.armed) msg='✊ Kepalkan / turunkan tangan dulu untuk siap menjawab';
+    else if(p.seen===0 && !p.handVisible) msg='✋ Angkat tangan ke kamera (sisi '+(players.length>1?(p.id===0?'KIRI':'KANAN'):'mana saja')+')';
+    else if(p.seen>=1) msg=`🖐 Terbaca: ${p.seen} jari → jawaban ${LETTERS[p.seen-1]} (tahan…)`;
+    else msg='🖐 Tunjukkan 1–4 jari dimulai dari telunjuk';
+  } else if(p.state==='feedback') msg='📖 Baca pembahasan… soal berikutnya segera muncul';
+  else msg='🏁 Selesai';
+  ctx.fillStyle='#fff'; ctx.font='800 30px "Nunito"'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(msg, c.width/2, c.height/2+2);
+  tex.needsUpdate = true; p.lastStatus = msg;
+}
+
+/* ================= CONFETTI ================= */
+const confetti = []; const cGeo = new THREE.PlaneGeometry(0.14,0.09);
+function burst(pos){
+  const cols=[0xffeb3b,0x4caf50,0x2196f3,0xff5722,0xe91e63,0xffffff];
+  for(let i=0;i<60;i++){
+    const m = new THREE.Mesh(cGeo, new THREE.MeshBasicMaterial({color:cols[i%cols.length], side:THREE.DoubleSide}));
+    m.position.copy(pos);
+    m.userData = {v:new THREE.Vector3((Math.random()-0.5)*7, Math.random()*6+2, Math.random()*3+0.5), r:new THREE.Vector3(Math.random()*12,Math.random()*12,0), life:2};
+    scene.add(m); confetti.push(m);
+  }
+}
+
+/* ================= GAME LOGIC ================= */
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function prepQ(item){
+  const order = shuffle([0,1,2,3]);
+  return {q:item.q, e:item.e, opts:order.map(i=>item.o[i]), key:order.indexOf(0)};
+}
+function makePlayers(){
+  const pool = shuffle(BANK.slice());
+  const names = [document.getElementById('n1').value.trim()||'Pemain 1', document.getElementById('n2').value.trim()||'Pemain 2'];
+  players = [];
+  for(let i=0;i<CFG.mode;i++){
+    const qs = pool.slice(i*CFG.count, (i+1)*CFG.count).map(prepQ); // soal berbeda tiap pemain
+    players.push({id:i, name:names[i], board:boards[i], questions:qs, idx:0, score:0, correct:0, state:'wait',
+      timeLeft:CFG.time, lastSec:CFG.time, holdCount:0, holdTime:0, armed:true, seen:0, handVisible:false,
+      buf:[], zeroTime:0, fbTime:0, history:[], lastResult:'', lastGain:0, pop:0});
+  }
+  boards.forEach((b,i)=>{ b.group.visible = i<CFG.mode; b.group.position.set(CFG.mode===1?0:(i===0?-4.6:4.6), 0, 0); });
+}
+function loadQuestion(p){
+  const q = p.questions[p.idx];
+  p.state='question'; p.timeLeft=CFG.time; p.lastSec=Math.ceil(CFG.time); p.holdCount=0; p.holdTime=0; p.pop=0;
+  p.board.tiles.forEach((T,i)=>{ T.state='idle'; T.progress=0; T.text=q.opts[i]; T.shake=0; T.pulse=0; T.mesh.scale.set(1,1,1); drawTile(p,i); });
+  drawQuestion(p,'q'); drawHeader(p); drawStatus(p);
+}
+function answer(p, choice){
+  if(p.state!=='question') return;
+  const q = p.questions[p.idx];
+  const ok = choice===q.key;
+  let gain = 0;
+  if(choice===null){ p.lastResult='timeout'; SFX.timeout(); }
+  else if(ok){ gain = 100 + Math.round(p.timeLeft/CFG.time*100); p.score+=gain; p.correct++; p.lastResult='ok'; SFX.correct(); }
+  else { p.lastResult='wrong'; SFX.wrong(); }
+  p.lastGain = gain;
+  p.board.tiles.forEach((T,i)=>{
+    T.progress=0;
+    if(i===q.key){ T.state='correct'; T.pulse=1; }
+    else if(i===choice){ T.state='wrong'; T.shake=0.6; }
+    else T.state='dim';
+    drawTile(p,i);
+  });
+  if(ok){ const wp = new THREE.Vector3(); p.board.tiles[q.key].mesh.getWorldPosition(wp); wp.z+=0.4; burst(wp); }
+  p.history.push({q:q.q, opts:q.opts, key:q.key, choice, e:q.e});
+  p.state='feedback'; p.fbTime=FEEDBACK_TIME; p.armed=false; p.zeroTime=0;
+  drawQuestion(p,'fb'); drawHeader(p); drawStatus(p);
+}
+function nextQuestion(p){
+  p.idx++;
+  if(p.idx>=p.questions.length){ p.state='done'; p.idx=p.questions.length-1; drawQuestion(p,'done'); drawHeader(p); drawStatus(p);
+    p.board.tiles.forEach((T,i)=>{T.state='dim';drawTile(p,i);});
+    if(players.every(x=>x.state==='done')) setTimeout(showEnd, 1800);
+    return; }
+  loadQuestion(p);
+}
+
+/* ================= HAND TRACKING (MediaPipe) ================= */
+const video = document.getElementById('video');
+const camCanvas = document.getElementById('camCanvas'); const cctx = camCanvas.getContext('2d');
+const camBox = document.getElementById('camBox'), camMsg = document.getElementById('camMsg');
+let landmarker = null, camReady = false, lastVT = -1, camVisible = true;
+
+async function initCamera(){
+  const loadTxt = document.getElementById('loadTxt');
+  try{
+    loadTxt.textContent='Meminta izin kamera…';
+    const stream = await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});
+    video.srcObject = stream; await video.play();
+    loadTxt.textContent='Memuat model sensor tangan… (butuh internet)';
+    const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
+    const fileset = await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const opts = (delegate)=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate},
+      runningMode:'VIDEO', numHands:2, minHandDetectionConfidence:0.55, minHandPresenceConfidence:0.5, minTrackingConfidence:0.5});
+    try{ landmarker = await vision.HandLandmarker.createFromOptions(fileset, opts('GPU')); }
+    catch(e){ landmarker = await vision.HandLandmarker.createFromOptions(fileset, opts('CPU')); }
+    camReady = true; camMsg.textContent='Sensor tangan aktif ✓';
+    return true;
+  }catch(err){
+    console.warn(err); camMsg.textContent='Kamera tidak aktif – gunakan keyboard';
+    alert('Kamera / sensor tangan tidak dapat dimuat.\nPastikan izin kamera diberikan, halaman dibuka lewat https atau localhost, dan ada koneksi internet.\n\nPermainan tetap bisa dimainkan dengan keyboard:\nPemain 1 → 1,2,3,4  |  Pemain 2 → 7,8,9,0');
+    return false;
+  }
+}
+// Menghitung jari: telunjuk, tengah, manis, kelingking (ibu jari diabaikan)
+function countFingers(lm){
+  const W = lm[0]; const ax = 640/480;
+  const d = (a,b)=>Math.hypot((a.x-b.x)*ax, a.y-b.y, (a.z-b.z)*0.6);
+  const ext = [[8,6,5],[12,10,9],[16,14,13],[20,18,17]].map(([t,p,m])=> d(lm[t],W) > d(lm[p],W)*1.13 && d(lm[t],lm[m]) > d(lm[p],lm[m])*1.25 );
+  const n = ext.filter(Boolean).length;
+  if(n===0) return 0;
+  for(let k=0;k<n;k++) if(!ext[k]) return -1; // harus berurutan mulai dari telunjuk
+  return n;
+}
+const CONN = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function processHands(dt){
+  if(!camReady || video.readyState<2) return;
+  if(video.currentTime===lastVT) return; lastVT = video.currentTime;
+  const res = landmarker.detectForVideo(video, performance.now());
+  cctx.clearRect(0,0,640,480);
+  const raw = [null,null]; const vis=[false,false];
+  (res.landmarks||[]).forEach(lm=>{
+    const sx = 1-lm[0].x; // posisi di layar (kamera dicerminkan)
+    const pi = CFG.mode===1 ? 0 : (sx<0.5?0:1);
+    const n = countFingers(lm);
+    vis[pi]=true;
+    if(raw[pi]===null || (n>0 && raw[pi]<=0)) raw[pi]=n;
+    const col = pi===0?'#2f80ed':'#f2994a';
+    if(camVisible){
+      cctx.strokeStyle=col; cctx.lineWidth=4;
+      CONN.forEach(([a,b])=>{ cctx.beginPath(); cctx.moveTo(lm[a].x*640,lm[a].y*480); cctx.lineTo(lm[b].x*640,lm[b].y*480); cctx.stroke(); });
+      cctx.fillStyle='#fff'; lm.forEach(p=>{ cctx.beginPath(); cctx.arc(p.x*640,p.y*480,4,0,7); cctx.fill(); });
+    }
+  });
+  players.forEach(p=>{
+    const v = raw[p.id]===null ? 0 : raw[p.id];
+    p.handVisible = vis[p.id];
+    p.buf.push(v); if(p.buf.length>5) p.buf.shift();
+    // modus dari buffer untuk meredam goyangan
+    const cnt={}; p.buf.forEach(x=>cnt[x]=(cnt[x]||0)+1);
+    p.sensed = +Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+  });
+}
+function updateGesture(p, dt){
+  const s = p.sensed ?? 0;
+  if(!p.armed){
+    if(s<=0){ p.zeroTime+=dt; if(p.zeroTime>0.25){ p.armed=true; if(p.state==='question') SFX.armed(); } }
+    else p.zeroTime=0;
+  }
+  const seen = s>0?s:0;
+  if(seen!==p.seen){ p.seen=seen; }
+  if(p.state!=='question' || !p.armed){ return; }
+  if(s>=1 && s<=4){
+    if(s===p.holdCount){ p.holdTime+=dt; }
+    else { if(p.holdCount) { const T=p.board.tiles[p.holdCount-1]; T.state='idle'; T.progress=0; drawTile(p,p.holdCount-1); }
+      p.holdCount=s; p.holdTime=0; SFX.select(); }
+    const T = p.board.tiles[s-1]; T.state='hold'; const pr = p.holdTime/HOLD_TIME;
+    if(Math.abs(pr-T.progress)>0.04){ T.progress=pr; drawTile(p,s-1); }
+    if(p.holdTime>=HOLD_TIME){ answer(p, s-1); }
+  } else if(p.holdCount){
+    const T=p.board.tiles[p.holdCount-1]; T.state='idle'; T.progress=0; drawTile(p,p.holdCount-1);
+    p.holdCount=0; p.holdTime=0;
+  }
+}
+
+/* ================= CAMERA FRAMING ================= */
+function fitCamera(){
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  if(gamePhase==='menu' || gamePhase==='end') return;
+  const W = CFG.mode===1 ? 9.6 : 18.6, H = 9.6;
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const dist = Math.max((H/2)/t, (W/2)/(t*camera.aspect)) + 0.4;
+  camera.position.set(0, 0.6, dist); camera.lookAt(0, 0.35, 0);
+}
+addEventListener('resize', ()=>{ renderer.setSize(innerWidth, innerHeight); fitCamera(); });
+
+/* ================= FLOW ================= */
+const menu = document.getElementById('menu'), endScreen = document.getElementById('endScreen');
+const countdownEl = document.getElementById('countdown'), loading = document.getElementById('loading');
+
+let runId=0;
+async function startGame(){
+  const my=++runId;
+  audio(); SFX.click();
+  makePlayers();
+  menu.classList.add('hidden');
+  if(!camReady){ loading.classList.remove('hidden'); await initCamera(); loading.classList.add('hidden'); }
+  camBox.classList.toggle('hidden', !camVisible);
+  document.getElementById('camDiv').classList.toggle('hidden', CFG.mode===1);
+  document.getElementById('camL2').classList.toggle('hidden', CFG.mode===1);
+  gamePhase='countdown'; fitCamera();
+  players.forEach(p=>{ p.state='wait'; drawHeader(p); const {ctx,c,tex}=p.board.qc; ctx.clearRect(0,0,c.width,c.height); rr(ctx,0,0,c.width,c.height,26); ctx.fillStyle='rgba(255,255,255,.97)'; ctx.fill(); fitText(ctx,`Siap, ${p.name}?\n${CFG.mode===2?'Soalmu berbeda dengan lawan!':'Soal akan segera muncul'}`,30,20,c.width-60,c.height-40,54,24,{weight:800,color:'#14301f',align:'center',family:'Baloo 2'}); tex.needsUpdate=true;
+    p.board.tiles.forEach((T,i)=>{T.state='idle';T.text='…';T.progress=0;drawTile(p,i);}); drawStatus(p); });
+  for(const n of ['3','2','1']){ countdownEl.textContent=n; countdownEl.classList.remove('hidden'); SFX.count(); await new Promise(r=>setTimeout(r,850)); }
+  if(my!==runId||gamePhase!=='countdown') return;
+  countdownEl.textContent='MULAI!'; SFX.go(); await new Promise(r=>setTimeout(r,600)); countdownEl.classList.add('hidden');
+  if(my!==runId||gamePhase!=='countdown') return;
+  gamePhase='play'; players.forEach(p=>{ p.armed=false; p.zeroTime=0; loadQuestion(p); });
+}
+function showEnd(){
+  if(gamePhase!=='play') return;
+  gamePhase='end'; SFX.win();
+  const cards = document.getElementById('resCards'), rv = document.getElementById('reviews');
+  cards.innerHTML=''; rv.innerHTML='';
+  players.forEach(p=>{
+    cards.insertAdjacentHTML('beforeend', `<div class="rc" style="background:${hex(p.board.color)}"><h3>P${p.id+1} • ${esc(p.name)}</h3><div class="sc">${p.score}</div><div>poin • benar ${p.correct}/${p.questions.length}</div></div>`);
+    const items = p.history.map((h,i)=>{
+      const ok = h.choice===h.key;
+      return `<div class="rv"><b>${i+1}.</b> ${esc(h.q)}<br>Jawabanmu: <span class="${ok?'ok':'no'}">${h.choice===null?'– (waktu habis)':LETTERS[h.choice]+'. '+esc(h.opts[h.choice])}</span>${ok?' ✅':` ❌ • Kunci: <span class="ok">${LETTERS[h.key]}. ${esc(h.opts[h.key])}</span>`}<br><i>💡 ${esc(h.e)}</i></div>`;
+    }).join('');
+    rv.insertAdjacentHTML('beforeend', `<details><summary>📖 Pembahasan ${esc(p.name)}</summary>${items}</details>`);
+  });
+  let w='';
+  if(players.length===2){ const [a,b]=players; w = a.score===b.score ? '🤝 Hasil seri!' : `🥇 Pemenang: ${esc((a.score>b.score?a:b).name)}`; }
+  else { const pct = players[0].correct/players[0].questions.length; w = pct>=0.8?'🌟 Luar biasa! Kamu ahli ekosistem!':pct>=0.6?'👍 Bagus! Terus berlatih!':'🌱 Ayo belajar lagi, kamu pasti bisa!'; }
+  document.getElementById('winnerTxt').innerHTML = w;
+  boards.forEach(b=>b.group.visible=false);
+  endScreen.classList.remove('hidden');
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function toMenu(){ runId++; gamePhase='menu'; endScreen.classList.add('hidden'); menu.classList.remove('hidden'); camBox.classList.add('hidden'); boards.forEach(b=>b.group.visible=false); players=[]; countdownEl.classList.add('hidden'); }
+
+/* ================= UI ================= */
+function seg(id, key, cb){
+  document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{
+    audio(); SFX.click();
+    document.querySelectorAll(`#${id} button`).forEach(x=>x.classList.remove('on')); b.classList.add('on'); CFG[key]=+b.dataset.v; cb&&cb();
+  });
+}
+seg('segMode','mode',()=>{ const on=CFG.mode===2; const f2=document.getElementById('f2'); f2.style.opacity=on?1:.4; document.getElementById('n2').disabled=!on; });
+seg('segCount','count'); seg('segTime','time');
+document.getElementById('btnStart').onclick = startGame;
+document.getElementById('btnAgain').onclick = ()=>{ SFX.click(); toMenu(); };
+document.getElementById('btnHome').onclick = ()=>{ if(gamePhase==='menu') return; if(gamePhase!=='end' && !confirm('Keluar dari permainan dan kembali ke menu?')) return; toMenu(); };
+document.getElementById('btnMute').onclick = (e)=>{ muted=!muted; e.currentTarget.textContent = muted?'🔇':'🔊'; };
+document.getElementById('btnCam').onclick = ()=>{ camVisible=!camVisible; if(gamePhase!=='menu') camBox.classList.toggle('hidden', !camVisible); };
+const btnFs = document.getElementById('btnFs');
+btnFs.onclick = ()=>{
+  const d=document, el=d.documentElement;
+  if(!(d.fullscreenElement||d.webkitFullscreenElement)) (el.requestFullscreen||el.webkitRequestFullscreen).call(el);
+  else (d.exitFullscreen||d.webkitExitFullscreen).call(d);
+};
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{ btnFs.textContent=(document.fullscreenElement||document.webkitFullscreenElement)?'🗗':'⛶'; }));
+addEventListener('keydown', e=>{
+  if(gamePhase!=='play') return;
+  const k1={'1':0,'2':1,'3':2,'4':3}, k2={'7':0,'8':1,'9':2,'0':3};
+  if(e.key in k1 && players[0]) answer(players[0], k1[e.key]);
+  if(e.key in k2 && players[1]) answer(players[1], k2[e.key]);
+});
+// Panduan jari (SVG tangan sederhana)
+function handSVG(n){
+  const fx=[14,24,34,44], h=[30,33,30,24];
+  let s='<svg viewBox="0 0 60 60"><rect x="10" y="30" width="40" height="24" rx="10" fill="#ffcc80" stroke="#8d6e63" stroke-width="2"/>';
+  s+='<rect x="2" y="34" width="12" height="9" rx="4.5" fill="#ffcc80" stroke="#8d6e63" stroke-width="2" transform="rotate(-20 8 38)"/>';
+  fx.forEach((x,i)=>{ const up=i<n; const len=up?h[i]:8; s+=`<rect x="${x-4.5+(i===0?1:0)}" y="${32-len}" width="9" height="${len+4}" rx="4.5" fill="${up?'#ffcc80':'#ffb74d'}" stroke="#8d6e63" stroke-width="2"/>`; });
+  return s+'</svg>';
+}
+document.getElementById('fingerGuide').innerHTML = [['A','Telunjuk'],['B','Telunjuk + Tengah'],['C','+ Jari Manis'],['D','+ Kelingking']].map(([l,t],i)=>`<div class="finger"><b>${l}</b>${handSVG(i+1)}<small>${i+1} jari<br>${t}</small></div>`).join('');
+
+/* ================= LOOP ================= */
+const clock = new THREE.Clock(); let birdTimer = 3;
+function loop(){
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
+
+  // ambient animation
+  const pp = pGeo.attributes.position.array;
+  for(let i=0;i<PN;i++){ pp[i*3+1] += Math.sin(t*0.8+pSeed[i])*0.006; pp[i*3] += Math.cos(t*0.5+pSeed[i])*0.004; }
+  pGeo.attributes.position.needsUpdate = true;
+  birds.forEach(b=>{ const u=b.userData, a=t*u.s+u.o; b.position.set(Math.cos(a)*u.r, u.h+Math.sin(t+u.o)*0.5, u.zc+Math.sin(a)*u.r*0.5); b.rotation.y=-a; const f=Math.sin(t*8+u.o)*0.6; u.w1.rotation.x=f; u.w2.rotation.x=f; });
+  butterflies.forEach(b=>{ const u=b.userData, a=t*0.6+u.o; b.position.set(u.cx+Math.cos(a)*u.r, GROUND_Y+1.2+Math.sin(t*2+u.o)*0.5, u.cz+Math.sin(a*1.3)*u.r); b.rotation.y=-a; const f=Math.sin(t*14+u.o)*1.1; u.a.rotation.y=f; u.b.rotation.y=Math.PI-f; });
+  sunGlow.scale.setScalar(1+Math.sin(t*1.5)*0.05);
+  birdTimer-=dt; if(birdTimer<=0){ SFX.bird(); birdTimer=4+Math.random()*6; }
+
+  if(gamePhase==='menu' || gamePhase==='end'){
+    const a=t*0.08; camera.position.set(Math.sin(a)*20, 3.5, Math.cos(a)*20-6); camera.lookAt(0,0,-8);
+  }
+
+  processHands(dt);
+
+  if(gamePhase==='play'){
+    players.forEach(p=>{
+      updateGesture(p, dt);
+      if(p.state==='question'){
+        p.timeLeft -= dt;
+        const sec = Math.ceil(p.timeLeft);
+        if(sec!==p.lastSec){ p.lastSec=sec; drawHeader(p); if(sec<=5 && sec>0) SFX.tick(sec<=3); }
+        if(p.timeLeft<=0) answer(p, null);
+      } else if(p.state==='feedback'){
+        p.fbTime -= dt; if(p.fbTime<=0) nextQuestion(p);
+      }
+      // timer bar
+      const fr = p.state==='question' ? Math.max(0,p.timeLeft/CFG.time) : (p.state==='feedback'?0:1);
+      p.board.bar.scale.x = Math.max(0.0001, fr);
+      p.board.bar.material.color.setHSL(0.33*fr, 0.75, 0.5);
+      // status text refresh
+      const before = p.lastStatus; drawStatusIfChanged(p, before);
+      // tile animation
+      p.pop = Math.min(1, p.pop + dt*3);
+      p.board.tiles.forEach((T,i)=>{
+        const bob = Math.sin(t*2+i)*0.03;
+        let x=T.base.x, s=1;
+        if(T.shake>0){ T.shake-=dt; x += Math.sin(T.shake*60)*0.08; }
+        if(T.pulse>0){ T.pulse-=dt*0.6; s = 1+Math.sin(T.pulse*12)*0.06*T.pulse+0.04; }
+        if(T.state==='hold') s = 1+0.05*T.progress;
+        const appear = THREE.MathUtils.smoothstep(p.pop, i*0.12, i*0.12+0.5);
+        T.mesh.position.set(x, T.base.y+bob, T.base.z + (1-appear)*1.5);
+        T.mesh.scale.setScalar(s*(0.6+0.4*appear));
+      });
+    });
+  }
+
+  // confetti
+  for(let i=confetti.length-1;i>=0;i--){
+    const m=confetti[i], u=m.userData; u.v.y-=9.8*dt; m.position.addScaledVector(u.v,dt);
+    m.rotation.x+=u.r.x*dt; m.rotation.y+=u.r.y*dt; u.life-=dt;
+    if(u.life<=0){ scene.remove(m); m.material.dispose(); confetti.splice(i,1); }
+  }
+  renderer.render(scene, camera);
+}
+function statusMsg(p){
+  if(p.state==='question'){
+    if(!p.armed) return 'a'; if(p.seen>=1) return 's'+p.seen; return p.handVisible?'h':'n';
+  } return p.state;
+}
+function drawStatusIfChanged(p){ const k=statusMsg(p); if(k!==p.statusKey){ p.statusKey=k; drawStatus(p); } }
+loop();
+</script>
+</body>
+</html>

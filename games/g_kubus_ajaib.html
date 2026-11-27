@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kubus Ajaib — Buka Tutup dengan Gerakan Tangan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>
+  :root{
+    --bg:#070b19; --panel:rgba(18,24,48,.72); --line:rgba(140,160,255,.16);
+    --text:#e8ecff; --muted:#93a0c8; --accent:#7c8cff; --accent2:#22d3ee; --gold:#fbbf24;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--text);
+    background:
+      radial-gradient(1200px 700px at 15% -10%, rgba(99,102,241,.28), transparent 60%),
+      radial-gradient(900px 600px at 110% 20%, rgba(34,211,238,.16), transparent 60%),
+      var(--bg);
+    min-height:100vh;
+  }
+  .app{max-width:1500px;margin:0 auto;padding:18px;display:flex;flex-direction:column;gap:14px;min-height:100vh}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand h1{font-size:clamp(20px,2.4vw,28px);font-weight:800;letter-spacing:-.02em}
+  .brand h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand p{color:var(--muted);font-size:13.5px;margin-top:2px}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px;font-weight:600;backdrop-filter:blur(10px)}
+  .dot{width:9px;height:9px;border-radius:50%;background:#64748b;box-shadow:0 0 0 0 rgba(100,116,139,.6)}
+  .dot.on{background:#22c55e;animation:pulse 1.6s infinite}
+  .dot.wait{background:var(--gold)}
+  .dot.err{background:#ef4444}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+
+  main{flex:1;display:grid;grid-template-columns:1fr 400px;gap:14px;min-height:0}
+  .stage{position:relative;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,rgba(20,26,56,.6),rgba(8,12,28,.8));border:1px solid var(--line);min-height:560px}
+  #three{position:absolute;inset:0}
+  #three canvas{display:block}
+
+  .hud{position:absolute;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+  .meter{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px;backdrop-filter:blur(10px);min-width:190px}
+  .meter .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:600}
+  .meter .val{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-top:2px}
+  .bar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:6px}
+  .hint{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:12.5px;color:var(--muted);backdrop-filter:blur(10px);max-width:270px;line-height:1.55}
+  .hint b{color:var(--text)}
+
+  .cam{position:absolute;left:16px;bottom:92px;width:220px;aspect-ratio:4/3;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#000;display:none;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+  .cam.show{display:block}
+  .cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .cam .tag{position:absolute;left:8px;top:8px;font-size:11px;font-weight:700;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.55)}
+
+  .controls{position:absolute;left:16px;right:16px;bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;backdrop-filter:blur(10px)}
+  button{font-family:inherit;font-weight:700;font-size:13px;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--line);padding:9px 14px;border-radius:11px;cursor:pointer;transition:.15s}
+  button:hover{background:rgba(255,255,255,.12)}
+  button.primary{background:linear-gradient(135deg,#6366f1,#22d3ee);border:none;color:#06101f}
+  button.primary:hover{filter:brightness(1.1)}
+  button.active{outline:2px solid var(--accent2)}
+  .slider{display:flex;align-items:center;gap:8px;flex:1;min-width:180px;font-size:12px;color:var(--muted);font-weight:600}
+  input[type=range]{flex:1;accent-color:var(--accent2)}
+  label.chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:600;cursor:pointer}
+
+  aside{display:flex;flex-direction:column;gap:12px;overflow-y:auto;max-height:calc(100vh - 110px);padding-right:4px}
+  aside::-webkit-scrollbar{width:6px} aside::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px;backdrop-filter:blur(10px)}
+  .card h3{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .card h3 .n{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11px;color:#06101f;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .card.live{border-color:rgba(34,211,238,.45);box-shadow:0 0 0 1px rgba(34,211,238,.15) inset}
+  .math{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+  .math .katex-display{margin:.45em 0}
+  .math .katex{font-size:1.04em}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+  .chip{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+  .chip b{display:block;font-size:22px;font-weight:800}
+  .chip span{font-size:11px;color:var(--muted)}
+  .sizeRow{display:flex;align-items:center;gap:12px}
+  .sizeRow .big{font-size:30px;font-weight:800;min-width:96px}
+  .sizeRow .big small{font-size:14px;color:var(--muted);font-weight:600}
+  .note{font-size:12px;color:var(--muted);line-height:1.55;margin-top:4px}
+  footer{text-align:center;color:var(--muted);font-size:12px}
+
+  @media (max-width:980px){
+    main{grid-template-columns:1fr}
+    .stage{min-height:62vh}
+    aside{max-height:none}
+    .hint{display:none}
+    .cam{width:150px;bottom:150px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>Kubus Ajaib <span>Buka · Tutup</span></h1>
+      <p>Kendalikan kubus dengan gerakan tangan di depan kamera dan amati perhitungan matematikanya.</p>
+    </div>
+    <div class="pill"><span class="dot" id="dot"></span><span id="status">Kamera belum aktif</span></div>
+  </header>
+
+  <main>
+    <section class="stage">
+      <div id="three"></div>
+
+      <div class="hud">
+        <div class="meter">
+          <div class="lbl">Bukaan kubus</div>
+          <div class="val" id="pct">0%</div>
+          <div class="bar"><i id="barFill"></i></div>
+        </div>
+        <div class="hint">
+          ✋ <b>Buka telapak tangan</b> → kubus terbuka menjadi jaring-jaring<br>
+          ✊ <b>Kepalkan tangan</b> → kubus tertutup kembali<br>
+          🖱️ Seret layar untuk memutar, gulir untuk zoom
+        </div>
+      </div>
+
+      <div class="cam" id="cam">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="tag" id="camTag">Mencari tangan…</div>
+      </div>
+
+      <div class="controls">
+        <button class="primary" id="btnCam">📷 Aktifkan Kamera</button>
+        <button id="btnClose">Tutup</button>
+        <button id="btnOpen">Buka</button>
+        <button id="btnDemo">▶ Animasi</button>
+        <div class="slider">Manual <input type="range" id="openSlider" min="0" max="100" value="0"></div>
+        <label class="chk"><input type="checkbox" id="chkRotate" checked> Putar</label>
+        <label class="chk"><input type="checkbox" id="chkDiag" checked> Diagonal</label>
+      </div>
+    </section>
+
+    <aside>
+      <div class="card">
+        <h3><span class="n">s</span>Panjang Rusuk</h3>
+        <div class="sizeRow">
+          <div class="big"><span id="sVal">4</span> <small>cm</small></div>
+          <input type="range" id="sSlider" min="1" max="12" value="4">
+        </div>
+        <div class="note">Ubah panjang rusuk, semua perhitungan dan kotak satuan di sisi kubus ikut berubah.</div>
+      </div>
+
+      <div class="card live">
+        <h3><span class="n">⟳</span>Gerak Membuka (langsung)</h3>
+        <div class="math" id="mLive"></div>
+        <div class="note">α = sudut putar sisi tegak dari posisi tertutup. Saat α = 90°, semua sisi rebah di bidang alas.</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="n">1</span>Unsur Kubus &amp; Rumus Euler</h3>
+        <div class="chips">
+          <div class="chip"><b>8</b><span>Titik sudut</span></div>
+          <div class="chip"><b>12</b><span>Rusuk</span></div>
+          <div class="chip"><b>6</b><span>Sisi</span></div>
+        </div>
+        <div class="math" id="mEuler"></div>
+      </div>
+
+      <div class="card">
+        <h3><span class="n">2</span>Luas Permukaan</h3>
+        <div class="math" id="mLuas"></div>
+      </div>
+
+      <div class="card">
+        <h3><span class="n">3</span>Volume</h3>
+        <div class="math" id="mVol"></div>
+        <div class="note">Volume sama dengan banyaknya kubus satuan 1 cm³ yang dapat mengisi kubus.</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="n">4</span>Diagonal</h3>
+        <div class="math" id="mDiag"></div>
+        <div class="note">Garis putus-putus kuning = diagonal bidang alas, garis putus-putus merah muda = diagonal ruang.</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="n">5</span>Jaring-jaring Kubus</h3>
+        <div class="math" id="mNet"></div>
+        <div class="note">Jaring-jaring berbentuk salib ini adalah salah satu dari <b>11 jenis</b> jaring-jaring kubus. Luasnya selalu sama dengan luas permukaan kubus.</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="n">6</span>Perbandingan</h3>
+        <div class="math" id="mRatio"></div>
+        <div class="note">Semakin besar kubus, semakin kecil luas permukaan untuk tiap satuan volumenya.</div>
+      </div>
+    </aside>
+  </main>
+  <footer>Media pembelajaran Matematika · Bangun Ruang Kubus</footer>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ================= KONFIGURASI ================= */
+const S = 2;                // ukuran kubus di dunia 3D (tetap)
+let sideLen = 4;            // panjang rusuk dalam cm (untuk perhitungan)
+let target = 0, open = 0;   // 0 = tertutup, 1 = terbuka penuh
+let demo = false, handSeen = false;
+
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+
+/* ================= SCENE ================= */
+const container = $('three');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x070b19, 14, 30);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+camera.position.set(6, 5.5, 7);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.7;
+controls.minDistance = 4; controls.maxDistance = 20;
+controls.maxPolarAngle = Math.PI * 0.49;
+
+scene.add(new THREE.HemisphereLight(0xc7d2ff, 0x1a1030, 1.15));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(4, 9, 6); scene.add(sun);
+const rim = new THREE.DirectionalLight(0x22d3ee, 0.6);
+rim.position.set(-6, 3, -5); scene.add(rim);
+
+const grid = new THREE.GridHelper(16, 32, 0x3b4a8a, 0x1a2348);
+grid.material.transparent = true; grid.material.opacity = 0.55;
+grid.position.y = -0.003;
+scene.add(grid);
+
+/* ================= TEKSTUR SISI ================= */
+const FACES = [
+  { name: 'Alas',     color: '#6366f1' },
+  { name: 'Depan',    color: '#06b6d4' },
+  { name: 'Kanan',    color: '#10b981' },
+  { name: 'Belakang', color: '#f59e0b' },
+  { name: 'Kiri',     color: '#ec4899' },
+  { name: 'Tutup',    color: '#8b5cf6' },
+];
+
+function makeTexture(face) {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = face.color; g.fillRect(0, 0, 512, 512);
+  const gr = g.createLinearGradient(0, 0, 512, 512);
+  gr.addColorStop(0, 'rgba(255,255,255,0.18)'); gr.addColorStop(1, 'rgba(0,0,0,0.35)');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+
+  // kotak satuan 1 cm × 1 cm
+  const n = sideLen;
+  g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 2;
+  for (let k = 1; k < n; k++) {
+    const p = k * 512 / n;
+    g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 512); g.stroke();
+    g.beginPath(); g.moveTo(0, p); g.lineTo(512, p); g.stroke();
+  }
+  g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 10; g.strokeRect(5, 5, 502, 502);
+
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14;
+  g.fillStyle = '#fff';
+  g.font = '800 70px "Plus Jakarta Sans", sans-serif';
+  g.fillText(face.name, 256, 222);
+  g.font = '600 40px "Plus Jakarta Sans", sans-serif';
+  g.fillText(`${n} × ${n} = ${n * n} cm²`, 256, 300);
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+
+const materials = FACES.map(f => new THREE.MeshStandardMaterial({
+  map: makeTexture(f), side: THREE.DoubleSide, roughness: 0.45, metalness: 0.08,
+  transparent: true, opacity: 0.94,
+}));
+function rebuildTextures() {
+  materials.forEach((m, i) => { m.map.dispose(); m.map = makeTexture(FACES[i]); m.needsUpdate = true; });
+}
+document.fonts?.ready.then(rebuildTextures);
+
+const edgeMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+function faceMesh(i) {
+  const geo = new THREE.PlaneGeometry(S, S);
+  const mesh = new THREE.Mesh(geo, materials[i]);
+  mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
+  return mesh;
+}
+
+/* ================= KUBUS DENGAN ENGSEL ================= */
+const cube = new THREE.Group();
+cube.position.y = 0.002;
+scene.add(cube);
+
+// Alas
+const base = faceMesh(0);
+base.rotation.x = -Math.PI / 2;
+cube.add(base);
+
+// Sisi tegak: setiap sisi berengsel pada rusuk alas
+const hinges = [];
+const sideDefs = [{ i: 1, ry: 0 }, { i: 2, ry: Math.PI / 2 }, { i: 3, ry: Math.PI }, { i: 4, ry: -Math.PI / 2 }];
+sideDefs.forEach(d => {
+  const pivot = new THREE.Group();
+  pivot.rotation.y = d.ry;
+  pivot.position.copy(new THREE.Vector3(0, 0, S / 2).applyAxisAngle(new THREE.Vector3(0, 1, 0), d.ry));
+  const hinge = new THREE.Group();
+  const m = faceMesh(d.i); m.position.y = S / 2;
+  hinge.add(m); pivot.add(hinge); cube.add(pivot);
+  hinges.push(hinge);
+});
+
+// Tutup: berengsel pada rusuk atas sisi belakang
+const lidHinge = new THREE.Group();
+lidHinge.position.y = S;
+const lid = faceMesh(5); lid.position.y = S / 2;
+lidHinge.add(lid);
+hinges[2].add(lidHinge);
+
+// Diagonal
+const h = S / 2;
+function dashedLine(a, b, color) {
+  const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
+  const line = new THREE.Line(geo, new THREE.LineDashedMaterial({ color, dashSize: 0.14, gapSize: 0.08, transparent: true, depthTest: false }));
+  line.computeLineDistances(); line.renderOrder = 10;
+  cube.add(line); return line;
+}
+const diagBase  = dashedLine(new THREE.Vector3(-h, 0.01, -h), new THREE.Vector3(h, 0.01, h), 0xfbbf24);
+const diagSpace = dashedLine(new THREE.Vector3(-h, 0.01, -h), new THREE.Vector3(h, S, h), 0xf472b6);
+const vDots = new THREE.Group();
+[[-h, 0, -h], [h, 0, h], [h, S, h]].forEach(p => {
+  const s = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false }));
+  s.position.set(...p); s.renderOrder = 11; vDots.add(s);
+});
+cube.add(vDots);
+
+/* ================= TAHAPAN MEMBUKA ================= */
+// Tutup membuka lebih dulu, lalu keempat sisi tegak rebah
+function stages(t) {
+  return {
+    tLid:  ease(clamp(t / 0.35)),
+    tSide: ease(clamp((t - 0.25) / 0.75)),
+  };
+}
+function applyOpen(t) {
+  const { tLid, tSide } = stages(t);
+  const a = tSide * Math.PI / 2;
+  hinges.forEach(hg => hg.rotation.x = a);
+  lidHinge.rotation.x = -(1 - tLid) * Math.PI / 2;
+  // geser fokus kamera mengikuti jaring-jaring
+  controls.target.set(0, S * 0.45 * (1 - t), -S * 0.5 * t);
+
+  const showDiag = $('chkDiag').checked;
+  const dop = showDiag ? clamp(1 - t * 3.5) : 0;
+  diagBase.material.opacity = dop; diagSpace.material.opacity = dop;
+  vDots.children.forEach(d => d.material.opacity = dop);
+  diagBase.visible = diagSpace.visible = vDots.visible = dop > 0.01;
+}
+
+/* ================= PERHITUNGAN (KaTeX) ================= */
+const fmt = (x, d = 2) => {
+  const r = Math.round(x * 10 ** d) / 10 ** d;
+  return r.toString().replace('.', '{,}');
+};
+function tex(id, str) {
+  katex.render(str, $(id), { throwOnError: false, displayMode: true });
+}
+
+function updateStaticMath() {
+  const s = sideLen;
+  $('sVal').textContent = s;
+
+  tex('mEuler', String.raw`\begin{aligned}
+  V - E + F &= 8 - 12 + 6 \\ &= \boxed{2}
+  \end{aligned}`);
+
+  tex('mLuas', String.raw`\begin{aligned}
+  L &= 6 \times s^2 \\
+    &= 6 \times ${s}^2 \\
+    &= 6 \times ${s * s} \\
+    &= \boxed{${s * s * 6}\ \text{cm}^2}
+  \end{aligned}`);
+
+  tex('mVol', String.raw`\begin{aligned}
+  V &= s \times s \times s = s^3 \\
+    &= ${s} \times ${s} \times ${s} \\
+    &= \boxed{${s ** 3}\ \text{cm}^3}
+  \end{aligned}`);
+
+  tex('mDiag', String.raw`\begin{aligned}
+  d_b &= \sqrt{s^2 + s^2} = s\sqrt{2} = ${s}\sqrt{2} \approx \boxed{${fmt(s * Math.SQRT2)}\ \text{cm}} \\[4pt]
+  d_r &= \sqrt{s^2 + d_b^{\,2}} = s\sqrt{3} = ${s}\sqrt{3} \approx \boxed{${fmt(s * Math.sqrt(3))}\ \text{cm}} \\[4pt]
+  L_{bd} &= s \times d_b = s^2\sqrt{2} \approx \boxed{${fmt(s * s * Math.SQRT2)}\ \text{cm}^2}
+  \end{aligned}`);
+
+  tex('mNet', String.raw`\begin{aligned}
+  L_{\text{jaring}} &= 6 \times s^2 = \boxed{${6 * s * s}\ \text{cm}^2} \\[4pt]
+  K_{\text{jaring}} &= 14 \times s = 14 \times ${s} = \boxed{${14 * s}\ \text{cm}}
+  \end{aligned}`);
+
+  tex('mRatio', String.raw`\begin{aligned}
+  \frac{L}{V} &= \frac{6s^2}{s^3} = \frac{6}{s} = \frac{6}{${s}} \approx \boxed{${fmt(6 / s)}\ \text{cm}^{-1}}
+  \end{aligned}`);
+
+  lastLiveKey = '';
+}
+
+let lastLiveKey = '';
+function updateLiveMath(t) {
+  const { tLid, tSide } = stages(t);
+  const aDeg = Math.round(tSide * 90);
+  const lidDeg = Math.round(90 + tLid * 90);
+  const key = aDeg + '|' + lidDeg + '|' + sideLen;
+  if (key === lastLiveKey) return;
+  lastLiveKey = key;
+
+  const s = sideLen, a = aDeg * Math.PI / 180;
+  const hgt = s * Math.cos(a), reach = s * Math.sin(a), p = s + 2 * reach;
+  tex('mLive', String.raw`\begin{aligned}
+  \alpha &= ${aDeg}^\circ \qquad \theta_{\text{sisi-alas}} = 90^\circ + \alpha = ${90 + aDeg}^\circ \\[4pt]
+  h &= s\cos\alpha = ${s}\cos ${aDeg}^\circ \approx ${fmt(hgt)}\ \text{cm} \\[4pt]
+  r &= s\sin\alpha = ${s}\sin ${aDeg}^\circ \approx ${fmt(reach)}\ \text{cm} \\[4pt]
+  p &= s + 2r = ${s} + 2(${fmt(reach)}) \approx ${fmt(p)}\ \text{cm} \\[4pt]
+  \beta_{\text{tutup}} &= ${lidDeg}^\circ
+  \end{aligned}`);
+}
+
+/* ================= KONTROL UI ================= */
+$('sSlider').addEventListener('input', e => {
+  sideLen = +e.target.value; rebuildTextures(); updateStaticMath();
+});
+$('openSlider').addEventListener('input', e => { demo = false; setDemoBtn(); target = e.target.value / 100; });
+$('btnOpen').onclick  = () => { demo = false; setDemoBtn(); target = 1; };
+$('btnClose').onclick = () => { demo = false; setDemoBtn(); target = 0; };
+$('btnDemo').onclick  = () => { demo = !demo; setDemoBtn(); };
+function setDemoBtn() { $('btnDemo').classList.toggle('active', demo); $('btnDemo').textContent = demo ? '⏸ Animasi' : '▶ Animasi'; }
+$('chkRotate').onchange = e => controls.autoRotate = e.target.checked;
+$('chkDiag').onchange = () => applyOpen(open);
+
+function setStatus(text, state) {
+  $('status').textContent = text;
+  $('dot').className = 'dot' + (state ? ' ' + state : '');
+}
+
+/* ================= SENSOR TANGAN (MediaPipe) ================= */
+const video = $('video'), overlay = $('overlay'), octx = overlay.getContext('2d');
+let landmarker = null, camRunning = false, lastVideoTime = -1;
+const TV = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+               [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+$('btnCam').onclick = async () => {
+  if (camRunning) { stopCamera(); return; }
+  try {
+    setStatus('Memuat model tangan…', 'wait');
+    $('btnCam').disabled = true;
+    if (!landmarker) {
+      const { FilesetResolver, HandLandmarker } = await import(`${TV}/vision_bundle.mjs`);
+      const fileset = await FilesetResolver.forVisionTasks(`${TV}/wasm`);
+      const opts = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numHands: 1,
+                           minHandDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
+      try { landmarker = await HandLandmarker.createFromOptions(fileset, opts('GPU')); }
+      catch { landmarker = await HandLandmarker.createFromOptions(fileset, opts('CPU')); }
+    }
+    setStatus('Meminta izin kamera…', 'wait');
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 }, audio: false });
+    video.srcObject = stream;
+    await video.play();
+    overlay.width = video.videoWidth; overlay.height = video.videoHeight;
+    camRunning = true; demo = false; setDemoBtn();
+    $('cam').classList.add('show');
+    $('btnCam').textContent = '⏹ Matikan Kamera';
+    setStatus('Kamera aktif — tunjukkan tangan Anda', 'on');
+  } catch (err) {
+    console.error(err);
+    setStatus('Gagal: ' + (err.name === 'NotAllowedError' ? 'izin kamera ditolak' : 'kamera / model tidak tersedia'), 'err');
+  } finally {
+    $('btnCam').disabled = false;
+  }
+};
+
+function stopCamera() {
+  video.srcObject?.getTracks().forEach(t => t.stop());
+  video.srcObject = null; camRunning = false; handSeen = false;
+  $('cam').classList.remove('show');
+  $('btnCam').textContent = '📷 Aktifkan Kamera';
+  setStatus('Kamera dimatikan', '');
+}
+
+// Tingkat "terbuka" telapak: jarak ujung jari ke pergelangan dibagi panjang telapak
+function handOpenness(lm, aspect) {
+  const d = (a, b) => Math.hypot((lm[a].x - lm[b].x) * aspect, lm[a].y - lm[b].y);
+  const palm = d(0, 9) || 1e-6;
+  const ext = ([8, 12, 16, 20].reduce((s, i) => s + d(i, 0), 0) / 4) / palm;
+  let o = clamp((ext - 1.05) / (1.8 - 1.05));
+  if (o < 0.07) o = 0; if (o > 0.93) o = 1;
+  return o;
+}
+
+function drawHand(lm) {
+  const w = overlay.width, hh = overlay.height;
+  octx.clearRect(0, 0, w, hh);
+  if (!lm) return;
+  octx.lineWidth = 3; octx.strokeStyle = 'rgba(34,211,238,.9)';
+  LINKS.forEach(([a, b]) => {
+    octx.beginPath(); octx.moveTo(lm[a].x * w, lm[a].y * hh); octx.lineTo(lm[b].x * w, lm[b].y * hh); octx.stroke();
+  });
+  lm.forEach((p, i) => {
+    octx.beginPath(); octx.arc(p.x * w, p.y * hh, [4, 8, 12, 16, 20].includes(i) ? 6 : 4, 0, Math.PI * 2);
+    octx.fillStyle = [4, 8, 12, 16, 20].includes(i) ? '#fbbf24' : '#ffffff'; octx.fill();
+  });
+}
+
+function trackHand() {
+  if (!camRunning || !landmarker || video.readyState < 2) return;
+  if (video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  const res = landmarker.detectForVideo(video, performance.now());
+  const lm = res.landmarks && res.landmarks[0];
+  drawHand(lm);
+  if (lm) {
+    const o = handOpenness(lm, video.videoWidth / video.videoHeight);
+    target += (o - target) * 0.5;                 // perhalus
+    handSeen = true;
+    $('camTag').textContent = o > 0.6 ? '✋ Terbuka' : o < 0.25 ? '✊ Mengepal' : '🤏 Setengah';
+  } else {
+    handSeen = false;
+    $('camTag').textContent = 'Mencari tangan…';
+  }
+}
+
+/* ================= LOOP ================= */
+function resize() {
+  const w = container.clientWidth, hgt = container.clientHeight;
+  renderer.setSize(w, hgt, false);
+  renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = hgt + 'px';
+  camera.aspect = w / hgt; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(container);
+resize();
+
+const clock = new THREE.Clock();
+function loop() {
+  requestAnimationFrame(loop);
+  const t = clock.getElapsedTime();
+  trackHand();
+  if (demo && !handSeen) target = 0.5 - 0.5 * Math.cos(t * 0.9);
+  open += (target - open) * 0.12;
+  if (Math.abs(target - open) < 1e-4) open = target;
+
+  applyOpen(open);
+  const pct = Math.round(open * 100);
+  $('pct').textContent = pct + '%';
+  $('barFill').style.width = pct + '%';
+  if (handSeen || demo) $('openSlider').value = pct;
+  updateLiveMath(open);
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+updateStaticMath();
+loop();
+</script>
+</body>
+</html>
