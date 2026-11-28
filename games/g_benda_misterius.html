@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laboratorium Benda Misterius — Massa Jenis | SMP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--pri:#2563eb;--pri2:#7c3aed;--acc:#f59e0b;--ok:#16a34a;--bad:#dc2626;--ink:#0f172a;--mut:#475569;--line:#e2e8f0;--soft:#eff6ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:'Nunito',system-ui,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:#eaf4ff;overflow:hidden}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.45}
+input,textarea{font:inherit}
+.screen{position:fixed;inset:0;display:none}
+.screen.active{display:flex}
+.hidden{display:none!important}
+
+/* ---------- START ---------- */
+#screenStart{align-items:flex-start;justify-content:center;background:linear-gradient(135deg,#dbeafe,#fce7f3 55%,#fef3c7);overflow:auto;padding:18px}
+.startCard{background:#fff;border-radius:26px;box-shadow:0 24px 70px rgba(30,64,175,.2);max-width:1040px;width:100%;display:grid;grid-template-columns:1.05fr 1fr;overflow:hidden;margin:auto}
+.hero{background:linear-gradient(160deg,#1d4ed8,#7c3aed);color:#fff;padding:30px 30px 24px;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(26px,3.4vw,40px);line-height:1.1;margin:8px 0 10px;font-weight:900}
+.hero .tag{display:inline-block;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:99px;font-weight:800;font-size:13px}
+.hero p{opacity:.95;font-size:16px;line-height:1.5}
+.hero ul{padding-left:0;list-style:none;margin:14px 0}
+.hero li{background:rgba(255,255,255,.13);border-radius:12px;padding:8px 12px;margin:7px 0;font-weight:700;font-size:15px;display:flex;gap:10px;align-items:flex-start}
+.hero .credit{margin-top:16px;font-size:14px;opacity:.95;font-weight:700}
+.heroIcons{font-size:40px;letter-spacing:6px;margin-top:6px}
+.formSide{padding:26px 28px}
+.formSide h2{margin:0 0 12px;font-size:22px}
+.fld{margin-bottom:12px}
+.fld label{display:block;font-weight:800;margin-bottom:5px;font-size:15px}
+.fld input{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;font-size:16px}
+.fld input:focus{outline:none;border-color:var(--pri)}
+.ctrlChoice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ctrlOpt{border:3px solid var(--line);border-radius:16px;padding:12px;text-align:left;background:#fff}
+.ctrlOpt .ic{font-size:30px}
+.ctrlOpt b{display:block;font-size:16px}
+.ctrlOpt small{color:var(--mut);font-size:13px;line-height:1.35;display:block}
+.ctrlOpt.sel{border-color:var(--pri);background:var(--soft);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.btnRow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{border:0;border-radius:14px;padding:12px 18px;font-weight:800;font-size:16px;background:var(--soft);color:var(--pri)}
+.btn.pri{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;box-shadow:0 8px 20px rgba(37,99,235,.3)}
+.btn.ok{background:linear-gradient(135deg,#16a34a,#059669);color:#fff}
+.btn.warn{background:#fef3c7;color:#92400e}
+.btn.big{font-size:18px;padding:14px 24px}
+.note{font-size:13px;color:var(--mut);background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:9px 12px;margin-top:12px;line-height:1.45}
+.errMsg{color:var(--bad);font-weight:800;font-size:14px;min-height:18px;margin-top:6px}
+
+/* ---------- GAME ---------- */
+#screenGame{flex-direction:column;background:#eaf4ff}
+#topbar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:linear-gradient(90deg,#1d4ed8,#7c3aed);color:#fff;flex-wrap:wrap;z-index:5}
+#topbar .ttl{font-weight:900;font-size:17px;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:800}
+.tb.off{opacity:.65;text-decoration:line-through}
+#gameBody{flex:1;display:flex;min-height:0}
+#stageWrap{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden}
+#three{position:absolute;inset:0}
+#three canvas{display:block;touch-action:none;width:100%;height:100%}
+.hud{position:absolute;background:rgba(255,255,255,.94);border-radius:14px;box-shadow:0 6px 18px rgba(15,23,42,.14);padding:7px 12px;font-weight:800;z-index:3}
+#hudBal{left:10px;top:10px;font-size:15px;display:flex;align-items:center;gap:8px}
+#hudBal .lcd{font-family:'Courier New',monospace;background:#052e16;color:#4ade80;padding:3px 10px;border-radius:8px;font-size:22px;letter-spacing:1px;min-width:118px;text-align:right}
+#hudMission{left:50%;transform:translateX(-50%);top:10px;font-size:14px;max-width:60%;text-align:center;color:#1e3a8a}
+#hudSensor{right:10px;top:10px;font-size:13px;max-width:260px}
+#hudSensor .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#94a3b8;margin-right:6px;vertical-align:middle}
+#hudSensor.on .dot{background:#22c55e}#hudSensor.lost .dot{background:#ef4444}
+#camPad{position:absolute;left:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,42px);gap:5px;z-index:3}
+#camPad button,#viewBtns button{height:42px;border:0;border-radius:12px;background:rgba(255,255,255,.95);box-shadow:0 4px 12px rgba(15,23,42,.15);font-weight:900;font-size:18px;color:#1e3a8a}
+#viewBtns{position:absolute;left:160px;bottom:10px;display:flex;gap:6px;z-index:3;flex-wrap:wrap}
+#viewBtns button{font-size:13px;padding:0 10px}
+#camBox{position:absolute;right:10px;bottom:10px;width:230px;z-index:3;border-radius:14px;overflow:hidden;border:3px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.25);background:#000}
+#camBox video,#camBox canvas{display:block;width:100%;transform:scaleX(-1)}
+#camBox canvas{position:absolute;inset:0;height:100%}
+#camBox .camCap{position:absolute;left:0;right:0;bottom:0;background:rgba(15,23,42,.75);color:#fff;font-size:12px;font-weight:800;padding:3px 8px;text-align:center}
+.fdot{position:fixed;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;pointer-events:none;z-index:9998;display:none;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+#dotThumb{background:#f97316}#dotIndex{background:#2563eb}
+.fdot.pinch{background:#22c55e!important}
+#pinchLine{position:fixed;height:3px;background:#fff;pointer-events:none;z-index:9997;display:none;transform-origin:0 50%;box-shadow:0 0 4px rgba(0,0,0,.4)}
+#toast{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:6;max-width:86%;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;font-size:15px}
+#toast.show{opacity:.95}
+#toast.sensor{background:#7c2d12}
+#ghost{position:absolute;font-size:44px;z-index:4;pointer-events:none;display:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3));transform:translate(-30%,-10%)}
+#ghostTip{position:absolute;z-index:4;pointer-events:none;display:none;background:#facc15;color:#422006;font-weight:900;padding:4px 10px;border-radius:10px;font-size:13px;white-space:nowrap}
+#dropTip{position:absolute;z-index:4;pointer-events:none;display:none;background:#1d4ed8;color:#fff;font-weight:800;padding:4px 10px;border-radius:10px;font-size:13px;white-space:nowrap;transform:translate(-50%,-140%)}
+
+/* close-up */
+#closeup{position:absolute;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:7;padding:12px}
+.cuCard{background:#fff;border-radius:20px;width:min(640px,100%);padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.3);max-height:100%;overflow:auto}
+.cuCard h3{margin:0 0 6px;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#cuCanvas{width:100%;height:min(52vh,430px);display:block;border-radius:12px;border:1px solid var(--line);background:#f8fbff}
+.cuCap{font-size:14px;color:var(--mut);margin:8px 2px;line-height:1.4}
+.cuBtns{display:flex;gap:8px;flex-wrap:wrap}
+.cuBtns .btn{font-size:14px;padding:9px 12px}
+
+/* panel */
+#panel{width:400px;max-width:42vw;background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#panelHead{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:#f8fafc}
+#panelHead .mt{font-weight:900;font-size:17px;flex:1;color:#1e3a8a}
+#panelToggle{display:none;border:0;background:var(--soft);color:var(--pri);border-radius:10px;padding:6px 10px;font-weight:900}
+#panelBody{overflow-y:auto;padding:10px 14px 18px;flex:1}
+.prog{height:10px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:4px 0 2px}
+.prog>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#2563eb);transition:width .4s}
+.progTxt{font-size:12px;color:var(--mut);font-weight:700}
+.caption{background:linear-gradient(135deg,#eff6ff,#f5f3ff);border:1px solid #c7d2fe;border-radius:14px;padding:9px 12px;margin:10px 0;font-size:15px;line-height:1.45;display:flex;gap:8px}
+.caption .ci{font-size:20px}
+.steps{list-style:none;margin:6px 0;padding:0}
+.steps li{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;font-size:14px;font-weight:700;color:#64748b}
+.steps li .n{width:24px;height:24px;border-radius:50%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none;color:#475569}
+.steps li.done{color:#15803d}.steps li.done .n{background:#22c55e;color:#fff}
+.steps li.cur{background:#fef9c3;color:#713f12;box-shadow:inset 0 0 0 2px #facc15}.steps li.cur .n{background:#f59e0b;color:#fff}
+.secT{font-weight:900;font-size:14px;color:#334155;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.5px}
+.wsRow{border:2px solid var(--line);border-radius:14px;padding:8px 10px;margin:6px 0;transition:.2s}
+.wsRow.act{border-color:#f59e0b;background:#fffbeb;box-shadow:0 0 0 3px rgba(245,158,11,.15)}
+.wsRow.okd{border-color:#86efac;background:#f0fdf4}
+.wsRow label{font-weight:800;font-size:14px;display:block;margin-bottom:4px}
+.inwrap{display:flex;gap:6px;align-items:center}
+.inwrap input{flex:1;min-width:0;padding:9px 10px;border:2px solid #cbd5e1;border-radius:10px;font-size:18px;font-weight:800}
+.inwrap input:disabled{background:#f1f5f9}
+.inwrap .unit{font-weight:800;color:#475569;min-width:44px}
+.inwrap .chk{border:0;background:var(--pri);color:#fff;border-radius:10px;padding:9px 12px;font-weight:900}
+.formula{font-size:13px;color:#4338ca;background:#eef2ff;border-radius:10px;padding:7px 10px;margin-top:6px;line-height:1.45}
+.matGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.matGrid button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px;font-weight:800;font-size:14px;text-align:left}
+.matGrid button small{display:block;color:#64748b;font-weight:700}
+.matGrid button.sel{border-color:#16a34a;background:#dcfce7}
+#feedback{border-radius:14px;padding:10px 12px;margin:10px 0;font-size:15px;line-height:1.45;font-weight:700;display:none}
+#feedback.ok{display:block;background:#dcfce7;color:#14532d;border:2px solid #86efac}
+#feedback.bad{display:block;background:#fee2e2;color:#7f1d1d;border:2px solid #fca5a5}
+#feedback.info{display:block;background:#e0f2fe;color:#0c4a6e;border:2px solid #7dd3fc}
+#feedback.sensor{display:block;background:#ffedd5;color:#7c2d12;border:2px dashed #fb923c}
+#feedback .tagE{display:inline-block;font-size:11px;font-weight:900;padding:2px 8px;border-radius:99px;margin-bottom:4px;background:rgba(0,0,0,.08);text-transform:uppercase}
+.actRow{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.actRow .btn{font-size:14px;padding:9px 12px}
+#nextBtn{width:100%;margin-top:6px}
+details.crit{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:10px;font-size:14px}
+details.crit summary{font-weight:900;cursor:pointer;color:#1e3a8a}
+details.crit li{margin:4px 0}
+#keypad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+#keypad button{height:48px;border:0;border-radius:12px;background:#e0e7ff;font-weight:900;font-size:20px;color:#1e3a8a}
+#keypad button.okk{background:#2563eb;color:#fff}
+.pairGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pairGrid button{border:3px solid var(--line);background:#fff;border-radius:14px;padding:10px 4px;font-weight:900;font-size:20px}
+.pairGrid button.sel{border-color:#7c3aed;background:#f3e8ff}
+.miniT{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+.miniT th,.miniT td{border:1px solid var(--line);padding:5px 4px;text-align:center}
+.miniT th{background:#f1f5f9}
+
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
+.mCard{background:#fff;border-radius:22px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mCard h2{margin:0 0 10px;color:#1e3a8a}
+.mCard h3{margin:14px 0 6px;color:#334155}
+.mCard li{margin:5px 0;line-height:1.45}
+.refT{width:100%;border-collapse:collapse;font-size:16px}
+.refT th,.refT td{border:1px solid var(--line);padding:8px 10px}
+.refT th{background:#eef2ff;text-align:left}
+
+/* hand cursor */
+#handCursor{position:fixed;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;pointer-events:none;z-index:9999;display:none;background:conic-gradient(#f59e0b calc(var(--p,0)*1turn),rgba(255,255,255,.35) 0);border:3px solid #fff;box-shadow:0 0 0 2px #1d4ed8,0 4px 14px rgba(0,0,0,.3)}
+#handCursor::after{content:'';position:absolute;inset:11px;border-radius:50%;background:#1d4ed8}
+#handCursor.pinch{background:#22c55e}
+#handCursor.pinch::after{background:#14532d}
+#handCursor.lost{opacity:.35}
+#handLabel{position:fixed;z-index:9999;pointer-events:none;display:none;background:#1e3a8a;color:#fff;font-size:12px;font-weight:800;padding:3px 8px;border-radius:8px;white-space:nowrap}
+
+/* ---------- REPORT ---------- */
+#screenReport{overflow:auto;background:#f1f5f9;justify-content:center;align-items:flex-start;padding:18px}
+.rep{background:#fff;max-width:1000px;width:100%;border-radius:20px;padding:26px 30px;box-shadow:0 12px 40px rgba(15,23,42,.12);margin:auto}
+.rep h1{margin:0;font-size:26px;color:#1e3a8a}
+.rep .sub{color:var(--mut);font-weight:700;margin-bottom:12px}
+.idGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.idGrid div{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:14px}
+.idGrid b{display:block;font-size:12px;color:var(--mut);text-transform:uppercase}
+.scoreRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.scoreBox{border-radius:14px;padding:12px;text-align:center;background:#eff6ff;border:1px solid #bfdbfe}
+.scoreBox .v{font-size:28px;font-weight:900;color:#1e3a8a}
+.scoreBox .l{font-size:13px;font-weight:800;color:#475569}
+.repT{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+.repT th,.repT td{border:1px solid #cbd5e1;padding:7px 6px;text-align:center}
+.repT th{background:#e0e7ff}
+.rep h2{font-size:18px;margin:18px 0 6px;color:#334155}
+.rep textarea{width:100%;min-height:110px;border:2px solid #cbd5e1;border-radius:12px;padding:10px;font-size:15px}
+.printOnly{display:none;white-space:pre-wrap;border:1px solid #cbd5e1;border-radius:10px;padding:10px;min-height:80px}
+.logList{font-size:13px;line-height:1.5;padding-left:18px}
+.credit2{margin-top:18px;font-weight:800;color:#4338ca;text-align:center}
+
+@media (max-width:860px),(max-aspect-ratio:1/1){
+  #gameBody{flex-direction:column}
+  #panel{width:auto;max-width:none;height:46vh;border-left:0;border-top:2px solid var(--line)}
+  #panel.collapsed{height:50px}
+  #panel.collapsed #panelBody{display:none}
+  #panelToggle{display:block}
+  #hudMission{display:none}
+  #camBox{width:130px}
+  #viewBtns{left:10px;bottom:152px}
+  #hudBal .lcd{font-size:18px;min-width:96px}
+  #topbar .ttl{font-size:15px}
+  #topbar{flex-wrap:nowrap}
+  .tb{padding:6px 8px}
+  #closeup{position:fixed;z-index:40}
+  #cuCanvas{height:min(56vh,430px)}
+  #camPad{grid-template-columns:repeat(3,38px)}#camPad button,#viewBtns button{height:38px}
+}
+@media (max-width:640px){ .tb .lbl,#viewBtns .lbl{display:none} #viewBtns{left:auto;right:8px;top:56px;bottom:auto;flex-direction:column} #viewBtns button{font-size:18px;width:40px;padding:0} #camPad{grid-template-columns:repeat(3,34px);gap:4px} #camPad button{height:34px;font-size:15px} #hudBal{font-size:13px} }
+@media (max-width:760px){
+  .startCard{grid-template-columns:1fr}
+  .idGrid,.scoreRow{grid-template-columns:1fr 1fr}
+  .rep{padding:16px}
+}
+@media print{
+  @page{size:A4;margin:12mm}
+  html,body{overflow:visible;background:#fff;height:auto}
+  .screen{position:static!important;display:none!important}
+  #screenReport{display:block!important;padding:0;background:#fff}
+  .rep{box-shadow:none;padding:0;max-width:none}
+  .noprint,#modal,#handCursor,#handLabel{display:none!important}
+  .rep textarea{display:none}
+  .printOnly{display:block}
+  .repT th{background:#e0e7ff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .scoreBox{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  tr{page-break-inside:avoid}
+}
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+
+<!-- ================= START ================= -->
+<section id="screenStart" class="screen active">
+  <div class="startCard">
+    <div class="hero">
+      <span class="tag">🔬 IPA SMP Kelas VII–IX · Massa Jenis</span>
+      <h1>Laboratorium Benda Misterius</h1>
+      <div class="heroIcons">⚖️🧪🪨📋</div>
+      <p>Empat benda padat misterius sudah dicat sehingga bahannya tidak terlihat. Jadilah ilmuwan: ukur, hitung, lalu ungkap bahan penyusunnya!</p>
+      <b>Tujuan belajar — kamu dapat:</b>
+      <ul>
+        <li>⚖️ <span>Mengukur massa benda dengan neraca digital (setelah dinolkan).</span></li>
+        <li>🧪 <span>Menentukan volume benda tak beraturan melalui perpindahan air di gelas ukur.</span></li>
+        <li>➗ <span>Menghitung massa jenis dengan ρ = m ÷ V (1 mL = 1 cm³).</span></li>
+        <li>🔎 <span>Menggunakan massa jenis untuk mengidentifikasi bahan.</span></li>
+      </ul>
+      <div class="credit">Didesain oleh Irfan Andi Gafur, M.Pd.</div>
+    </div>
+    <div class="formSide">
+      <h2>Siapkan dirimu 👋</h2>
+      <div class="fld"><label for="inName">Nama lengkap</label><input id="inName" placeholder="Tulis namamu" autocomplete="name" maxlength="60"></div>
+      <div class="fld"><label for="inKelas">Kelas</label><input id="inKelas" placeholder="Contoh: VII-A" maxlength="20"></div>
+      <div class="fld"><label>Pilih kontrol</label>
+        <div class="ctrlChoice">
+          <button class="ctrlOpt sel" data-ctrl="mouse" type="button"><span class="ic">🖱️👆</span><b>Mouse / Sentuh</b><small>Seret benda dengan mouse atau jari. Selalu bisa dipakai.</small></button>
+          <button class="ctrlOpt" data-ctrl="hand" type="button"><span class="ic">✋📷</span><b>Sensor Tangan</b><small>Kamera membaca jepitan jari. Izin kamera diminta setelah tombol Mulai.</small></button>
+        </div>
+      </div>
+      <div class="btnRow">
+        <button class="btn" id="btnHowStart" type="button">❓ Cara Bermain</button>
+        <button class="btn pri big" id="btnStart" type="button">▶ Mulai</button>
+      </div>
+      <div class="errMsg" id="startErr"></div>
+      <div class="note">🌐 Aplikasi memerlukan internet untuk memuat grafis 3D (Three.js) dan sensor tangan (MediaPipe). Sensor kamera hanya bekerja lewat <b>HTTPS</b> (misalnya Netlify) atau localhost. Suara pemandu memakai suara bawaan peramban dan bisa dimatikan.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GAME ================= -->
+<section id="screenGame" class="screen">
+  <div id="topbar">
+    <div class="ttl">🔬 Laboratorium Benda Misterius</div>
+    <button class="tb" id="tbVoice" type="button" title="Suara pemandu">🔊<span class="lbl"> Suara</span></button>
+    <button class="tb" id="tbReplay" type="button" title="Ulangi narasi">🔁<span class="lbl"> Narasi</span></button>
+    <button class="tb" id="tbCtrl" type="button" title="Ganti kontrol">🖱️ Mouse</button>
+    <button class="tb" id="tbRef" type="button">📋<span class="lbl"> Referensi</span></button>
+    <button class="tb" id="tbHow" type="button">❓<span class="lbl"> Cara Bermain</span></button>
+  </div>
+  <div id="gameBody">
+    <div id="stageWrap">
+      <div id="three"></div>
+      <div class="hud" id="hudBal">⚖️ Layar neraca <span class="lcd" id="lcd">12,4 g</span></div>
+      <div class="hud" id="hudMission">Latihan kontrol</div>
+      <div class="hud hidden" id="hudSensor"><span class="dot"></span><span id="sensorTxt">Sensor mati</span></div>
+      <div id="camPad">
+        <span></span><button data-cam="up" title="Putar ke atas">▲</button><span></span>
+        <button data-cam="left" title="Putar kiri">◀</button><button data-cam="zin" title="Perbesar">＋</button><button data-cam="right" title="Putar kanan">▶</button>
+        <span></span><button data-cam="down" title="Putar ke bawah">▼</button><button data-cam="zout" title="Perkecil">－</button>
+      </div>
+      <div id="viewBtns">
+        <button data-view="meja">🏠<span class="lbl"> Meja</span></button><button data-view="neraca">⚖️<span class="lbl"> Neraca</span></button><button data-view="gelas">🧪<span class="lbl"> Gelas Ukur</span></button><button id="btnZoomScale">🔍<span class="lbl"> Lihat Skala</span></button>
+      </div>
+      <div id="camBox" class="hidden"><video id="camVideo" playsinline muted></video><canvas id="camOverlay"></canvas><div class="camCap" id="camCap">Kamera sensor</div></div>
+      <div id="ghost">👆</div><div id="ghostTip"></div><div id="dropTip"></div>
+      <div id="toast"></div>
+      <div id="closeup" class="hidden">
+        <div class="cuCard">
+          <h3><span>🔍 Tampilan dekat skala gelas ukur</span><button class="btn" id="cuClose" style="padding:6px 12px">✖ Tutup</button></h3>
+          <canvas id="cuCanvas"></canvas>
+          <div class="cuCap" id="cuCap">Satu garis kecil = 1 mL. Baca angka pada bagian bawah lengkungan permukaan air (meniskus), sejajar mata.</div>
+          <div class="cuBtns">
+            <button class="btn" id="cuGuide">👁️ Garis bantu mata</button>
+            <button class="btn" id="cuCompare">↕ Bandingkan awal–akhir</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside id="panel">
+      <div id="panelHead"><div class="mt" id="pTitle">Latihan Kontrol</div><button id="panelToggle" type="button">▾ Panel</button></div>
+      <div id="panelBody">
+        <div class="prog"><i id="progBar"></i></div><div class="progTxt" id="progTxt">Kemajuan 0%</div>
+        <div class="caption"><span class="ci">🗣️</span><span id="captionText">Selamat datang di laboratorium!</span></div>
+        <div class="secT">Misi aktif</div>
+        <ul class="steps" id="stepList"></ul>
+        <div id="wsWrap">
+          <div class="secT">Lembar kerja</div>
+          <div id="worksheet"></div>
+          <div class="formula">📐 V benda = V akhir − V awal &nbsp;·&nbsp; 1 mL = 1 cm³ &nbsp;·&nbsp; ρ = m ÷ V</div>
+          <div id="matWrap" class="hidden">
+            <div class="secT">Dugaan bahan (dari kartu referensi)</div>
+            <div class="matGrid" id="matGrid"></div>
+          </div>
+        </div>
+        <div id="conclWrap" class="hidden"></div>
+        <div id="keypadWrap" class="hidden"><div class="secT">Papan angka</div><div id="keypad"></div></div>
+        <div id="feedback"></div>
+        <button class="btn ok big hidden" id="nextBtn">Lanjut ▶</button>
+        <div class="actRow">
+          <button class="btn warn" id="btnHelp">💡 Bantuan</button>
+          <button class="btn" id="btnRetry">↺ Ulangi Misi</button>
+          <button class="btn" id="btnKeypad">🔢 Papan Angka</button>
+          <button class="btn hidden" id="btnSkip">⏭ Lewati Latihan</button>
+        </div>
+        <details class="crit"><summary>🎯 Kriteria keberhasilan</summary>
+          <ul>
+            <li>Massa ditulis tepat sesuai layar neraca (ketelitian 0,1 g) setelah neraca <b>dinolkan</b> dengan cawan kosong.</li>
+            <li>Volume dibaca pada bagian bawah meniskus; ketelitian ½ skala terkecil (±0,5 mL).</li>
+            <li>V benda = V akhir − V awal, dalam cm³ (1 mL = 1 cm³).</li>
+            <li>ρ = m ÷ V, dibulatkan sampai 1–2 angka di belakang koma (toleransi ±0,05 g/cm³).</li>
+            <li>Bahan dipilih dari massa jenis yang paling dekat pada kartu referensi.</li>
+            <li>Predikat: ≥85 Sangat Baik · 70–84 Baik · &lt;70 Perlu Latihan. Kendala sensor tidak mengurangi nilai.</li>
+          </ul>
+        </details>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= REPORT ================= -->
+<section id="screenReport" class="screen">
+  <div class="rep" id="repBox"></div>
+</section>
+
+<div id="modal" class="hidden"><div class="mCard" id="mCard"></div></div>
+<div id="handCursor"></div><div id="handLabel"></div><div class="fdot" id="dotThumb"></div><div class="fdot" id="dotIndex"></div><div id="pinchLine"></div>
+<div id="loadFail" class="hidden" style="position:fixed;inset:0;z-index:99;background:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:18px"></div>
+
+<script>
+// Pemeriksa pemuatan: jika modul 3D tidak termuat (misalnya tanpa internet), tampilkan pesan.
+setTimeout(function(){ if(!window.__labReady){ var d=document.getElementById('loadFail'); d.classList.remove('hidden'); d.innerHTML='<div><div style="font-size:54px">🌐</div><h2>Grafis 3D belum bisa dimuat</h2><p>Aplikasi ini memerlukan koneksi internet untuk memuat pustaka Three.js.<br>Periksa koneksi, lalu muat ulang halaman.</p><button onclick="location.reload()" style="font-size:18px;padding:12px 22px;border-radius:12px;border:0;background:#2563eb;color:#fff;font-weight:800">Muat ulang</button></div>'; } }, 12000);
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+window.__labReady = true;
+
+/* ================= UTIL ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt = (n,d=1)=> (n==null||isNaN(n)) ? '–' : (Math.round(n*10**d)/10**d).toFixed(d).replace('.',',');
+const fmtA = n => (n==null||isNaN(n)) ? '–' : String(Math.round(n*100)/100).replace('.',',');
+const parseNum = v => { if(v==null) return NaN; v=String(v).trim().replace(/\s/g,'').replace(',','.'); if(v===''||v==='.'||v==='-') return NaN; return Number(v); };
+const near = (a,b,t)=>Math.abs(a-b)<=t+1e-9;
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now = ()=>performance.now();
+
+/* ================= DATA ================= */
+const DISH = 12.4; // massa cawan timbang (g)
+const SAMPLES = [
+  {id:'A', mat:'Aluminium', m:54,    v0:50, v1:70, color:0xf97316, css:'#f97316', seed:1.3},
+  {id:'B', mat:'Tembaga',   m:89,    v0:60, v1:70, color:0x14b8a6, css:'#14b8a6', seed:2.7},
+  {id:'C', mat:'Aluminium', m:81,    v0:40, v1:70, color:0xa855f7, css:'#a855f7', seed:4.1},
+  {id:'D', mat:'Besi',      m:118.5, v0:45, v1:60, color:0xec4899, css:'#ec4899', seed:5.9},
+];
+const MATERIALS = [
+  {n:'Plastik PVC', r:1.4},{n:'Kaca', r:2.5},{n:'Aluminium', r:2.7},{n:'Besi', r:7.9},
+  {n:'Kuningan', r:8.5},{n:'Tembaga', r:8.9},{n:'Timbal', r:11.3},
+];
+const STEPS = [
+  {k:'tare',  t:'Nolkan neraca (cawan kosong)'},
+  {k:'place', t:'Letakkan sampel di neraca'},
+  {k:'mass',  t:'Catat massa (g)'},
+  {k:'v0',    t:'Baca volume air awal (mL)'},
+  {k:'dip',   t:'Celupkan sampel ke gelas ukur'},
+  {k:'v1',    t:'Baca volume air akhir (mL)'},
+  {k:'vb',    t:'Hitung volume benda (cm³)'},
+  {k:'rho',   t:'Hitung massa jenis (g/cm³)'},
+  {k:'mat',   t:'Tentukan dugaan bahan'},
+];
+const PSTEPS = [
+  {k:'drag', t:'Bawa kubus kuning ke lingkaran hijau'},
+  {k:'tare', t:'Tekan tombol NOL merah pada neraca'},
+  {k:'zoom', t:'Klik / tunjuk gelas ukur untuk melihat skala'},
+];
+const WS = [
+  {k:'mass', label:'Massa sampel (m)', unit:'g'},
+  {k:'v0',   label:'Volume air awal (V awal)', unit:'mL'},
+  {k:'v1',   label:'Volume air akhir (V akhir)', unit:'mL'},
+  {k:'vb',   label:'Volume benda (V akhir − V awal)', unit:'cm³'},
+  {k:'rho',  label:'Massa jenis (ρ = m ÷ V)', unit:'g/cm³'},
+];
+const STEP_NAME = {mass:'Massa', v0:'Volume awal', v1:'Volume akhir', vb:'Volume benda', rho:'Massa jenis', mat:'Dugaan bahan', dip:'Pencelupan', tare:'Menolkan neraca', pair:'Pasangan bahan sama', reason:'Alasan', place:'Menimbang'};
+
+/* ================= STATE ================= */
+const pre = (()=>{ try{ return JSON.parse(sessionStorage.getItem('lbm_prefill')||'null'); }catch(e){ return null; } })();
+const S = {
+  name:'', kelas:'', control: 'mouse', voice:true,
+  mission:-1,
+  practice:{drag:false, tare:false, zoom:false},
+  recs: SAMPLES.map(s=>({id:s.id, mass:null, v0:null, v1:null, vb:null, rho:null, mat:null, tareOK:false, tries:{}, pts:{}, done:false})),
+  bal:{on:null, tare:0},
+  water: SAMPLES[0].v0,
+  dipped:null, busy:false,
+  errors:[], sensor:[], hints:0, helpHL:false,
+  concl:{pair:[], pairOK:false, reason:null, reasonOK:false, tries:{}, pts:{}},
+  reflection:'', startedAt:new Date(),
+};
+const cur = ()=> SAMPLES[S.mission];
+const rec = ()=> (S.mission>=0 && S.mission<4) ? S.recs[S.mission] : null;
+
+/* ================= SPEECH ================= */
+const hasTTS = 'speechSynthesis' in window;
+let voices=[]; const loadVoices=()=>{ try{ voices = speechSynthesis.getVoices(); }catch(e){} };
+if(hasTTS){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+let lastSay='';
+function spoken(t){
+  return t.replace(/[\u{1F300}-\u{1FAFF}☀-➿️]/gu,'')
+    .replace(/g\/cm³/g,' gram per sentimeter kubik').replace(/cm³/g,' sentimeter kubik')
+    .replace(/(\d)\s?mL/g,'$1 mililiter').replace(/\bmL\b/g,'mililiter')
+    .replace(/(\d)\s?g\b/g,'$1 gram').replace(/ρ/g,'massa jenis').replace(/−/g,' dikurangi ')
+    .replace(/÷/g,' dibagi ').replace(/=/g,' sama dengan ').replace(/V benda/g,'volume benda');
+}
+function say(text, showCaption=true){
+  lastSay = text;
+  if(showCaption) $('#captionText').textContent = text;
+  if(!S.voice || !hasTTS) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(spoken(text));
+    u.lang='id-ID'; u.rate=1.0; u.pitch=1.05;
+    const v = voices.find(v=>v.lang && v.lang.toLowerCase().startsWith('id'));
+    if(v) u.voice=v;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ================= TOAST / FEEDBACK ================= */
+let toastT=0;
+function toast(msg, sensor=false){ const t=$('#toast'); t.textContent=msg; t.className='show'+(sensor?' sensor':''); clearTimeout(toastT); toastT=setTimeout(()=>t.className='',3200); }
+function feedback(msg, type='info', tag=''){
+  const f=$('#feedback'); f.className=type;
+  const tags={ok:'✔ Benar', bad:'✖ Kesalahan konsep / prosedur', info:'ℹ Info', sensor:'📷 Kendala sensor — bukan kesalahan konsep'};
+  f.innerHTML = `<span class="tagE">${tag||tags[type]}</span><br>${msg}`;
+}
+function clearFeedback(){ const f=$('#feedback'); f.className=''; f.innerHTML=''; }
+function logErr(key, type, answer, msg){
+  S.errors.push({sample: S.mission>=0&&S.mission<4 ? cur().id : (S.mission===4?'Kesimpulan':'Latihan'), step: STEP_NAME[key]||key, type, answer: answer==null?'':String(answer).replace('.',','), msg, time:new Date().toLocaleTimeString('id-ID')});
+}
+function logSensor(msg){ S.sensor.push({msg, time:new Date().toLocaleTimeString('id-ID'), sample: S.mission>=0&&S.mission<4?cur().id:'-'}); }
+
+/* ================= THREE SCENE ================= */
+const wrap = $('#three');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+wrap.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe6f2ff);
+scene.fog = new THREE.Fog(0xe6f2ff, 18, 34);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xa8b8d0, 1.0));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(4,9,6); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:1,far:25}); sun.shadow.bias=-0.0006;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xdbeafe, 0.5); fill.position.set(-6,4,3); scene.add(fill);
+
+const std = (color, o={}) => new THREE.MeshStandardMaterial(Object.assign({color, roughness:.55, metalness:0}, o));
+function canvasTex(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; const ctx=c.getContext('2d'); draw(ctx,w,h); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return {tex:t, ctx, canvas:c}; }
+function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function drawPill(c,w,h,text,bg,fg){ c.clearRect(0,0,w,h); c.fillStyle=bg; roundRect(c,8,8,w-16,h-16,36); c.fill(); c.lineWidth=6; c.strokeStyle='#fff'; c.stroke();
+  let fs=64; c.font=`900 ${fs}px Nunito, sans-serif`; while(c.measureText(text).width>w-56 && fs>20){ fs-=2; c.font=`900 ${fs}px Nunito, sans-serif`; }
+  c.fillStyle=fg; c.textAlign='center'; c.textBaseline='middle'; c.fillText(text,w/2,h/2+4); }
+function makeSprite(text, bg='#1e3a8a', fg='#fff', scale=0.42, wide=1){
+  const {tex} = canvasTex(256*wide,128,(c,w,h)=>drawPill(c,w,h,text,bg,fg));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false, transparent:true}));
+  sp.scale.set(scale*2*wide, scale, 1); sp.renderOrder=10; return sp;
+}
+function setSpriteText(sp, text, bg, fg='#fff'){
+  const c=sp.material.map.image; drawPill(c.getContext('2d'),c.width,c.height,text,bg,fg); sp.material.map.needsUpdate=true;
+}
+const pickables=[];
+
+/* --- Room --- */
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40,40), std(0xcfe0ee,{roughness:.9})); floor.rotation.x=-Math.PI/2; floor.position.y=-2.4; floor.receiveShadow=true; scene.add(floor);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(40,14), std(0xfff4dc,{roughness:.95})); wall.position.set(0,3,-4.6); scene.add(wall);
+{ // window
+  const {tex}=canvasTex(512,340,(c,w,h)=>{ const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,'#7dd3fc'); g.addColorStop(1,'#e0f2fe'); c.fillStyle=g; c.fillRect(0,0,w,h); c.fillStyle='#fff'; [[90,90,40],[140,80,52],[190,95,38],[360,140,44],[410,128,56]].forEach(([x,y,r])=>{c.beginPath();c.arc(x,y,r,0,7);c.fill();}); c.fillStyle='#86efac'; c.beginPath(); c.moveTo(0,h); c.quadraticCurveTo(w*.3,h*.62,w*.6,h*.8); c.quadraticCurveTo(w*.85,h*.66,w,h*.75); c.lineTo(w,h); c.fill(); c.strokeStyle='#fff'; c.lineWidth=14; c.strokeRect(7,7,w-14,h-14); c.beginPath(); c.moveTo(w/2,0); c.lineTo(w/2,h); c.stroke(); });
+  const win=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.25), new THREE.MeshBasicMaterial({map:tex})); win.position.set(-3.6,3.6,-4.58); scene.add(win);
+  const {tex:pt}=canvasTex(512,360,(c,w,h)=>{ c.fillStyle='#1d4ed8'; c.fillRect(0,0,w,h); c.fillStyle='#fde047'; c.font='900 120px Nunito, serif'; c.textAlign='center'; c.fillText('ρ = m/V',w/2,h/2+10); c.fillStyle='#fff'; c.font='800 36px Nunito, sans-serif'; c.fillText('1 mL = 1 cm³',w/2,h-50); c.font='800 34px Nunito'; c.fillText('MASSA JENIS',w/2,58); });
+  const poster=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.55), new THREE.MeshBasicMaterial({map:pt})); poster.position.set(3.4,3.7,-4.58); scene.add(poster);
+  // shelf with bottles
+  const shelf=new THREE.Mesh(new THREE.BoxGeometry(3.2,0.1,0.5), std(0xd6a96b)); shelf.position.set(0,2.55,-4.35); scene.add(shelf);
+  [0xf43f5e,0x22c55e,0x3b82f6,0xf59e0b,0xa855f7].forEach((c,i)=>{ const b=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.16,0.5+0.1*(i%2),20), std(c,{transparent:true,opacity:.85})); b.position.set(-1.2+i*0.6,2.85,-4.35); scene.add(b); const n=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.14,12), std(0xffffff)); n.position.set(b.position.x,3.15+0.05*(i%2),-4.35); scene.add(n); });
+}
+/* --- Table --- */
+{
+  const top=new THREE.Mesh(new THREE.BoxGeometry(9.4,0.2,4.6), std(0xf8fafc,{roughness:.35})); top.position.y=-0.1; top.receiveShadow=true; scene.add(top);
+  const band=new THREE.Mesh(new THREE.BoxGeometry(9.5,0.12,4.7), std(0x3b82f6)); band.position.y=-0.25; scene.add(band);
+  [[-4.4,-2],[4.4,-2],[-4.4,2],[4.4,2]].forEach(([x,z])=>{ const l=new THREE.Mesh(new THREE.BoxGeometry(0.22,2.2,0.22), std(0x64748b)); l.position.set(x,-1.3,z); scene.add(l); });
+}
+
+/* --- Balance (neraca digital) --- */
+const NX=-2.4, NZ=-0.3, DISH_TOP=0.5;
+const balance = new THREE.Group(); balance.position.set(NX,0,NZ); scene.add(balance);
+{
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.34,1.5), std(0xe2e8f0,{roughness:.4})); body.position.y=0.17; body.castShadow=true; body.receiveShadow=true; balance.add(body);
+  const face=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.28,0.04), std(0x1e40af)); face.position.set(0,0.17,0.76); balance.add(face);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.07,16), std(0x94a3b8)); stem.position.y=0.375; balance.add(stem);
+  const pan=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.035,48), std(0xcbd5e1,{metalness:.7,roughness:.25})); pan.position.y=0.415; pan.castShadow=true; balance.add(pan);
+  const dish=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.33,0.07,40), std(0xbae6fd,{roughness:.3})); dish.position.y=0.465; dish.castShadow=true; balance.add(dish);
+}
+const lcdTex = canvasTex(320,96,()=>{});
+const lcdMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.92,0.2), new THREE.MeshBasicMaterial({map:lcdTex.tex}));
+lcdMesh.position.set(-0.25,0.17,0.785); balance.add(lcdMesh);
+function drawLCD(text){ const c=lcdTex.ctx; c.fillStyle='#052e16'; c.fillRect(0,0,320,96); c.fillStyle='#4ade80'; c.font='bold 64px "Courier New", monospace'; c.textAlign='right'; c.textBaseline='middle'; c.fillText(text,300,52); lcdTex.tex.needsUpdate=true; }
+const tareBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.07,28), std(0xef4444,{emissive:0x7f1d1d,emissiveIntensity:.4}));
+tareBtn.rotation.x=Math.PI/2; tareBtn.position.set(0.5,0.17,0.8); balance.add(tareBtn);
+const tareHit = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.4,0.3), new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+tareHit.position.set(0.5,0.2,0.8); tareHit.userData={kind:'tare'}; balance.add(tareHit); pickables.push(tareHit);
+const panDropHit = new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.85,1.0,16), new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})); panDropHit.position.y=0.7; balance.add(panDropHit);
+const nolSprite = makeSprite('NOL','#ef4444','#fff',0.2); nolSprite.position.set(0.5,0.44,0.86); balance.add(nolSprite);
+
+/* --- Graduated cylinder (gelas ukur) --- */
+const CX=1.75, CZ=-0.3, Y0=0.1, HML=0.024, R_IN=0.34;
+const cyl = new THREE.Group(); cyl.position.set(CX,0,CZ); scene.add(cyl);
+{
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.68,0.08,6), std(0x93c5fd,{roughness:.3})); base.position.y=0.04; base.castShadow=true; cyl.add(base);
+  const glass=new THREE.Mesh(new THREE.CylinderGeometry(0.37,0.37,2.75,48,1,true), new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.2,roughness:.05,side:THREE.DoubleSide,depthWrite:false}));
+  glass.position.y=0.08+1.375; glass.renderOrder=2; cyl.add(glass);
+  const lip=new THREE.Mesh(new THREE.TorusGeometry(0.375,0.025,10,48), std(0xffffff,{transparent:true,opacity:.6})); lip.rotation.x=Math.PI/2; lip.position.y=2.83; cyl.add(lip);
+  const {tex}=canvasTex(256,2048,(c,w,h)=>{ c.clearRect(0,0,w,h); const pad=24, H=h-2*pad; c.fillStyle='#0f172a'; c.strokeStyle='#0f172a';
+    for(let v=0; v<=100; v++){ const y=pad+H-(v/100)*H; const L=v%10===0?120:v%5===0?80:44; c.lineWidth=v%10===0?6:v%5===0?4:2.5; c.beginPath(); c.moveTo(6,y); c.lineTo(6+L,y); c.stroke();
+      if(v%10===0&&v>0){ c.font='900 44px Nunito, sans-serif'; c.textBaseline='middle'; c.fillText(String(v),132,y); } }
+    c.font='900 38px Nunito'; c.fillText('mL',140,pad+H-(104/100)*H+30); });
+  const strip=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.32*2048/256), new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
+  // texture maps 0..100 mL to the inner (h-2pad) region
+  const fullH = 100*HML*2048/(2048-48); strip.scale.set(1, fullH/(0.32*8), 1);
+  strip.position.set(-0.02, Y0 + (100*HML)/2, 0.38); strip.renderOrder=4; cyl.add(strip);
+}
+const waterMat = new THREE.MeshStandardMaterial({color:0x38bdf8,transparent:true,opacity:.55,roughness:.1,depthWrite:false});
+const water = new THREE.Mesh(new THREE.CylinderGeometry(R_IN,R_IN,1,48), waterMat); water.renderOrder=1; cyl.add(water);
+const waterTop = new THREE.Mesh(new THREE.CircleGeometry(R_IN,48), new THREE.MeshStandardMaterial({color:0x7dd3fc,transparent:true,opacity:.75,depthWrite:false,side:THREE.DoubleSide})); waterTop.rotation.x=-Math.PI/2; waterTop.renderOrder=1; cyl.add(waterTop);
+const waterRing = new THREE.Mesh(new THREE.TorusGeometry(R_IN+0.01,0.012,8,48), new THREE.MeshBasicMaterial({color:0x1d4ed8})); waterRing.rotation.x=Math.PI/2; cyl.add(waterRing);
+function setWater(v){ S.water=v; const h=Math.max(0.001,v*HML); water.scale.y=h; water.position.y=Y0+h/2; waterTop.position.y=Y0+h+0.001; waterRing.position.y=Y0+h; if(!$('#closeup').classList.contains('hidden')) drawCloseup(); }
+setWater(S.water);
+const cylHit = new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,2.9,16), new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+cylHit.position.y=1.45; cylHit.userData={kind:'cylinder'}; cyl.add(cylHit); pickables.push(cylHit);
+const dropHitMat=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});
+const cylDropHit = new THREE.Mesh(new THREE.CylinderGeometry(0.8,0.8,3.6,16), dropHitMat); cylDropHit.position.y=1.7; cyl.add(cylDropHit);
+const cylSprite = makeSprite('Gelas ukur','#0369a1','#fff',0.22,2); cylSprite.position.set(0,3.15,0); cyl.add(cylSprite);
+
+/* --- Tray --- */
+const SLOT_X=[-1.2,-0.4,0.4,1.2], TRAY_Z=1.45, TRAY_Y=0.08;
+{
+  const tray=new THREE.Mesh(new THREE.BoxGeometry(3.6,0.08,0.9), std(0xfde68a)); tray.position.set(0,0.04,TRAY_Z); tray.receiveShadow=true; tray.castShadow=true; scene.add(tray);
+  SLOT_X.forEach((x,i)=>{ const d=new THREE.Mesh(new THREE.CircleGeometry(0.33,32), std(0xfef3c7)); d.rotation.x=-Math.PI/2; d.position.set(x,0.081,TRAY_Z); d.receiveShadow=true; scene.add(d);
+    const {tex}=canvasTex(128,128,(c)=>{ c.fillStyle='#92400e'; c.font='900 96px Nunito'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(SAMPLES[i].id,64,70); });
+    const l=new THREE.Mesh(new THREE.PlaneGeometry(0.22,0.22), new THREE.MeshBasicMaterial({map:tex,transparent:true})); l.rotation.x=-Math.PI/2; l.position.set(x,0.082,TRAY_Z+0.36); scene.add(l); });
+  const trayLbl=makeSprite('Baki sampel','#b45309','#fff',0.2,2); trayLbl.position.set(-2.2,0.35,TRAY_Z); scene.add(trayLbl);
+}
+
+/* --- Reference card --- */
+{
+  const g=new THREE.Group(); g.position.set(3.75,0,-0.95); g.rotation.y=-0.5; scene.add(g);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(1.45,1.85,0.05), std(0x1e3a8a)); back.position.set(0,1.0,-0.03); back.rotation.x=-0.12; back.castShadow=true; g.add(back);
+  const {tex}=canvasTex(512,660,(c,w,h)=>{ c.fillStyle='#fff'; c.fillRect(0,0,w,h); c.fillStyle='#1e3a8a'; c.fillRect(0,0,w,104); c.fillStyle='#fff'; c.font='900 38px Nunito'; c.textAlign='center'; c.fillText('KARTU REFERENSI',w/2,48); c.font='800 28px Nunito'; c.fillText('Massa jenis (g/cm³)',w/2,88);
+    MATERIALS.forEach((m,i)=>{ const y=150+i*72; c.fillStyle=i%2?'#f1f5f9':'#e0e7ff'; c.fillRect(20,y-40,w-40,66); c.fillStyle='#0f172a'; c.font='800 34px Nunito'; c.textAlign='left'; c.fillText(m.n,40,y+6); c.textAlign='right'; c.font='900 38px Nunito'; c.fillText(fmt(m.r,1),w-40,y+8); }); });
+  const card=new THREE.Mesh(new THREE.PlaneGeometry(1.35,1.75), new THREE.MeshBasicMaterial({map:tex})); card.position.set(0,1.0,0.0); card.rotation.x=-0.12; card.userData={kind:'card'}; g.add(card); pickables.push(card);
+  const leg=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.6,0.1), std(0x334155)); leg.position.set(0,0.1,-0.25); leg.rotation.x=0.5; g.add(leg);
+}
+
+/* --- Samples (irregular rocks) --- */
+function rockGeo(r, seed){
+  const g=new THREE.IcosahedronGeometry(r,1); const p=g.attributes.position; const v=new THREE.Vector3();
+  for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); const n=v.clone().normalize();
+    const d=1+0.17*Math.sin(seed*12.9+n.x*5.1)*Math.cos(n.y*4.3+seed)+0.1*Math.sin(n.z*7.3+seed*3.1)+0.06*Math.cos(n.x*9+n.z*6+seed);
+    v.copy(n.multiplyScalar(r*d)); p.setXYZ(i,v.x,v.y,v.z); }
+  g.computeVertexNormals(); g.computeBoundingBox(); return g;
+}
+SAMPLES.forEach((s,i)=>{
+  const V=s.v1-s.v0, r=0.155*Math.cbrt(V/10);
+  const g=rockGeo(r,s.seed);
+  const mesh=new THREE.Mesh(g, std(s.color,{flatShading:true,roughness:.5}));
+  mesh.castShadow=true; mesh.userData={kind:'sample', id:s.id, idx:i};
+  s.mesh=mesh; s.bottom=-g.boundingBox.min.y; s.slot=new THREE.Vector3(SLOT_X[i], TRAY_Y+s.bottom, TRAY_Z);
+  mesh.position.copy(s.slot); scene.add(mesh); pickables.push(mesh);
+  s.label=makeSprite(s.id,s.css,'#fff',0.22,1.6); scene.add(s.label);
+});
+/* --- Practice objects --- */
+const pCube=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.34,0.34), std(0xfacc15,{roughness:.4})); pCube.castShadow=true;
+pCube.userData={kind:'practice'}; const P_START=new THREE.Vector3(-0.9,0.17,0.35); pCube.position.copy(P_START); scene.add(pCube); pickables.push(pCube);
+const pTarget=new THREE.Group(); pTarget.position.set(0.9,0.006,0.35); scene.add(pTarget);
+{ const ring=new THREE.Mesh(new THREE.RingGeometry(0.3,0.4,48), new THREE.MeshBasicMaterial({color:0x22c55e,side:THREE.DoubleSide})); ring.rotation.x=-Math.PI/2; pTarget.add(ring);
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(0.3,48), new THREE.MeshBasicMaterial({color:0x86efac,transparent:true,opacity:.5})); disc.rotation.x=-Math.PI/2; pTarget.add(disc); }
+/* --- Highlight & zone ring --- */
+const hl = new THREE.Mesh(new THREE.TorusGeometry(1,0.05,12,56), new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,depthTest:false})); hl.renderOrder=9; hl.visible=false; scene.add(hl);
+const zoneRing = new THREE.Mesh(new THREE.TorusGeometry(1,0.04,10,56), new THREE.MeshBasicMaterial({color:0x2563eb,transparent:true,opacity:.9,depthTest:false})); zoneRing.renderOrder=9; zoneRing.rotation.x=Math.PI/2; zoneRing.visible=false; scene.add(zoneRing);
+let hlBase={r:0.5, vertical:false};
+function setHL(pos, r=0.5, vertical=false){ if(!pos){ hl.visible=false; return; } hl.visible=true; hl.position.copy(pos); hlBase={r,vertical}; hl.rotation.set(vertical?0:Math.PI/2,0,0); }
+
+/* ================= CAMERA ================= */
+const cam = {yaw:0, pitch:0.52, dist:8.5, target:new THREE.Vector3(0,0.7,0.2)};
+const goal = {yaw:0, pitch:0.52, dist:8.5, target:new THREE.Vector3(0,0.7,0.2)};
+function fitDist(base){ const a=camera.aspect||1.6; return a<1.35 ? base*1.35/a : base; }
+function setView(name){
+  if(name==='meja'){ Object.assign(goal,{yaw:0,pitch:0.52,dist:fitDist(8.6)}); goal.target.set(0,0.7,0.2); }
+  if(name==='neraca'){ Object.assign(goal,{yaw:0.22,pitch:0.5,dist:fitDist(3.6)}); goal.target.set(NX,0.35,NZ+0.2); }
+  if(name==='gelas'){ Object.assign(goal,{yaw:-0.18,pitch:0.22,dist:fitDist(4.3)}); goal.target.set(CX,1.25,CZ); }
+}
+function camStep(dir){
+  if(dir==='left') goal.yaw=clamp(goal.yaw-0.18,-1.3,1.3);
+  if(dir==='right') goal.yaw=clamp(goal.yaw+0.18,-1.3,1.3);
+  if(dir==='up') goal.pitch=clamp(goal.pitch+0.1,0.12,1.3);
+  if(dir==='down') goal.pitch=clamp(goal.pitch-0.1,0.12,1.3);
+  if(dir==='zin') goal.dist=clamp(goal.dist*0.85,2.6,16);
+  if(dir==='zout') goal.dist=clamp(goal.dist/0.85,2.6,16);
+}
+function updateCam(dt){
+  const k=1-Math.pow(0.002,dt);
+  cam.yaw+=(goal.yaw-cam.yaw)*k; cam.pitch+=(goal.pitch-cam.pitch)*k; cam.dist+=(goal.dist-cam.dist)*k; cam.target.lerp(goal.target,k);
+  camera.position.set(cam.target.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist, cam.target.y+Math.sin(cam.pitch)*cam.dist, cam.target.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);
+  camera.lookAt(cam.target);
+}
+function resize(){ const w=wrap.clientWidth, h=wrap.clientHeight; if(!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+new ResizeObserver(()=>{ resize(); }).observe(wrap);
+
+/* ================= BALANCE LOGIC ================= */
+let lcdText='', settleUntil=0;
+const rawMass = ()=> DISH + (S.bal.on ? SAMPLES.find(s=>s.id===S.bal.on).m : 0);
+const balReading = ()=> Math.round((rawMass()-S.bal.tare)*10)/10;
+function balChanged(){ settleUntil = now()+650; }
+function updateLCD(){
+  let v=balReading(), txt;
+  if(now()<settleUntil) txt=fmt(v+(Math.random()-0.5)*3,1)+' g'; else txt=fmt(v,1)+' g';
+  if(txt!==lcdText){ lcdText=txt; drawLCD(txt); $('#lcd').textContent=txt; }
+}
+function pressTare(){
+  if(S.busy) return;
+  S.bal.tare = rawMass(); balChanged();
+  if(S.mission===-1){ S.practice.tare=true; toast('Neraca dinolkan ✔'); say('Bagus! Tombol NOL membuat layar neraca menjadi nol.'); setTimeout(()=>{ S.bal.tare=0; balChanged(); },1400); render(); return; }
+  const r=rec();
+  if(r){ if(S.bal.on){ r.tareOK=false; toast('Neraca dinolkan saat ada sampel di atas cawan.'); } else { r.tareOK=true; toast('Neraca dinolkan ✔ — massa cawan tidak ikut terhitung.'); } }
+  else toast('Neraca dinolkan.');
+  render();
+}
+
+/* ================= PICKING / DRAG ================= */
+const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-0.9), tmpV=new THREE.Vector3();
+function pick(cx,cy){
+  const rc=renderer.domElement.getBoundingClientRect(); ndc.set(((cx-rc.left)/rc.width)*2-1, -((cy-rc.top)/rc.height)*2+1);
+  ray.setFromCamera(ndc,camera);
+  const hits=ray.intersectObjects(pickables,false).filter(h=>h.object.visible!==false || h.object===tareHit || h.object===cylHit);
+  for(const h of hits){ const o=h.object; if(o.userData.kind==='practice' && S.mission!==-1) continue; if(o.userData.kind==='practice' && !pCube.visible) continue; return {kind:o.userData.kind, id:o.userData.id, obj:o}; }
+  return null;
+}
+let drag=null; // {kind,id,obj,from,src,zone}
+function tryGrab(hit, src){
+  if(S.busy) return false;
+  if(hit.kind==='practice'){ if(S.mission!==-1) return false; drag={kind:'practice',obj:pCube,from:'start',src,zone:null}; hideGhost(); return true; }
+  if(hit.kind!=='sample') return false;
+  if(S.mission===-1){ toast('Selesaikan latihan dulu atau tekan "Lewati Latihan".'); return false; }
+  if(S.mission>3){ toast('Semua sampel sudah diukur.'); return false; }
+  const s=cur();
+  if(hit.id!==s.id){ const done=S.recs.find(r=>r.id===hit.id).done; toast(done?`Sampel ${hit.id} sudah selesai diuji.`:`Sekarang giliran sampel ${s.id}. Sampel ${hit.id} menyusul nanti.`); return false; }
+  if(S.dipped===s.id){ toast('Sampel sedang tercelup di gelas ukur. Lanjutkan membaca skala.'); return false; }
+  const from = S.bal.on===s.id ? 'pan':'tray';
+  if(from==='pan'){ S.bal.on=null; balChanged(); }
+  drag={kind:'sample',id:s.id,obj:s.mesh,from,src,zone:null}; hideGhost(); render(); return true;
+}
+function zoneAt(p){
+  const dp=Math.hypot(p.x-NX,p.z-NZ), dc=Math.hypot(p.x-CX,p.z-CZ), dt=Math.hypot(p.x-pTarget.position.x,p.z-pTarget.position.z);
+  if(drag.kind==='practice') return dt<0.6?'target':null;
+  if(dp<0.8) return 'pan'; if(dc<0.8) return 'cyl'; return null;
+}
+function moveDrag(cx,cy){
+  if(!drag) return;
+  const rc=renderer.domElement.getBoundingClientRect(); ndc.set(((cx-rc.left)/rc.width)*2-1, -((cy-rc.top)/rc.height)*2+1);
+  ray.setFromCamera(ndc,camera); if(!ray.ray.intersectPlane(dragPlane,tmpV)) return;
+  tmpV.x=clamp(tmpV.x,-4.4,4.4); tmpV.z=clamp(tmpV.z,-2.1,2.2);
+  const o=drag.obj; drag.zone=zoneAt(tmpV);
+  // zona berbasis arah pandang: mengarah ke tubuh/mulut gelas ukur atau neraca di layar juga dihitung
+  if(drag.kind==='sample'){ if(ray.intersectObject(cylDropHit,false).length) drag.zone='cyl'; else if(ray.intersectObject(panDropHit,false).length) drag.zone='pan'; }
+  const bottom = drag.kind==='sample' ? cur().bottom : 0.17;
+  let ty=0.9;
+  if(drag.zone==='pan'){ ty=DISH_TOP+bottom+0.22; zoneRing.position.set(NX,DISH_TOP+0.01,NZ); zoneRing.scale.setScalar(0.5); }
+  else if(drag.zone==='cyl'){ ty=3.15; tmpV.x=CX; tmpV.z=CZ; zoneRing.position.set(CX,2.86,CZ); zoneRing.scale.setScalar(0.42); }
+  else if(drag.zone==='target'){ ty=0.45; zoneRing.position.set(pTarget.position.x,0.02,pTarget.position.z); zoneRing.scale.setScalar(0.45); }
+  zoneRing.visible=!!drag.zone;
+  o.position.x+= (tmpV.x-o.position.x)*0.6; o.position.z+=(tmpV.z-o.position.z)*0.6; o.position.y+=(ty-o.position.y)*0.5;
+  const tip=$('#dropTip');
+  if(drag.zone){ const sp=o.position.clone().project(camera); tip.style.display='block'; tip.style.left=((sp.x+1)/2*rc.width)+'px'; tip.style.top=((1-sp.y)/2*rc.height)+'px';
+    tip.textContent = drag.zone==='pan'?'Lepas: letakkan di neraca': drag.zone==='cyl'?'Lepas: celupkan ke air':'Lepas di sini'; }
+  else tip.style.display='none';
+}
+function animTo(obj, to, dur=350, cb){ const from=obj.position.clone(); tween(dur,0,(t)=>obj.position.lerpVectors(from,to,t),cb); }
+function returnToTray(s){ animTo(s.mesh, s.slot.clone(), 400); }
+function drop(){
+  if(!drag) return; const d=drag; drag=null; zoneRing.visible=false; $('#dropTip').style.display='none';
+  if(d.kind==='practice'){
+    if(d.zone==='target'){ animTo(pCube,new THREE.Vector3(pTarget.position.x,0.17,pTarget.position.z),250); S.practice.drag=true; say('Hebat! Kamu berhasil memindahkan benda. Sekarang tekan tombol NOL merah pada neraca.'); toast('Kubus sampai di lingkaran ✔'); }
+    else { animTo(pCube,P_START.clone(),350); toast('Lepaskan kubus tepat di atas lingkaran hijau.'); }
+    render(); return;
+  }
+  const s=cur(), r=rec();
+  if(d.zone==='pan'){
+    animTo(s.mesh,new THREE.Vector3(NX,DISH_TOP+s.bottom,NZ),250,()=>{ S.bal.on=s.id; balChanged(); render(); });
+    return;
+  }
+  if(d.zone==='cyl'){
+    let why=null, key='dip';
+    if(r.mass==null){ why='Ukur dan catat massa dulu sebelum mencelupkan. Benda yang basah akan membuat hasil timbangan tidak tepat.'; }
+    else if(r.v0==null){ why='Baca dan catat volume air awal dulu! Setelah benda dicelupkan, volume awal tidak bisa dibaca lagi.'; }
+    if(why){ logErr(key,'prosedur','urutan',why); feedback(why,'bad','✖ Urutan prosedur'); say(why);
+      const back = (d.from==='pan' && r.mass==null) ? null : null; returnToTray(s); render(); return; }
+    dipSample(s); return;
+  }
+  // dropped elsewhere
+  returnToTray(s); render();
+}
+function cancelDragSensor(){
+  if(!drag) return; const d=drag; drag=null; zoneRing.visible=false; $('#dropTip').style.display='none';
+  if(d.kind==='practice') animTo(pCube,P_START.clone(),300);
+  else if(d.from==='pan'){ const s=cur(); animTo(s.mesh,new THREE.Vector3(NX,DISH_TOP+s.bottom,NZ),300,()=>{S.bal.on=s.id; balChanged(); render();}); }
+  else returnToTray(cur());
+  logSensor('Tangan hilang dari kamera saat membawa benda');
+  feedback('Kamera kehilangan tanganmu saat membawa benda, jadi benda dikembalikan ke tempat semula. Progresmu aman. Tunjukkan lagi tanganmu ke kamera, atau ganti ke kontrol mouse/sentuh.','sensor');
+  toast('📷 Tangan tidak terdeteksi — benda dikembalikan.',true);
+}
+function dipSample(s){
+  S.busy=true; render();
+  const startY=3.15, endY=Y0+s.bottom+0.01;
+  s.mesh.position.set(CX,startY,CZ);
+  tween(900,0,(t)=>{ s.mesh.position.y=startY+(endY-startY)*(t*t); s.mesh.rotation.y+=0.03; });
+  const v0=S.water, v1=s.v1;
+  tween(900,450,(t)=>setWater(v0+(v1-v0)*(1-Math.pow(1-t,3))),()=>{
+    S.dipped=s.id; S.busy=false; setWater(v1);
+    say(S.mission===0?'Lihat! Permukaan air naik karena sampel mendesak air. Sekarang baca volume air akhir pada skala.':'Air naik. Baca volume air akhir.');
+    feedback('Sampel tercelup seluruhnya. Permukaan air naik. Buka 🔍 Lihat Skala untuk membaca volume akhir.','info');
+    if(S.mission===0) openCloseup('now');
+    render();
+  });
+}
+
+/* --- pointer (mouse / touch) --- */
+const cv=renderer.domElement; let down=null;
+cv.addEventListener('pointerdown',e=>{
+  const hit=pick(e.clientX,e.clientY); down={x:e.clientX,y:e.clientY,hit,id:e.pointerId};
+  if(hit && (hit.kind==='sample'||hit.kind==='practice')){ if(tryGrab(hit,'mouse')){ try{cv.setPointerCapture(e.pointerId);}catch(_){} e.preventDefault(); } }
+});
+cv.addEventListener('pointermove',e=>{
+  if(drag && drag.src==='mouse'){ moveDrag(e.clientX,e.clientY); return; }
+  if(e.pointerType==='mouse'){ const h=pick(e.clientX,e.clientY); cv.style.cursor = h ? (h.kind==='sample'||h.kind==='practice'?'grab':'pointer') : 'default'; }
+});
+const endPtr=e=>{
+  if(drag && drag.src==='mouse'){ drop(); down=null; return; }
+  if(down && down.hit && Math.hypot(e.clientX-down.x,e.clientY-down.y)<10) activate(down.hit);
+  down=null;
+};
+cv.addEventListener('pointerup',endPtr); cv.addEventListener('pointercancel',()=>{ if(drag&&drag.src==='mouse') drop(); down=null; });
+function activate(hit){
+  if(hit.kind==='tare') pressTare();
+  else if(hit.kind==='cylinder') openCloseup(S.dipped && rec() && rec().v0!=null && rec().v1!=null ? 'compare':'now');
+  else if(hit.kind==='card') openRef();
+  else if(hit.kind==='sample'||hit.kind==='practice') toast(S.control==='hand'?'Jepit (ibu jari + telunjuk) untuk mengambil benda.':'Tahan lalu seret benda untuk memindahkannya.');
+}
+
+/* ================= TWEENS & LOOP ================= */
+const tweens=[];
+function tween(dur,delay,fn,cb){ tweens.push({t0:now()+delay,dur,fn,cb}); }
+let lastT=now();
+function loop(){
+  requestAnimationFrame(loop);
+  const t=now(), dt=Math.min(0.05,(t-lastT)/1000); lastT=t;
+  for(let i=tweens.length-1;i>=0;i--){ const w=tweens[i]; if(t<w.t0) continue; const p=clamp((t-w.t0)/w.dur,0,1); w.fn(p); if(p>=1){ tweens.splice(i,1); w.cb&&w.cb(); } }
+  updateCam(dt); updateLCD();
+  SAMPLES.forEach(s=>{ s.label.position.set(s.mesh.position.x, s.mesh.position.y+s.bottom+0.28, s.mesh.position.z); s.label.visible = S.dipped!==s.id && !(drag&&drag.obj===s.mesh&&drag.zone==='cyl'); });
+  if(hl.visible){ const k=1+0.12*Math.sin(t/180); hl.scale.setScalar(hlBase.r*k); hl.material.opacity=0.6+0.4*Math.sin(t/180); }
+  updateGhost(t);
+  renderer.render(scene,camera);
+}
+
+/* ================= GHOST HAND (contoh visual) ================= */
+let ghost=null;
+function showGhost(from,to,label){ ghost={from:from.clone(),to:to.clone(),label}; }
+function hideGhost(){ ghost=null; $('#ghost').style.display='none'; $('#ghostTip').style.display='none'; }
+function updateGhost(t){
+  if(!ghost || drag){ $('#ghost').style.display='none'; $('#ghostTip').style.display='none'; return; }
+  const p=(t%2400)/2400, k=p<0.15?0:p>0.85?1:(p-0.15)/0.7, e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  const pos=ghost.from.clone().lerp(ghost.to,e); pos.y+=Math.sin(e*Math.PI)*0.5;
+  const sp=pos.project(camera), w=wrap.clientWidth, h=wrap.clientHeight;
+  const g=$('#ghost'); g.style.display='block'; g.style.left=((sp.x+1)/2*w)+'px'; g.style.top=((1-sp.y)/2*h)+'px'; g.textContent = (p<0.15||p>0.85)?'👆':'✊';
+  const tip=$('#ghostTip'); tip.style.display='block'; tip.textContent=ghost.label; tip.style.left=((sp.x+1)/2*w+34)+'px'; tip.style.top=((1-sp.y)/2*h-30)+'px';
+}
+
+/* ================= CLOSE-UP SCALE (2D) ================= */
+const CU={mode:'now', guide:false};
+function openCloseup(mode='now'){
+  CU.mode=mode; $('#closeup').classList.remove('hidden');
+  if(S.mission===-1 && !S.practice.zoom){ S.practice.zoom=true; say('Ini tampilan dekat skala. Satu garis kecil sama dengan satu mililiter. Latihan selesai! Tekan Mulai Misi 1.'); render(); }
+  requestAnimationFrame(drawCloseup);
+}
+function closeCloseup(){ $('#closeup').classList.add('hidden'); }
+function drawCloseup(){
+  const c=$('#cuCanvas'); const W=c.clientWidth, H=c.clientHeight; if(!W||!H) return;
+  const dpr=Math.min(window.devicePixelRatio||1,2); c.width=W*dpr; c.height=H*dpr; const x=c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0);
+  const r=rec(), s=S.mission>=0&&S.mission<4?cur():null;
+  const compare = CU.mode==='compare' && s && S.dipped===s.id;
+  const level=S.water;
+  let lo,hi;
+  if(compare){ lo=Math.floor((s.v0-6)/5)*5; hi=Math.ceil((level+6)/5)*5; } else { lo=Math.round(level)-12; hi=lo+24; }
+  lo=Math.max(0,lo); hi=Math.min(100,hi); if(hi-lo<16) hi=lo+16;
+  const top=22, bot=H-18, yOf=v=>top+(hi-v)/(hi-lo)*(bot-top), pxml=(bot-top)/(hi-lo);
+  const gw=Math.min(240,W*0.42), gx=Math.max(78,(W-gw)/2-40);
+  x.fillStyle='#f8fbff'; x.fillRect(0,0,W,H);
+  // glass
+  x.fillStyle='rgba(186,230,253,.18)'; x.fillRect(gx,0,gw,H);
+  // water
+  const yl=yOf(level), men=Math.min(12,pxml*0.9);
+  const grd=x.createLinearGradient(0,yl,0,H); grd.addColorStop(0,'#7dd3fc'); grd.addColorStop(1,'#0284c7');
+  x.beginPath(); x.moveTo(gx,yl-men); x.quadraticCurveTo(gx+gw/2,yl+men,gx+gw,yl-men); x.lineTo(gx+gw,H); x.lineTo(gx,H); x.closePath(); x.fillStyle=grd; x.globalAlpha=.75; x.fill(); x.globalAlpha=1;
+  x.beginPath(); x.moveTo(gx,yl-men); x.quadraticCurveTo(gx+gw/2,yl+men,gx+gw,yl-men); x.strokeStyle='#1e3a8a'; x.lineWidth=3; x.stroke();
+  // walls
+  x.strokeStyle='#64748b'; x.lineWidth=4; x.beginPath(); x.moveTo(gx,0); x.lineTo(gx,H); x.moveTo(gx+gw,0); x.lineTo(gx+gw,H); x.stroke();
+  // ticks
+  x.fillStyle='#0f172a'; x.strokeStyle='#0f172a'; x.textAlign='right'; x.textBaseline='middle';
+  for(let v=Math.ceil(lo); v<=Math.floor(hi); v++){
+    const y=yOf(v), L=v%10===0?gw*0.42:v%5===0?gw*0.28:gw*0.15;
+    x.lineWidth=v%10===0?2.6:v%5===0?1.8:1.1; x.beginPath(); x.moveTo(gx,y); x.lineTo(gx+L,y); x.stroke();
+    if(v%10===0){ x.font='900 20px Nunito, sans-serif'; x.fillText(String(v),gx-10,y); }
+    else if(v%5===0){ x.font='700 14px Nunito, sans-serif'; x.fillStyle='#475569'; x.fillText(String(v),gx-10,y); x.fillStyle='#0f172a'; }
+  }
+  x.font='900 15px Nunito'; x.textAlign='left'; x.fillText('mL',8,14);
+  // compare lines
+  if(compare){
+    const y0=yOf(s.v0);
+    x.setLineDash([10,6]); x.strokeStyle='#ea580c'; x.lineWidth=3.5; x.beginPath(); x.moveTo(gx-6,y0); x.lineTo(gx+gw+6,y0); x.stroke(); x.setLineDash([]);
+    x.strokeStyle='#1d4ed8'; x.lineWidth=3.5; x.beginPath(); x.moveTo(gx-6,yl); x.lineTo(gx+gw+6,yl); x.stroke();
+    x.fillStyle='rgba(251,146,60,.18)'; x.fillRect(gx,yl,gw,y0-yl);
+    const bx=gx+gw+18; x.strokeStyle='#7c3aed'; x.lineWidth=2.5; x.beginPath(); x.moveTo(bx,yl); x.lineTo(bx+10,yl); x.moveTo(bx+5,yl); x.lineTo(bx+5,y0); x.moveTo(bx,y0); x.lineTo(bx+10,y0); x.stroke();
+    x.font='800 14px Nunito'; x.textAlign='left';
+    x.fillStyle='#1d4ed8'; x.fillText('Permukaan akhir',bx+16,yl-10);
+    x.fillStyle='#ea580c'; x.fillText('Permukaan awal',bx+16,y0+12);
+    x.fillStyle='#7c3aed'; x.font='900 15px Nunito'; x.fillText('selisih = V benda',bx+16,(yl+y0)/2);
+  }
+  if(CU.guide){ x.setLineDash([4,5]); x.strokeStyle='#dc2626'; x.lineWidth=2; x.beginPath(); x.moveTo(gx-30,yl); x.lineTo(Math.min(W-4,gx+gw+60),yl); x.stroke(); x.setLineDash([]); x.fillStyle='#dc2626'; x.font='800 13px Nunito'; x.textAlign='left'; x.fillText('👁️ mata sejajar dasar meniskus',Math.min(W-200,gx+gw+12),yl+(compare?22:-12)); }
+  if(s && S.dipped===s.id){ x.fillStyle='#334155'; x.font='700 13px Nunito'; x.textAlign='left'; x.fillText('Sampel '+s.id+' tercelup di dasar gelas',gx+8,H-8); }
+  $('#cuCap').textContent = compare
+    ? 'Garis oranye putus-putus = permukaan air awal. Garis biru = permukaan air akhir. Volume benda = selisih kedua garis (1 mL = 1 cm³).'
+    : 'Satu garis kecil = 1 mL. Baca angka pada bagian bawah lengkungan permukaan air (meniskus), dengan mata sejajar permukaan.';
+  $('#cuCompare').disabled = !(s && S.dipped===s.id);
+  $('#cuCompare').textContent = compare ? '🔍 Tampilan biasa' : '↕ Bandingkan awal–akhir';
+}
+
+/* ================= PANEL UI ================= */
+function buildWorksheet(){
+  $('#worksheet').innerHTML = WS.map(w=>`<div class="wsRow" data-k="${w.k}"><label for="in_${w.k}">${w.label}</label><div class="inwrap"><input id="in_${w.k}" data-k="${w.k}" inputmode="decimal" autocomplete="off" placeholder="…"><span class="unit">${w.unit}</span><button class="chk" data-k="${w.k}" type="button">Cek</button></div></div>`).join('');
+  $$('#worksheet input').forEach(inp=>{ inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); check(inp.dataset.k); } }); inp.addEventListener('focus',()=>kpTarget=inp); });
+  $$('#worksheet .chk').forEach(b=>b.addEventListener('click',()=>check(b.dataset.k)));
+  $('#matGrid').innerHTML = MATERIALS.map(m=>`<button type="button" data-mat="${m.n}">${m.n}<small>ρ = ${fmt(m.r,1)} g/cm³</small></button>`).join('');
+  $$('#matGrid button').forEach(b=>b.addEventListener('click',()=>check('mat',b.dataset.mat)));
+  const keys=['7','8','9','⌫','4','5','6',',','1','2','3','C','0','OK'];
+  $('#keypad').innerHTML = keys.map(k=>`<button type="button" data-kp="${k}" class="${k==='OK'?'okk':''}" ${k==='OK'?'style="grid-column:span 3"':''}>${k}</button>`).join('');
+  $$('#keypad button').forEach(b=>{ b.addEventListener('pointerdown',e=>e.preventDefault()); b.addEventListener('click',()=>kpPress(b.dataset.kp)); });
+}
+let kpTarget=null;
+function kpPress(k){
+  let t=kpTarget; if(!t||t.disabled){ const a=activeInput(); t=a?$('#in_'+a):null; kpTarget=t; }
+  if(!t||t.disabled){ toast('Belum ada kotak isian yang aktif.'); return; }
+  if(k==='⌫') t.value=t.value.slice(0,-1); else if(k==='C') t.value=''; else if(k==='OK') check(t.dataset.k); else if(k===','){ if(!t.value.includes(',')) t.value+= t.value?',':'0,'; } else t.value+=k;
+}
+function stepFlags(){
+  const r=rec(), id=cur().id;
+  return {tare:r.tareOK||r.mass!=null, place:S.bal.on===id||r.mass!=null, mass:r.mass!=null, v0:r.v0!=null, dip:S.dipped===id, v1:r.v1!=null, vb:r.vb!=null, rho:r.rho!=null, mat:r.mat!=null};
+}
+function activeInput(){
+  const r=rec(); if(!r) return null; const id=cur().id;
+  if(r.mass==null) return S.bal.on===id ? 'mass' : null;
+  if(r.v0==null) return 'v0';
+  if(S.dipped!==id) return null;
+  if(r.v1==null) return 'v1'; if(r.vb==null) return 'vb'; if(r.rho==null) return 'rho'; return null;
+}
+function currentStepKey(){
+  if(S.mission===-1){ return PSTEPS.find(p=>!S.practice[p.k])?.k || null; }
+  if(S.mission>3) return null; const f=stepFlags(); return STEPS.find(s=>!f[s.k])?.k || null;
+}
+function progress(){
+  let done=0, total=4*STEPS.length+2;
+  S.recs.forEach((r,i)=>{ if(r.done) done+=STEPS.length; else if(i===S.mission){ const f=stepFlags(); done+=STEPS.filter(s=>f[s.k]).length; } });
+  done += (S.concl.pairOK?1:0)+(S.concl.reasonOK?1:0);
+  return Math.round(done/total*100);
+}
+let lastStepSpoken='';
+function render(){
+  const m=S.mission;
+  const p=progress(); $('#progBar').style.width=p+'%'; $('#progTxt').textContent=`Kemajuan ${p}%  ·  Misi ${Math.max(0,Math.min(m+1,5))} dari 5`;
+  $('#btnSkip').classList.toggle('hidden', m!==-1);
+  $('#keypadWrap').classList.toggle('hidden', !(kpVisible && m>=0 && m<4));
+  const next=$('#nextBtn');
+  // practice
+  if(m===-1){
+    $('#pTitle').textContent='Latihan Kontrol (boleh dilewati)';
+    $('#wsWrap').classList.add('hidden'); $('#conclWrap').classList.add('hidden');
+    const ck=currentStepKey();
+    $('#stepList').innerHTML = PSTEPS.map((s,i)=>`<li class="${S.practice[s.k]?'done':(s.k===ck?'cur':'')}"><span class="n">${S.practice[s.k]?'✓':i+1}</span>${s.t}</li>`).join('');
+    $('#hudMission').textContent = ck ? '🎮 Latihan: '+PSTEPS.find(s=>s.k===ck).t : '🎮 Latihan selesai!';
+    if(ck==='drag'){ setHL(new THREE.Vector3(pTarget.position.x,0.03,pTarget.position.z),0.5); if(!drag) showGhost(P_START, new THREE.Vector3(pTarget.position.x,0.2,pTarget.position.z), S.control==='hand'?'Jepit, bawa, lalu buka jepitan':'Tahan, seret, lalu lepas'); }
+    else if(ck==='tare'){ hideGhost(); setHL(new THREE.Vector3(NX+0.5,0.17,NZ+0.84),0.2,true); }
+    else if(ck==='zoom'){ hideGhost(); setHL(new THREE.Vector3(CX,2.9,CZ),0.5); }
+    else { hideGhost(); setHL(null); }
+    next.classList.toggle('hidden', !!ck); next.textContent='▶ Mulai Misi 1';
+    return;
+  }
+  // conclusion
+  if(m===4){ renderConclusion(); return; }
+  hideGhostIfNeeded();
+  const s=cur(), r=rec(), f=stepFlags(), ck=currentStepKey();
+  $('#pTitle').textContent=`Misi ${m+1}: Sampel ${s.id}`;
+  $('#wsWrap').classList.remove('hidden'); $('#conclWrap').classList.add('hidden');
+  $('#stepList').innerHTML = STEPS.map((st,i)=>`<li class="${f[st.k]?'done':(st.k===ck?'cur':'')}"><span class="n">${f[st.k]?'✓':i+1}</span>${st.t.replace('sampel','sampel '+s.id)}</li>`).join('');
+  $('#hudMission').textContent = ck ? `Misi ${m+1} · Sampel ${s.id} · ${STEPS.find(x=>x.k===ck).t}` : `Misi ${m+1} selesai ✔`;
+  const act=activeInput();
+  WS.forEach(w=>{ const inp=$('#in_'+w.k), row=inp.closest('.wsRow'), btn=row.querySelector('.chk');
+    const val=r[w.k]; const isAct = act===w.k;
+    inp.disabled = !isAct; btn.disabled=!isAct;
+    if(val!=null){ inp.value = w.k==='mass'?fmt(val,1):fmtA(val); }
+    else if(!isAct) inp.value='';
+    row.classList.toggle('act',isAct); row.classList.toggle('okd',val!=null); });
+  $('#matWrap').classList.toggle('hidden', r.rho==null);
+  $$('#matGrid button').forEach(b=>{ b.disabled = r.rho==null || r.mat!=null; b.classList.toggle('sel', r.mat===b.dataset.mat); });
+  // highlight
+  const showHL = m<=1 || S.helpHL;
+  let hp=null, hr=0.5, hv=false;
+  if(ck==='tare'){ hp=new THREE.Vector3(NX+0.5,0.17,NZ+0.84); hr=0.2; hv=true; }
+  else if(ck==='place'){ hp=S.bal.on? null : new THREE.Vector3(NX,DISH_TOP+0.02,NZ); hr=0.55; }
+  else if(ck==='mass'){ hp=new THREE.Vector3(NX-0.25,0.17,NZ+0.82); hr=0.5; hv=true; }
+  else if(ck==='v0'||ck==='v1'){ hp=new THREE.Vector3(CX,Y0+S.water*HML,CZ); hr=0.48; }
+  else if(ck==='dip'){ hp=new THREE.Vector3(CX,2.86,CZ); hr=0.45; }
+  setHL(showHL?hp:null,hr,hv);
+  // ghost example only in mission 1
+  if(m===0 && !drag && !S.busy){
+    if(ck==='place' && !S.bal.on) showGhost(s.slot, new THREE.Vector3(NX,DISH_TOP+0.3,NZ), S.control==='hand'?'Jepit sampel → bawa ke neraca':'Seret sampel ke neraca');
+    else if(ck==='dip') showGhost(new THREE.Vector3(NX,DISH_TOP+0.3,NZ), new THREE.Vector3(CX,3.1,CZ), S.control==='hand'?'Bawa ke mulut gelas ukur':'Seret ke mulut gelas ukur');
+    else hideGhost();
+  } else if(m!==0) hideGhost();
+  next.classList.toggle('hidden', r.mat==null);
+  next.textContent = m<3 ? `Lanjut ke Sampel ${SAMPLES[m+1].id} ▶` : 'Lanjut ke Kesimpulan ▶';
+  // narration on step change
+  const key=m+':'+ck;
+  if(ck && key!==lastStepSpoken){ lastStepSpoken=key; narrateStep(ck); }
+}
+function hideGhostIfNeeded(){ if(S.mission!==0) hideGhost(); }
+function narrateStep(k){
+  const s=cur(), g=S.mission===0;
+  const T = {
+    tare: g?'Langkah pertama: lihat layar neraca. Angkanya belum nol karena ada cawan timbang. Tekan tombol NOL merah pada neraca saat cawan masih kosong.':`Nolkan neraca saat cawan kosong.`,
+    place: g?`Bagus! Sekarang ambil sampel ${s.id} dari baki, lalu letakkan di atas cawan neraca.`:`Letakkan sampel ${s.id} di atas cawan neraca.`,
+    mass: g?'Tunggu angka di layar neraca berhenti berubah. Tulis massa sampel dalam gram, lalu tekan Cek.':'Catat massa sampel dalam gram.',
+    v0: g?'Sekarang baca volume air awal. Buka tampilan dekat skala. Baca angka pada bagian bawah lengkungan air.':'Baca volume air awal pada gelas ukur.',
+    dip: g?'Bawa sampel dari neraca ke mulut gelas ukur, lalu lepaskan agar sampel tercelup seluruhnya.':'Celupkan sampel ke gelas ukur.',
+    v1: g?'Baca volume air akhir pada skala.':'Baca volume air akhir.',
+    vb: g?'Hitung volume benda: volume akhir dikurangi volume awal. Ingat, satu mililiter sama dengan satu sentimeter kubik.':'Hitung volume benda.',
+    rho: g?'Hitung massa jenis: massa dibagi volume benda. Bulatkan sampai satu atau dua angka di belakang koma.':'Hitung massa jenis.',
+    mat: g?'Bandingkan massa jenismu dengan kartu referensi, lalu pilih dugaan bahan.':'Pilih dugaan bahan dari kartu referensi.',
+  };
+  say(T[k]);
+  if(k==='v0' && S.mission===0) setTimeout(()=>{ if(currentStepKey()==='v0') openCloseup('now'); },600);
+}
+
+/* ================= CHECKS ================= */
+function attempt(r,key){ r.tries[key]=(r.tries[key]||0)+1; return r.tries[key]; }
+function award(r,key){ const t=r.tries[key]||1; r.pts[key]= t===1?1:0.5; }
+function bad(key,type,val,msg,extra){ logErr(key,type,val,msg); feedback(msg,'bad'); say(msg,false); const inp=$('#in_'+key); if(inp){ inp.select?.(); } if(extra) extra(); render(); }
+function check(key, matName){
+  const s=cur(), r=rec(); if(!r) return;
+  if(key==='mat'){
+    if(r.rho==null||r.mat!=null) return;
+    attempt(r,'mat');
+    const nearest=MATERIALS.reduce((a,b)=>Math.abs(b.r-r.rho)<Math.abs(a.r-r.rho)?b:a);
+    const chosen=MATERIALS.find(m=>m.n===matName);
+    if(chosen.n===nearest.n){ r.mat=chosen.n; award(r,'mat'); r.done=true;
+      setSpriteText(s.label, s.id+' ✓', '#16a34a');
+      const msg=`Dugaanmu sesuai data: ρ sampel ${s.id} ≈ ${fmtA(r.rho)} g/cm³, paling dekat dengan ${chosen.n} (${fmt(chosen.r,1)} g/cm³). Identitas sebenarnya akan dibuka di misi akhir.`;
+      feedback(msg,'ok'); say('Hebat! '+msg,false); render(); return; }
+    return bad('mat','bahan-tidak-sesuai',chosen.n,`Massa jenis ${chosen.n} adalah ${fmt(chosen.r,1)} g/cm³, sedangkan hasil hitunganmu ${fmtA(r.rho)} g/cm³. Pilih bahan yang nilainya paling dekat dengan hasilmu.`);
+  }
+  if(activeInput()!==key) return;
+  const raw=$('#in_'+key).value, v=parseNum(raw);
+  if(isNaN(v)){ feedback('Tulis jawaban berupa angka dulu. Gunakan koma untuk desimal, misalnya 2,7.','info'); return; }
+  const tries=attempt(r,key);
+  if(key==='mass'){
+    const rd=balReading();
+    if(near(v,s.m,0.05)){ r.mass=s.m; r.tareOK=true; award(r,key); const msg=`Tepat! Massa sampel ${s.id} = ${fmt(s.m,1)} g.`; feedback(msg,'ok'); say(msg,false); render(); return; }
+    if(near(v,s.m+DISH,0.05)) return bad(key,'massa-termasuk-cawan',v,`Angka ${fmt(v,1)} g masih termasuk massa cawan timbang (${fmt(DISH,1)} g). Pindahkan sampel kembali ke baki, tekan NOL saat cawan kosong, lalu timbang lagi.`);
+    if(near(v,0,0.05)) return bad(key,'nol-saat-ada-sampel',v,'Layar menunjukkan 0 karena tombol NOL ditekan saat sampel sudah di atas cawan. Pindahkan sampel ke baki, tekan NOL, lalu letakkan sampel lagi.');
+    if(near(v,rd,0.05) && !near(rd,s.m,0.05)) return bad(key,'neraca-belum-nol',v,'Kamu sudah membaca layar dengan benar, tetapi neraca belum dinolkan dengan cawan kosong. Ulangi: sampel ke baki → tekan NOL → letakkan sampel.');
+    if(near(v,s.m/1000,0.0006)) return bad(key,'satuan',v,'Tulis massa dalam gram (g), bukan kilogram.');
+    return bad(key,'baca-neraca',v,`Periksa lagi angka di layar neraca (kotak ⚖️ kiri atas). Tulis persis seperti yang tampil, dalam gram.${tries>=2?' Pastikan neraca dinolkan sebelum sampel diletakkan.':''}`);
+  }
+  if(key==='v0'||key==='v1'){
+    const t=s[key];
+    if(near(v,t,0.5)){ r[key]=v; award(r,key);
+      const msg = key==='v0'?`Benar, volume air awal = ${fmtA(v)} mL.`:`Benar, volume air akhir = ${fmtA(v)} mL. Air naik karena sampel memindahkan (mendesak) air.`;
+      feedback(msg,'ok'); say(msg,false); render(); return; }
+    if(key==='v1' && near(v,s.v1-s.v0,0.5)) return bad(key,'isi-volume-benda',v,'Kotak ini untuk volume air akhir yang terbaca pada skala, bukan volume benda. Baca garis permukaan air sekarang.');
+    if(key==='v1' && near(v,s.v0,0.5)) return bad(key,'baca-skala',v,'Itu volume sebelum sampel dicelupkan. Permukaan air sekarang sudah naik — baca lagi di tampilan dekat.',()=>openCloseup('now'));
+    const diff=Math.abs(v-t);
+    if(diff<=3) return bad(key,'baca-skala',v,'Hampir tepat! Hitung garis kecil satu per satu dari label terdekat: 1 garis = 1 mL. Baca bagian bawah lengkungan air (meniskus) dengan mata sejajar.',()=>{ CU.guide=true; openCloseup('now'); });
+    if(diff>=7&&diff<=13) return bad(key,'baca-label',v,'Periksa angka label terdekat (10, 20, 30, …). Sepertinya bacaanmu meleset satu label.',()=>openCloseup('now'));
+    return bad(key,'baca-skala',v,'Buka 🔍 Lihat Skala, cari garis permukaan air, lalu baca angkanya dalam mL.',()=>openCloseup('now'));
+  }
+  if(key==='vb'){
+    const t=r.v1-r.v0;
+    if(near(v,t,0.01)||near(v,s.v1-s.v0,0.5)){ r.vb=v; award(r,key); const msg=`Tepat! V benda = ${fmtA(r.v1)} − ${fmtA(r.v0)} = ${fmtA(v)} mL = ${fmtA(v)} cm³ (1 mL = 1 cm³).`; feedback(msg,'ok'); say(msg,false); render(); return; }
+    if(near(v,r.v1,0.5)) return bad(key,'pakai-volume-akhir',v,`Kamu menulis volume akhir (${fmtA(r.v1)} mL). Itu volume air ditambah benda. Lihat dua garis permukaan air yang disorot: volume benda adalah selisih keduanya.`,()=>openCloseup('compare'));
+    if(near(v,r.v0,0.5)) return bad(key,'pakai-volume-awal',v,`${fmtA(r.v0)} mL adalah volume air saja sebelum benda masuk. Volume benda = selisih permukaan akhir dan awal.`,()=>openCloseup('compare'));
+    if(near(v,-t,0.5)) return bad(key,'pengurangan-terbalik',v,'Urutan pengurangan terbalik. Gunakan V akhir − V awal agar hasilnya positif.');
+    if(near(v,r.v0+r.v1,0.5)) return bad(key,'dijumlahkan',v,'Kedua volume tidak dijumlahkan. Benda memindahkan air sebanyak selisih: V akhir − V awal.',()=>openCloseup('compare'));
+    return bad(key,'hitung-volume',v,`Hitung lagi: V benda = V akhir − V awal = ${fmtA(r.v1)} − ${fmtA(r.v0)}.`,()=>openCloseup('compare'));
+  }
+  if(key==='rho'){
+    const m=r.mass, V=r.vb, t=m/V;
+    if(near(v,t,0.05)){ r.rho=v; award(r,key); const msg=`Hebat! ρ = ${fmtA(m)} g ÷ ${fmtA(V)} cm³ = ${fmtA(t)} g/cm³.`; feedback(msg,'ok'); say(msg,false); render(); return; }
+    if(near(v,V/m,0.02)) return bad(key,'rumus-terbalik',v,'Pembagiannya terbalik (V ÷ m). Massa jenis = massa ÷ volume: ρ = m ÷ V.');
+    if(near(v,m/r.v1,0.05)) return bad(key,'pakai-volume-akhir',v,`Kamu membagi dengan volume akhir air (${fmtA(r.v1)} mL). Gunakan volume benda (${fmtA(V)} cm³).`);
+    if(near(v,m/r.v0,0.05)) return bad(key,'pakai-volume-awal',v,`Kamu membagi dengan volume air awal. Gunakan volume benda (${fmtA(V)} cm³).`);
+    if(near(v,m*V,1)) return bad(key,'dikalikan',v,'Massa dan volume tidak dikalikan, tetapi dibagi: ρ = m ÷ V.');
+    if(near(v,m-V,0.5)) return bad(key,'dikurangi',v,'Massa jenis bukan selisih massa dan volume. Gunakan pembagian: ρ = m ÷ V.');
+    return bad(key,'hitung-massa-jenis',v,`Periksa pembagianmu: ρ = ${fmtA(m)} ÷ ${fmtA(V)}. Bulatkan sampai 1–2 angka di belakang koma.`);
+  }
+}
+
+/* ================= CONCLUSION ================= */
+function renderConclusion(){
+  setHL(null); hideGhost();
+  $('#pTitle').textContent='Misi Akhir: Kesimpulan'; $('#wsWrap').classList.add('hidden'); const w=$('#conclWrap'); w.classList.remove('hidden');
+  $('#stepList').innerHTML = [['pair','Pilih dua sampel yang mungkin dari bahan sama'],['reason','Pilih bukti/alasan yang tepat']].map(([k,t],i)=>{ const d=k==='pair'?S.concl.pairOK:S.concl.reasonOK; const c=!d&&(k==='pair'||S.concl.pairOK); return `<li class="${d?'done':c?'cur':''}"><span class="n">${d?'✓':i+1}</span>${t}</li>`; }).join('');
+  $('#hudMission').textContent='Misi akhir · Bandingkan data keempat sampel';
+  const rows=S.recs.map(r=>`<tr><td><b>${r.id}</b></td><td>${fmt(r.mass,1)}</td><td>${fmtA(r.vb)}</td><td><b>${fmtA(r.rho)}</b></td><td>${esc(r.mat)}</td>${S.concl.reasonOK?`<td>${SAMPLES.find(s=>s.id===r.id).mat}</td>`:''}</tr>`).join('');
+  const reasons=['Massanya sama','Volumenya sama','Massa jenisnya sama','Warna catnya sama'];
+  w.innerHTML = `<div class="secT">Data hasil pengukuranmu</div>
+  <table class="miniT"><tr><th>Sampel</th><th>m (g)</th><th>V (cm³)</th><th>ρ (g/cm³)</th><th>Dugaan</th>${S.concl.reasonOK?'<th>Sebenarnya</th>':''}</tr>${rows}</table>
+  <div class="secT">1. Sampel mana yang mungkin terbuat dari bahan yang sama? (pilih 2)</div>
+  <div class="pairGrid">${SAMPLES.map(s=>`<button type="button" data-pair="${s.id}" class="${S.concl.pair.includes(s.id)?'sel':''}" ${S.concl.pairOK?'disabled':''}>${s.id}</button>`).join('')}</div>
+  <div class="actRow"><button class="btn pri" id="pairCheck" ${S.concl.pairOK?'disabled':''}>Cek pasangan</button></div>
+  <div class="${S.concl.pairOK?'':'hidden'}"><div class="secT">2. Bukti apa yang paling kuat?</div>
+  <div class="matGrid">${reasons.map(t=>`<button type="button" data-reason="${t}" class="${S.concl.reason===t&&S.concl.reasonOK?'sel':''}" ${S.concl.reasonOK?'disabled':''}>${t}</button>`).join('')}</div></div>`;
+  $$('[data-pair]').forEach(b=>b.addEventListener('click',()=>{ const id=b.dataset.pair, p=S.concl.pair; if(p.includes(id)) p.splice(p.indexOf(id),1); else { p.push(id); if(p.length>2) p.shift(); } render(); }));
+  $('#pairCheck')?.addEventListener('click',checkPair);
+  $$('[data-reason]').forEach(b=>b.addEventListener('click',()=>checkReason(b.dataset.reason)));
+  const next=$('#nextBtn'); next.classList.toggle('hidden',!S.concl.reasonOK); next.textContent='📄 Lihat Laporan';
+}
+function checkPair(){
+  const p=[...S.concl.pair].sort(); const C=S.concl;
+  if(p.length!==2){ feedback('Pilih tepat dua sampel.','info'); return; }
+  C.tries.pair=(C.tries.pair||0)+1;
+  const rA=S.recs.find(r=>r.id===p[0]), rB=S.recs.find(r=>r.id===p[1]);
+  if(p.join('')==='AC'){ C.pairOK=true; C.pts.pair=C.tries.pair===1?1:0.5; const msg=`Tepat! Sampel A dan C sama-sama memiliki massa jenis ${fmtA(rA.rho)} g/cm³, walaupun massanya berbeda (${fmt(rA.mass,1)} g dan ${fmt(rB.mass,1)} g) dan ukurannya berbeda.`; feedback(msg,'ok'); say(msg+' Sekarang pilih bukti yang paling kuat.',false); render(); return; }
+  logErr('pair','pasangan-keliru',p.join(' & '),'');
+  const msg=`Bandingkan massa jenisnya: ${p[0]} = ${fmtA(rA.rho)} g/cm³ dan ${p[1]} = ${fmtA(rB.rho)} g/cm³. Bahan yang sama memiliki massa jenis yang sama, walaupun massa dan ukurannya berbeda.`;
+  S.errors[S.errors.length-1].msg=msg; feedback(msg,'bad'); say(msg,false);
+}
+function checkReason(t){
+  const C=S.concl; if(!C.pairOK||C.reasonOK) return; C.tries.reason=(C.tries.reason||0)+1;
+  if(t==='Massa jenisnya sama'){ C.reason=t; C.reasonOK=true; C.pts.reason=C.tries.reason===1?1:0.5;
+    SAMPLES.forEach(s=>setSpriteText(s.label, s.id+': '+s.mat, s.css));
+    const msg='Benar! Massa jenis adalah ciri khas bahan. Sekarang identitas sampel dibuka: A dan C Aluminium, B Tembaga, D Besi. Tekan Lihat Laporan.';
+    feedback(msg,'ok'); say(msg,false); render(); return; }
+  const why={ 'Massanya sama':'Massa A dan C berbeda, jadi massa tidak bisa menjadi bukti. Massa bergantung pada ukuran benda.', 'Volumenya sama':'Volume A dan C berbeda. Volume juga bergantung pada ukuran benda.', 'Warna catnya sama':'Semua sampel dicat, jadi warna tidak menunjukkan bahan. Cari besaran yang tidak bergantung pada ukuran.' }[t];
+  logErr('reason','alasan-keliru',t,why); feedback(why,'bad'); say(why,false);
+}
+
+/* ================= MISSIONS ================= */
+function goMission(i){
+  closeCloseup(); clearFeedback(); S.helpHL=false; lastStepSpoken='';
+  const prev=S.mission;
+  if(prev>=0 && prev<4){ // bring previous sample back to tray
+    const ps=SAMPLES[prev]; S.dipped=null; ps.mesh.position.copy(ps.slot); ps.mesh.rotation.set(0,0,0);
+  }
+  if(prev===-1){ pCube.visible=false; pTarget.visible=false; S.bal.tare=0; }
+  S.mission=i; S.bal.on=null; S.bal.tare=0; balChanged();
+  if(i<4){
+    const s=cur();
+    if(prev>=0) toast('Asisten lab menyiapkan air baru dan menyalakan ulang neraca.');
+    const from=S.water; tween(700,0,t=>setWater(from+(s.v0-from)*t));
+    setView('meja');
+    const intro=[
+      'Misi 1: Sampel A. Kita ukur bersama langkah demi langkah. Ikuti lingkaran kuning yang berkedip.',
+      'Misi 2: Sampel B. Ukurannya lebih kecil dari A. Lakukan langkah yang sama.',
+      'Misi 3: Sampel C. Ukurannya lebih besar dari A. Kali ini lingkaran kuning hanya muncul jika kamu menekan Bantuan.',
+      'Misi 4: Sampel D. Sampel terakhir. Teliti saat membaca skala, ya.'][i];
+    say(intro); feedback(intro,'info','🎯 Misi baru');
+    setTimeout(()=>{ lastStepSpoken=''; render(); },3800);
+  } else {
+    setView('meja');
+    say('Misi akhir: bandingkan data keempat sampel. Sampel mana yang mungkin terbuat dari bahan yang sama?');
+  }
+  render();
+}
+function retryMission(){
+  if(S.busy) return;
+  const m=S.mission;
+  if(m===-1){ S.practice={drag:false,tare:false,zoom:false}; pCube.position.copy(P_START); S.bal.tare=0; balChanged(); say('Latihan diulang.'); render(); return; }
+  if(m===4){ S.concl.pair=[]; if(!S.concl.reasonOK){ S.concl.pairOK=false; } feedback('Pilihan kesimpulan diulang.','info'); render(); return; }
+  const s=cur(), r=rec();
+  Object.assign(r,{mass:null,v0:null,v1:null,vb:null,rho:null,mat:null,tareOK:false,done:false});
+  setSpriteText(s.label,s.id,s.css);
+  S.dipped=null; S.bal.on=null; S.bal.tare=0; balChanged(); s.mesh.position.copy(s.slot);
+  WS.forEach(w=>$('#in_'+w.k).value='');
+  const from=S.water; tween(500,0,t=>setWater(from+(s.v0-from)*t));
+  closeCloseup(); lastStepSpoken=''; feedback(`Misi sampel ${s.id} diulang dari awal. Jumlah percobaan tetap tercatat untuk laporan.`,'info'); render();
+}
+function help(){
+  S.hints++; S.helpHL=true;
+  if(S.mission===-1){ say(S.control==='hand'?'Jepit ibu jari dan telunjuk di atas kubus, gerakkan tangan, lalu buka jepitan di atas lingkaran hijau. Untuk menekan tombol, arahkan telunjuk dan tahan sebentar.':'Tekan dan tahan kubus, seret ke lingkaran hijau, lalu lepaskan. Klik tombol merah NOL dan klik gelas ukur.'); render(); return; }
+  if(S.mission===4){ const msg='Bandingkan kolom ρ pada tabel. Benda dari bahan yang sama memiliki massa jenis yang sama, meskipun massa dan volumenya berbeda.'; feedback(msg,'info','💡 Bantuan'); say(msg,false); return; }
+  const s=cur(), r=rec(), k=currentStepKey();
+  const H={
+    tare:'Tombol NOL berwarna merah ada di depan neraca. Tekan saat cawan kosong agar massa cawan tidak ikut terhitung. Jika sampel sudah di cawan, pindahkan dulu ke baki.',
+    place:`Seret / jepit sampel ${s.id} di baki, bawa ke atas cawan neraca sampai muncul lingkaran biru, lalu lepaskan.`,
+    mass:'Tulis angka pada layar neraca (lihat kotak ⚖️ di kiri atas). Jika neraca belum dinolkan sebelum sampel diletakkan, pindahkan sampel ke baki, tekan NOL, lalu timbang lagi.',
+    v0:'Buka 🔍 Lihat Skala. Label besar tiap 10 mL, garis sedang tiap 5 mL, garis kecil tiap 1 mL. Baca bagian bawah lengkungan air.',
+    dip:'Bawa sampel dari neraca ke atas mulut gelas ukur sampai muncul lingkaran biru, lalu lepaskan.',
+    v1:'Permukaan air sudah naik. Buka 🔍 Lihat Skala dan baca bagian bawah lengkungan air.',
+    vb:`V benda = V akhir − V awal = ${fmtA(r.v1)} mL − ${fmtA(r.v0)} mL. Hasilnya dalam cm³ karena 1 mL = 1 cm³.`,
+    rho:`ρ = m ÷ V = ${fmtA(r.mass)} g ÷ ${fmtA(r.vb)} cm³.`,
+    mat:`Cari bahan pada kartu referensi yang massa jenisnya paling dekat dengan ${fmtA(r.rho)} g/cm³.`,
+  };
+  const msg=H[k]||'Tekan tombol Lanjut untuk ke misi berikutnya.'; feedback(msg,'info','💡 Bantuan'); say(msg,false);
+  if(k==='v0'||k==='v1'){ CU.guide=true; openCloseup('now'); }
+  if(k==='vb') openCloseup('compare');
+  if(k==='tare'||k==='place') setView(k==='tare'?'neraca':'meja');
+  render();
+}
+
+/* ================= HAND TRACKING ================= */
+let handActive=false, landmarker=null, stream=null, lastVT=-1, lastSeen=0, hx=innerWidth/2, hy=innerHeight/2, pinch=false, pinchCnt=0, relCnt=0;
+let dwell={key:null,start:0,fired:false}, handLostShown=false;
+const hc=$('#handCursor'), hlb=$('#handLabel');
+function sensorStatus(txt, cls){ const h=$('#hudSensor'); h.classList.remove('hidden','on','lost'); if(cls) h.classList.add(cls); $('#sensorTxt').textContent=txt; }
+async function startHand(){
+  if(handActive) return true;
+  const fail=(msg)=>{ stopHand(); S.control='mouse'; updateCtrlBtn(); logSensor(msg); feedback(msg+' Kontrol dialihkan ke mouse/sentuh — progresmu tetap tersimpan.','sensor'); toast('📷 '+msg,true); say(msg+' Kontrol dialihkan ke mouse atau sentuh.',false); return false; };
+  if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) return fail('Kamera hanya bisa dipakai lewat HTTPS (misalnya Netlify) atau localhost.');
+  sensorStatus('Memuat sensor tangan…','');
+  let vision;
+  try{ vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'); }catch(e){ return fail('Pustaka sensor tangan gagal dimuat (periksa internet).'); }
+  try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false}); }
+  catch(e){ return fail(e && e.name==='NotAllowedError' ? 'Izin kamera ditolak.' : 'Kamera tidak dapat dibuka.'); }
+  const video=$('#camVideo'); video.srcObject=stream; $('#camBox').classList.remove('hidden');
+  try{ await video.play(); }catch(e){}
+  if(!video.videoWidth) await new Promise(r=>{ video.onloadeddata=r; setTimeout(r,3000); });
+  try{
+    const fs = await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const opts=(d)=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:0.4,minHandPresenceConfidence:0.4,minTrackingConfidence:0.4});
+    HS.makeCPU=()=>vision.HandLandmarker.createFromOptions(fs,opts('CPU'));
+    try{ landmarker = await vision.HandLandmarker.createFromOptions(fs,opts('GPU')); HS.delegate='GPU'; }catch(e){ landmarker = await HS.makeCPU(); HS.delegate='CPU'; }
+  }catch(e){ return fail('Model sensor tangan gagal dimuat.'); }
+  handActive=true; lastSeen=now(); HS.t0=now(); HS.frames=0; HS.hits=0; hc.style.display='block'; sensorStatus('Tunjukkan tanganmu ke kamera','lost');
+  toast('✋ Sensor tangan aktif. Jepit untuk mengambil, tunjuk & tahan untuk menekan.');
+  requestAnimationFrame(handLoop); return true;
+}
+function stopHand(){
+  handActive=false; if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+  $('#camBox').classList.add('hidden'); hc.style.display='none'; showDots(false); hlb.style.display='none'; $('#hudSensor').classList.add('hidden');
+  if(drag&&drag.src==='hand') drop();
+}
+const HS={delegate:'', frames:0, hits:0, t0:0, switching:false, makeCPU:null, fps:0, fpsT:0, fpsN:0};
+const HAND_LINKS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function drawHandOverlay(lm, isPinch){
+  const v=$('#camVideo'), c=$('#camOverlay'); const W=v.videoWidth||640, H=v.videoHeight||480;
+  if(c.width!==W||c.height!==H){ c.width=W; c.height=H; }
+  const x=c.getContext('2d'); x.clearRect(0,0,W,H); if(!lm) return;
+  x.lineWidth=Math.max(3,W/160); x.strokeStyle='rgba(255,255,255,.9)';
+  HAND_LINKS.forEach(([a,b])=>{ x.beginPath(); x.moveTo(lm[a].x*W,lm[a].y*H); x.lineTo(lm[b].x*W,lm[b].y*H); x.stroke(); });
+  lm.forEach((p,i)=>{ x.beginPath(); x.arc(p.x*W,p.y*H,(i===4||i===8)?W/55:W/110,0,7);
+    x.fillStyle = (i===4||i===8) ? (isPinch?'#22c55e':(i===4?'#f97316':'#2563eb')) : '#facc15'; x.fill(); x.lineWidth=2; x.strokeStyle='#fff'; x.stroke(); });
+  x.strokeStyle=isPinch?'#22c55e':'rgba(255,255,255,.8)'; x.lineWidth=W/150; x.setLineDash(isPinch?[]:[8,6]); x.beginPath(); x.moveTo(lm[4].x*W,lm[4].y*H); x.lineTo(lm[8].x*W,lm[8].y*H); x.stroke(); x.setLineDash([]);
+}
+const mapX=nx=>clamp(((1-nx)-0.12)/0.76,0,1)*innerWidth, mapY=ny=>clamp((ny-0.1)/0.72,0,1)*innerHeight;
+let dTx=0,dTy=0,dIx=0,dIy=0;
+function showDots(on){ ['#dotThumb','#dotIndex','#pinchLine'].forEach(id=>$(id).style.display=on?'block':'none'); }
+function placeDots(lm,isPinch){
+  const tx=mapX(lm[4].x), ty=mapY(lm[4].y), ix=mapX(lm[8].x), iy=mapY(lm[8].y);
+  dTx+=(tx-dTx)*.5; dTy+=(ty-dTy)*.5; dIx+=(ix-dIx)*.5; dIy+=(iy-dIy)*.5;
+  const a=$('#dotThumb'), b=$('#dotIndex'), l=$('#pinchLine');
+  a.style.left=dTx+'px'; a.style.top=dTy+'px'; b.style.left=dIx+'px'; b.style.top=dIy+'px';
+  a.classList.toggle('pinch',isPinch); b.classList.toggle('pinch',isPinch);
+  const len=Math.hypot(dIx-dTx,dIy-dTy), ang=Math.atan2(dIy-dTy,dIx-dTx);
+  l.style.left=dTx+'px'; l.style.top=dTy+'px'; l.style.width=len+'px'; l.style.transform=`rotate(${ang}rad)`; l.style.background=isPinch?'#22c55e':'#fff';
+  showDots(true);
+}
+async function switchToCPU(){
+  if(HS.switching||!HS.makeCPU||HS.delegate==='CPU') return; HS.switching=true;
+  try{ const lm2=await HS.makeCPU(); try{ landmarker.close(); }catch(e){} landmarker=lm2; HS.delegate='CPU'; HS.t0=now(); HS.frames=0; HS.hits=0; toast('Sensor beralih ke mode CPU agar tangan lebih mudah terdeteksi.'); }catch(e){}
+  HS.switching=false;
+}
+function handLoop(){
+  if(!handActive) return; requestAnimationFrame(handLoop);
+  const video=$('#camVideo'); if(video.readyState<2 || !landmarker || HS.switching) return;
+  if(video.currentTime===lastVT) return; lastVT=video.currentTime;
+  let res; try{ res=landmarker.detectForVideo(video, now()); }catch(e){ return; }
+  HS.frames++; HS.fpsN++; if(now()-HS.fpsT>1000){ HS.fps=HS.fpsN; HS.fpsN=0; HS.fpsT=now(); }
+  const lm=res && res.landmarks && res.landmarks[0];
+  // GPU kadang tidak mendeteksi apa pun di sebagian perangkat → pindah ke CPU otomatis
+  if(!lm && HS.delegate==='GPU' && HS.hits===0 && now()-HS.t0>6000 && HS.frames>40) switchToCPU();
+  $('#camCap').textContent = (lm?'✋ Tangan terdeteksi':'Tangan belum terlihat')+` · ${HS.delegate} · ${HS.fps} fps`;
+  if(!lm){
+    drawHandOverlay(null);
+    const limit = (drag&&drag.src==='hand') ? 1500 : 700;
+    if(now()-lastSeen>limit){ hc.classList.add('lost'); showDots(false); sensorStatus('Tangan tidak terdeteksi','lost'); dwell.key=null; hc.style.setProperty('--p',0);
+      if(drag&&drag.src==='hand'){ cancelDragSensor(); pinch=false; hc.classList.remove('pinch'); }
+      if(!handLostShown && now()-lastSeen>4000){ handLostShown=true; toast('📷 Tangan belum terlihat. Angkat tangan di depan kamera (jarak ±40–60 cm, cahaya cukup) atau pakai mouse/sentuh.',true); } }
+    return;
+  }
+  HS.hits++; lastSeen=now(); handLostShown=false; hc.classList.remove('lost');
+  const tip=lm[8], th=lm[4];
+  const size=Math.hypot(lm[0].x-lm[9].x, lm[0].y-lm[9].y)||0.1;
+  const pr=Math.hypot(tip.x-th.x, tip.y-th.y)/size;
+  // kursor: ujung telunjuk, bergeser ke titik tengah jepitan saat jari mendekat (agar tidak melompat)
+  const w=clamp((0.8-pr)/0.5,0,1);
+  const px=tip.x*(1-w)+((tip.x+th.x)/2)*w, py=tip.y*(1-w)+((tip.y+th.y)/2)*w;
+  const tx=mapX(px), ty=mapY(py);
+  hx+= (tx-hx)*0.45; hy+=(ty-hy)*0.45;
+  hc.style.left=hx+'px'; hc.style.top=hy+'px';
+  if(!pinch){ if(pr<0.35){ if(++pinchCnt>=2){ pinch=true; pinchCnt=0; onPinchStart(); } } else pinchCnt=0; }
+  else { if(pr>0.55){ if(++relCnt>=3){ pinch=false; relCnt=0; onPinchEnd(); } } else relCnt=0; }
+  hc.classList.toggle('pinch',pinch);
+  drawHandOverlay(lm,pinch); placeDots(lm,pinch);
+  if(drag && drag.src==='hand'){ moveDrag(hx,hy); sensorStatus(drag.zone==='cyl'?'Di atas gelas ukur — buka jepitan untuk mencelupkan':drag.zone==='pan'?'Di atas neraca — buka jepitan untuk meletakkan':'Membawa benda — arahkan ke tujuan','on'); labelAt(drag.zone?'🖐️ Buka jepitan!':'✊ Membawa'); return; }
+  handleDwell();
+}
+function labelAt(t){ if(!t){ hlb.style.display='none'; return; } hlb.style.display='block'; hlb.textContent=t; hlb.style.left=(hx+28)+'px'; hlb.style.top=(hy-10)+'px'; }
+function overCanvas(x,y){ const el=document.elementFromPoint(x,y); return el===cv; }
+function onPinchStart(){
+  if(overCanvas(hx,hy)){ const hit=pick(hx,hy); if(hit&&(hit.kind==='sample'||hit.kind==='practice')){ if(tryGrab(hit,'hand')) toast('✊ Benda terambil. Gerakkan tangan, buka jepitan untuk melepas.'); } }
+}
+function onPinchEnd(){ if(drag&&drag.src==='hand') drop(); }
+const DWELL_MS=900;
+function handleDwell(){
+  let key=null, act=null, name='';
+  const el=document.elementFromPoint(hx,hy);
+  if(el===cv){
+    const hit=pick(hx,hy);
+    if(hit){ if(hit.kind==='sample'||hit.kind==='practice'){ name=(hit.kind==='sample'?'Sampel '+hit.id:'Kubus latihan')+' — jepit untuk mengambil'; }
+      else { key='3d:'+hit.kind; act=()=>activate(hit); name={tare:'Tombol NOL',cylinder:'Gelas ukur',card:'Kartu referensi'}[hit.kind]; } }
+  } else if(el){
+    const t=el.closest('button, input, textarea, [data-dwell]');
+    if(t && !t.disabled){ key='el:'+(t.id||t.dataset.k||t.dataset.kp||t.dataset.mat||t.dataset.pair||t.dataset.reason||t.dataset.cam||t.dataset.view||t.textContent.slice(0,20)); name=(t.textContent||t.placeholder||'Isian').trim().slice(0,28)||'Isian';
+      act=()=>{ if(t.tagName==='INPUT'||t.tagName==='TEXTAREA'){ t.focus(); kpTarget=t; if(t.tagName==='INPUT'){ kpVisible=true; render(); } toast('Kotak isian dipilih. Gunakan Papan Angka.'); } else t.click(); }; }
+  }
+  sensorStatus(name?('Target: '+name):'Tangan terdeteksi','on');
+  labelAt(name);
+  if(key!==dwell.key){ dwell={key,start:now(),fired:false}; }
+  if(!key||dwell.fired){ hc.style.setProperty('--p',0); return; }
+  const p=(now()-dwell.start)/DWELL_MS; hc.style.setProperty('--p',clamp(p,0,1));
+  if(p>=1){ dwell.fired=true; hc.style.setProperty('--p',0); act&&act(); }
+}
+
+/* ================= MODALS ================= */
+function openModal(html){ $('#mCard').innerHTML=html+'<div class="btnRow"><button class="btn pri" id="mClose">Tutup</button></div>'; $('#modal').classList.remove('hidden'); $('#mClose').onclick=closeModal; }
+function closeModal(){ $('#modal').classList.add('hidden'); }
+$('#modal').addEventListener('click',e=>{ if(e.target.id==='modal') closeModal(); });
+function openRef(){
+  openModal(`<h2>📋 Kartu Referensi Massa Jenis</h2><p>Nilai pada suhu kamar (dibulatkan). Bandingkan massa jenis hasil hitunganmu dengan tabel ini.</p>
+  <table class="refT"><tr><th>Bahan</th><th>Massa jenis (g/cm³)</th></tr>${MATERIALS.map(m=>`<tr><td>${m.n}</td><td><b>${fmt(m.r,1)}</b></td></tr>`).join('')}</table>
+  <p class="note">Massa jenis adalah ciri khas suatu bahan: potongan kecil dan besar dari bahan yang sama memiliki massa jenis yang sama.</p>`);
+}
+function openHow(){
+  openModal(`<h2>❓ Cara Bermain</h2>
+  <h3>Alur tiap sampel</h3><ol>
+  <li>Tekan tombol <b>NOL</b> merah pada neraca saat cawan kosong.</li><li>Bawa sampel dari baki ke cawan neraca.</li><li>Catat <b>massa</b> (g) dari layar neraca.</li>
+  <li>Buka <b>🔍 Lihat Skala</b>, baca <b>volume air awal</b> (mL) di bagian bawah meniskus.</li><li>Celupkan sampel ke gelas ukur.</li><li>Baca <b>volume air akhir</b>.</li>
+  <li>Hitung <b>V benda = V akhir − V awal</b> (1 mL = 1 cm³).</li><li>Hitung <b>ρ = m ÷ V</b>.</li><li>Pilih <b>dugaan bahan</b> dari kartu referensi.</li></ol>
+  <h3>🖱️ Mouse / Sentuh</h3><ul><li>Tekan-tahan lalu seret sampel; lepaskan di atas neraca atau mulut gelas ukur (muncul lingkaran biru).</li><li>Klik/ketuk tombol NOL, gelas ukur, atau kartu referensi.</li></ul>
+  <h3>✋ Sensor Tangan</h3><ul><li><b>Jepit</b> ibu jari + telunjuk di atas benda untuk mengambil, gerakkan tangan, <b>buka jepitan</b> untuk melepas.</li>
+  <li><b>Tunjuk</b> tombol/pilihan dan <b>tahan ±1 detik</b> sampai lingkaran oranye penuh.</li><li>Untuk mengisi angka, tunjuk kotak isian lalu gunakan <b>Papan Angka</b>.</li>
+  <li>Jika tangan hilang dari kamera, benda dikembalikan dan dicatat sebagai <b>kendala sensor</b> (tidak mengurangi nilai). Kamu bisa beralih ke mouse kapan saja lewat tombol di atas.</li>
+  <li>Kamera hanya bisa dipakai lewat <b>HTTPS</b> (misalnya Netlify) atau localhost. Izin kamera diminta setelah kamu memilih sensor tangan.</li></ul>
+  <h3>🎥 Kamera pandang</h3><ul><li>Tombol ◀ ▲ ▼ ▶ ＋ － atau tombol panah keyboard memutar pandangan. Tombol Meja / Neraca / Gelas Ukur untuk pandangan cepat. Gerakan kamera terpisah dari memindahkan benda.</li></ul>
+  <h3>🔊 Suara & bantuan</h3><ul><li>Pemandu suara bisa dimatikan (🔊) dan diulang (🔁). Teks narasi selalu tampil di panel.</li><li>💡 Bantuan memberi petunjuk; ↺ Ulangi Misi mengulang sampel aktif.</li></ul>
+  <p class="note">🌐 Memerlukan internet untuk Three.js, font, dan MediaPipe. Nilai dihitung dari ketepatan konsep: benar pada percobaan pertama = 1 poin, setelah diperbaiki = ½ poin.</p>`);
+}
+
+/* ================= REPORT ================= */
+function calcScore(){
+  let pts=0, max=0;
+  S.recs.forEach(r=>['mass','v0','v1','vb','rho','mat'].forEach(k=>{ max++; pts+=r.pts[k]||0; }));
+  ['pair','reason'].forEach(k=>{ max++; pts+=S.concl.pts[k]||0; });
+  return Math.round(pts/max*100);
+}
+function predikat(n){ return n>=85?'Sangat Baik':n>=70?'Baik':'Perlu Latihan'; }
+function showReport(){
+  closeCloseup(); hideGhost(); setHL(null);
+  const sc=calcScore(); const concept=S.errors.filter(e=>e.type!=='prosedur').length, proc=S.errors.filter(e=>e.type==='prosedur').length;
+  const tgl=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const rows=S.recs.map(r=>{ const s=SAMPLES.find(x=>x.id===r.id); const tries=['mass','v0','v1','vb','rho','mat'].reduce((a,k)=>a+(r.tries[k]||0),0);
+    return `<tr><td><b>${r.id}</b></td><td>${fmt(r.mass,1)}</td><td>${fmtA(r.v0)}</td><td>${fmtA(r.v1)}</td><td>${fmtA(r.vb)}</td><td><b>${fmtA(r.rho)}</b></td><td>${esc(r.mat)}</td><td>${s.mat}</td><td>${tries}</td></tr>`; }).join('');
+  const log = S.errors.length ? S.errors.map(e=>`<li><b>[${esc(e.sample)} · ${esc(e.step)}]</b> jawaban “${esc(e.answer)}” — ${esc(e.msg)}</li>`).join('') : '<li>Tidak ada kesalahan. Semua keputusan tepat pada percobaan pertama. 🎉</li>';
+  const slog = S.sensor.length ? S.sensor.map(e=>`<li>${esc(e.time)} · sampel ${esc(e.sample)} — ${esc(e.msg)}</li>`).join('') : '<li>Tidak ada kendala sensor.</li>';
+  const rA=S.recs[0], rC=S.recs[2];
+  $('#repBox').innerHTML = `
+  <h1>📄 Laporan Praktikum: Laboratorium Benda Misterius</h1>
+  <div class="sub">Mengukur massa, volume benda tak beraturan, dan massa jenis untuk mengidentifikasi bahan</div>
+  <div class="idGrid"><div><b>Nama</b>${esc(S.name)}</div><div><b>Kelas</b>${esc(S.kelas)}</div><div><b>Tanggal</b>${tgl}</div><div><b>Kontrol</b>${S.usedHand?'Sensor tangan & mouse/sentuh':'Mouse / sentuh'}</div></div>
+  <div class="scoreRow"><div class="scoreBox"><div class="v">${sc}</div><div class="l">Nilai ketepatan konsep (${predikat(sc)})</div></div>
+  <div class="scoreBox"><div class="v">${concept}</div><div class="l">Kesalahan konsep yang diperbaiki</div></div>
+  <div class="scoreBox"><div class="v">${proc}</div><div class="l">Kesalahan urutan prosedur</div></div>
+  <div class="scoreBox"><div class="v">${S.sensor.length}</div><div class="l">Kendala sensor (tidak dinilai)</div></div></div>
+  <h2>1. Tabel pengamatan</h2>
+  <table class="repT"><tr><th>Sampel</th><th>Massa (g)</th><th>V awal (mL)</th><th>V akhir (mL)</th><th>V benda (cm³)</th><th>Massa jenis (g/cm³)</th><th>Dugaan bahan</th><th>Bahan sebenarnya</th><th>Jumlah percobaan</th></tr>${rows}</table>
+  <p style="font-size:13px;color:#475569">Rumus: V benda = V akhir − V awal; 1 mL = 1 cm³; ρ = m ÷ V. Bantuan yang dipakai: ${S.hints} kali.</p>
+  <h2>2. Kesimpulan</h2>
+  <p>Pasangan yang dipilih sebagai bahan sama: <b>${esc(S.concl.pair.slice().sort().join(' & '))}</b> · Bukti: <b>${esc(S.concl.reason||'-')}</b>.<br>
+  Sampel A (${fmt(rA.mass,1)} g, ${fmtA(rA.vb)} cm³) dan sampel C (${fmt(rC.mass,1)} g, ${fmtA(rC.vb)} cm³) memiliki massa dan ukuran berbeda, tetapi massa jenisnya sama (${fmtA(rA.rho)} g/cm³), sehingga keduanya terbuat dari bahan yang sama: aluminium.</p>
+  <h2>3. Catatan keputusan & umpan balik</h2><ul class="logList">${log}</ul>
+  <h2>4. Catatan sensor</h2><ul class="logList">${slog}</ul>
+  <h2>5. Refleksi</h2>
+  <p><b>Dua benda memiliki massa berbeda. Bukti apa yang dapat menunjukkan bahwa keduanya mungkin terbuat dari bahan yang sama?</b></p>
+  <textarea id="refl" placeholder="Tulis jawabanmu dengan kalimatmu sendiri. Gunakan data dari tabel.">${esc(S.reflection)}</textarea>
+  <div class="printOnly" id="reflPrint"></div>
+  <div class="note noprint" id="saveNote">Jawaban refleksi tersimpan otomatis di perangkat ini agar dapat ditinjau guru.</div>
+  <div class="btnRow noprint">
+    <button class="btn pri big" id="btnPrint">🖨️ Cetak / Simpan PDF</button>
+    <button class="btn" id="btnCSV">⬇️ Unduh rekap (CSV)</button>
+    <button class="btn ok" id="btnAgain">🔄 Bermain Ulang</button>
+  </div>
+  <div class="credit2">Didesain oleh Irfan Andi Gafur, M.Pd.</div>`;
+  const ta=$('#refl'), rp=$('#reflPrint'); rp.textContent=S.reflection||'(belum diisi)';
+  ta.addEventListener('input',()=>{ S.reflection=ta.value; rp.textContent=ta.value||'(belum diisi)'; saveRecord(); });
+  $('#btnPrint').onclick=()=>{ if(!S.reflection.trim()){ if(!confirmRefl()) return; } saveRecord(); window.print(); };
+  $('#btnCSV').onclick=downloadCSV;
+  $('#btnAgain').onclick=()=>{ try{ sessionStorage.setItem('lbm_prefill',JSON.stringify({name:S.name,kelas:S.kelas,control:S.control})); }catch(e){} stopHand(); location.reload(); };
+  saveRecord();
+  showScreen('screenReport');
+  say(`Laporan selesai. Nilai ketepatan konsepmu ${sc}, predikat ${predikat(sc)}. Jawab pertanyaan refleksi, lalu cetak atau simpan sebagai PDF.`);
+}
+function confirmRefl(){ const n=$('#saveNote'); n.textContent='⚠️ Pertanyaan refleksi belum dijawab. Isi refleksi dulu, atau tekan Cetak lagi untuk tetap mencetak.'; n.style.color='#b91c1c'; if(confirmRefl.asked){ return true; } confirmRefl.asked=true; $('#refl').focus(); return false; }
+const KEY='lab_benda_misterius_riwayat';
+function recordObj(){ return {waktu:new Date().toISOString(), nama:S.name, kelas:S.kelas, nilai:calcScore(), kesalahanKonsep:S.errors.filter(e=>e.type!=='prosedur').length, kendalaSensor:S.sensor.length, bantuan:S.hints,
+  data:S.recs.map(r=>({sampel:r.id,massa:r.mass,vAwal:r.v0,vAkhir:r.v1,vBenda:r.vb,massaJenis:r.rho,dugaan:r.mat})), pasangan:S.concl.pair.slice().sort().join('&'), alasan:S.concl.reason, refleksi:S.reflection, catatan:S.errors}; }
+function saveRecord(){ try{ const all=JSON.parse(localStorage.getItem(KEY)||'[]'); const o=recordObj(); o.sesi=S.startedAt.toISOString(); const i=all.findIndex(a=>a.sesi===o.sesi); if(i>=0) all[i]=o; else all.push(o); localStorage.setItem(KEY,JSON.stringify(all.slice(-300))); }catch(e){} }
+function downloadCSV(){
+  let all=[]; try{ all=JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){}
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const head=['waktu','nama','kelas','nilai','kesalahan_konsep','kendala_sensor','bantuan',...['A','B','C','D'].flatMap(x=>[`${x}_massa`,`${x}_Vawal`,`${x}_Vakhir`,`${x}_Vbenda`,`${x}_rho`,`${x}_dugaan`]),'pasangan','alasan','refleksi'];
+  const lines=[head.join(';')].concat(all.map(o=>[o.waktu,o.nama,o.kelas,o.nilai,o.kesalahanKonsep,o.kendalaSensor,o.bantuan,...o.data.flatMap(d=>[d.massa,d.vAwal,d.vAkhir,d.vBenda,d.massaJenis,d.dugaan]),o.pasangan,o.alasan,o.refleksi].map(q).join(';')));
+  const blob=new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='rekap-lab-benda-misterius.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ================= SCREENS & CONTROLS ================= */
+function showScreen(id){ $$('.screen').forEach(s=>s.classList.toggle('active',s.id===id)); if(id==='screenGame') setTimeout(()=>{ resize(); },30); }
+function updateCtrlBtn(){ $('#tbCtrl').innerHTML = S.control==='hand' ? '✋<span class="lbl"> Sensor Tangan</span>' : '🖱️<span class="lbl"> Mouse/Sentuh</span>'; }
+let kpVisible=false;
+$$('.ctrlOpt').forEach(b=>b.addEventListener('click',()=>{ $$('.ctrlOpt').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); S.control=b.dataset.ctrl; }));
+$('#btnHowStart').onclick=openHow; $('#tbHow').onclick=openHow; $('#tbRef').onclick=openRef;
+$('#btnStart').onclick=async()=>{
+  const n=$('#inName').value.trim(), k=$('#inKelas').value.trim();
+  if(!n||!k){ $('#startErr').textContent='⚠️ Isi nama dan kelas dulu, ya.'; (n?$('#inKelas'):$('#inName')).focus(); return; }
+  S.name=n; S.kelas=k; S.startedAt=new Date(); $('#startErr').textContent='';
+  showScreen('screenGame'); setView('meja'); updateCtrlBtn();
+  say(`Halo ${n}! Selamat datang di Laboratorium Benda Misterius. Kita latihan kontrol dulu. Bawa kubus kuning ke lingkaran hijau. Kamu juga boleh melewati latihan.`);
+  render();
+  if(S.control==='hand'){ kpVisible=true; S.usedHand=true; await startHand(); render(); }
+};
+$('#tbVoice').onclick=()=>{ S.voice=!S.voice; $('#tbVoice').classList.toggle('off',!S.voice); $('#tbVoice').innerHTML=S.voice?'🔊<span class="lbl"> Suara</span>':'🔇<span class="lbl"> Suara</span>'; if(!S.voice&&hasTTS) speechSynthesis.cancel(); else say(lastSay||'Suara pemandu aktif.'); };
+$('#tbReplay').onclick=()=>{ const v=S.voice; S.voice=true; say(lastSay||'Selamat bermain!'); S.voice=v; };
+$('#tbCtrl').onclick=async()=>{ if(S.control==='hand'){ S.control='mouse'; stopHand(); updateCtrlBtn(); toast('Kontrol: mouse / sentuh'); } else { S.control='hand'; S.usedHand=true; kpVisible=true; updateCtrlBtn(); await startHand(); } render(); };
+$('#btnHelp').onclick=help; $('#btnRetry').onclick=retryMission;
+$('#btnKeypad').onclick=()=>{ kpVisible=!kpVisible; render(); };
+$('#btnSkip').onclick=()=>{ S.practice={drag:true,tare:true,zoom:true}; goMission(0); };
+$('#nextBtn').onclick=()=>{ if(S.mission===-1) goMission(0); else if(S.mission<3) goMission(S.mission+1); else if(S.mission===3) goMission(4); else showReport(); };
+$('#btnZoomScale').onclick=()=>openCloseup(S.dipped&&rec()&&rec().v1!=null?'compare':'now');
+$('#cuClose').onclick=closeCloseup; $('#closeup').addEventListener('click',e=>{ if(e.target.id==='closeup') closeCloseup(); });
+$('#cuGuide').onclick=()=>{ CU.guide=!CU.guide; drawCloseup(); };
+$('#cuCompare').onclick=()=>{ CU.mode=CU.mode==='compare'?'now':'compare'; drawCloseup(); };
+$$('#camPad button').forEach(b=>{ let iv=0; const go=()=>camStep(b.dataset.cam); b.addEventListener('pointerdown',e=>{ e.preventDefault(); go(); iv=setInterval(go,160); }); ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearInterval(iv))); b.addEventListener('click',e=>{ if(e.detail===0) go(); }); });
+$$('#viewBtns [data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+$('#panelToggle').onclick=()=>{ const p=$('#panel'); p.classList.toggle('collapsed'); $('#panelToggle').textContent=p.classList.contains('collapsed')?'▴ Panel':'▾ Panel'; setTimeout(resize,50); };
+window.addEventListener('keydown',e=>{
+  const tag=(document.activeElement&&document.activeElement.tagName)||'';
+  if(e.key==='Escape'){ closeCloseup(); closeModal(); return; }
+  if(!$('#screenGame').classList.contains('active') || tag==='INPUT' || tag==='TEXTAREA') return;
+  const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down','+':'zin','=':'zin','-':'zout'};
+  if(map[e.key]){ e.preventDefault(); camStep(map[e.key]); }
+});
+window.addEventListener('resize',()=>{ if(!$('#closeup').classList.contains('hidden')) drawCloseup(); });
+
+/* ================= INIT ================= */
+buildWorksheet(); updateCtrlBtn(); drawLCD('12,4 g');
+if(pre){ $('#inName').value=pre.name||''; $('#inKelas').value=pre.kelas||''; if(pre.control){ $$('.ctrlOpt').forEach(x=>x.classList.toggle('sel',x.dataset.ctrl===pre.control)); S.control=pre.control; } sessionStorage.removeItem('lbm_prefill'); }
+resize(); loop();
+// Debug hook for automated testing
+window.__lab = {S, check, goMission, pressTare, SAMPLES, render, showReport, activeInput,
+  scr:(x,y,z)=>{ const v=new THREE.Vector3(x,y,z).project(camera), rc=cv.getBoundingClientRect(); return [rc.left+(v.x+1)/2*rc.width, rc.top+(1-v.y)/2*rc.height]; },
+  pos:{NX,NZ,CX,CZ,DISH_TOP,TRAY_Z,SLOT_X,P_START:[P_START.x,P_START.y,P_START.z],TG:[pTarget.position.x,0,pTarget.position.z]}};
+</script>
+</body>
+</html>
