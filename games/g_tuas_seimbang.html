@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tantangan Tuas Seimbang · IPA SMP</title>
+<meta name="description" content="Game pembelajaran IPA SMP: momen gaya dan keseimbangan tuas. Didesain oleh Irfan Andi Gafur, M.Pd.">
+<!-- Three.js r128 (perlu internet) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --ink:#1e293b; --muted:#64748b; --pri:#7c3aed; --pri2:#6d28d9; --acc:#f97316;
+  --teal:#14b8a6; --left:#2563eb; --right:#ea580c; --ok:#16a34a; --bad:#dc2626; --mid:#059669;
+  --card:#ffffff; --line:#e2e8f0; --soft:#f8fafc;
+  --radius:16px; --shadow:0 10px 30px rgba(30,41,59,.15);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Nunito","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:linear-gradient(135deg,#dbeafe 0%,#fae8ff 50%,#fef3c7 100%);overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit}
+.screen{display:none;position:fixed;inset:0}
+.screen.show{display:flex}
+.btn{border:none;border-radius:12px;padding:10px 16px;font-weight:800;font-size:15px;background:#eef2ff;color:var(--pri2);transition:transform .12s,box-shadow .12s,background .12s;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(0,0,0,.12)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.primary{background:linear-gradient(135deg,var(--pri),#a855f7);color:#fff}
+.btn.orange{background:linear-gradient(135deg,#f97316,#fb923c);color:#fff}
+.btn.green{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.btn.big{font-size:18px;padding:14px 22px}
+.btn.full{width:100%}
+
+/* ===== START ===== */
+#start{align-items:center;justify-content:center;padding:16px;overflow:auto}
+.start-card{background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-radius:24px;box-shadow:var(--shadow);max-width:1100px;width:100%;display:grid;grid-template-columns:1.15fr 1fr;overflow:hidden;max-height:100%}
+.start-left{padding:32px;background:linear-gradient(160deg,#ede9fe,#e0f2fe 60%,#fef9c3);position:relative;overflow:auto}
+.start-right{padding:32px;overflow:auto}
+.badge{display:inline-block;background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;color:var(--pri2);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+h1{font-size:clamp(28px,4vw,46px);line-height:1.05;margin:14px 0 8px}
+h1 span{background:linear-gradient(90deg,#7c3aed,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:17px;color:#334155;margin:0 0 16px}
+.goals{background:#fff;border-radius:16px;padding:14px 18px;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.goals h3{margin:0 0 6px;font-size:16px}
+.goals ol{margin:0;padding-left:20px;font-size:15px;line-height:1.5}
+.lever-art{font-size:44px;text-align:center;margin:14px 0 4px;letter-spacing:4px}
+.credit{margin-top:14px;font-size:14px;color:#475569}
+.start-right label.lbl{display:block;font-weight:800;margin:10px 0 6px}
+.start-right input[type=text]{width:100%;font-size:17px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);outline:none}
+.start-right input[type=text]:focus{border-color:var(--pri)}
+.ctrl-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.ctrl-card{border:2px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;background:#fff;display:block;transition:.15s}
+.ctrl-card input{display:none}
+.ctrl-card .ic{font-size:28px}
+.ctrl-card b{display:block;margin:4px 0 2px}
+.ctrl-card small{color:var(--muted);font-size:12.5px;line-height:1.3;display:block}
+.ctrl-card.sel{border-color:var(--pri);background:#f5f3ff;box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.note{font-size:13px;color:#92400e;background:#fffbeb;border-radius:10px;padding:8px 10px;margin:12px 0 0}
+.err{color:var(--bad);font-weight:700;min-height:20px;margin:8px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:flex-end}
+
+/* ===== GAME ===== */
+#game{flex-direction:column}
+#hud{display:flex;align-items:center;gap:12px;padding:8px 12px;background:rgba(255,255,255,.9);backdrop-filter:blur(6px);box-shadow:0 2px 10px rgba(0,0,0,.06);z-index:5;flex-wrap:wrap}
+.hud-title{display:flex;flex-direction:column;line-height:1.1;min-width:150px}
+.hud-title b{font-size:16px}
+.hud-title span{font-size:13px;color:var(--muted);font-weight:700}
+#pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{padding:5px 10px;border-radius:999px;font-weight:800;font-size:12.5px;background:#f1f5f9;color:#64748b;border:2px solid transparent}
+.pill.cur{border-color:var(--pri);color:var(--pri2);background:#f5f3ff}
+.pill.done{background:#dcfce7;color:#15803d}
+.hud-stats{margin-left:auto;font-weight:800;font-size:13.5px;color:#334155;background:#f1f5f9;border-radius:10px;padding:6px 10px}
+.hud-btns{display:flex;gap:6px}
+.hud-btns button{width:40px;height:40px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:19px}
+.hud-btns button.off{opacity:.4;filter:grayscale(1)}
+#main{flex:1;display:flex;min-height:0}
+#stage{position:relative;flex:1;min-width:0;overflow:hidden}
+#cv{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.slab{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:14px;min-width:26px;height:26px;padding:0 6px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);white-space:nowrap}
+.slab.l{color:var(--left);border:2px solid #93c5fd}
+.slab.r{color:var(--right);border:2px solid #fdba74}
+.slab.m{color:#fff;background:var(--mid);border:2px solid #047857}
+.wtag{position:absolute;transform:translate(-50%,-100%);font-weight:900;font-size:14px;padding:4px 8px;border-radius:9px;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.25);white-space:nowrap}
+.tray-lab{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:12.5px;color:#713f12;background:#fef3c7;border-radius:8px;padding:2px 8px;white-space:nowrap}
+#banner{position:absolute;top:12px;left:50%;transform:translateX(-50%) scale(.9);opacity:0;transition:.3s;font-weight:900;font-size:clamp(16px,2.4vw,24px);padding:10px 20px;border-radius:16px;background:#fff;box-shadow:var(--shadow);pointer-events:none;text-align:center}
+#banner.show{opacity:1;transform:translateX(-50%) scale(1)}
+#banner small{display:block;font-size:13px;font-weight:700;color:var(--muted)}
+#camCtl{position:absolute;left:10px;bottom:70px;display:grid;grid-template-columns:repeat(3,40px);gap:5px;z-index:3}
+#camCtl button{width:40px;height:40px;border-radius:10px;border:none;background:rgba(255,255,255,.88);box-shadow:0 2px 6px rgba(0,0,0,.15);font-size:17px;font-weight:900;color:#334155}
+#camCtl .cap{grid-column:1/4;text-align:center;font-size:11px;font-weight:800;color:#475569;background:rgba(255,255,255,.75);border-radius:8px;padding:2px}
+#camBox{position:absolute;top:10px;right:10px;width:170px;background:#0f172a;border-radius:12px;overflow:hidden;box-shadow:var(--shadow);display:none;z-index:3}
+#camBox.show{display:block}
+#vid{width:100%;display:block;transform:scaleX(-1);aspect-ratio:4/3;object-fit:cover;background:#0f172a}
+#handStatus{font-size:12px;font-weight:800;color:#fff;padding:5px 8px;background:#334155}
+#handStatus.ok{background:#15803d}#handStatus.warn{background:#b45309}#handStatus.pinch{background:#7c3aed}
+#narr{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(760px,calc(100% - 20px));background:rgba(15,23,42,.86);color:#fff;border-radius:14px;padding:9px 10px 9px 14px;display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.35;z-index:3}
+#narr span{flex:1}
+#narr button{border:none;background:#fff;border-radius:10px;width:38px;height:38px;font-size:17px;flex:none}
+#demoHand{position:absolute;font-size:44px;pointer-events:none;transform:translate(-30%,-10%);display:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3));z-index:2}
+#panel{width:370px;flex:none;background:rgba(255,255,255,.95);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#panelToggle{display:none;border:none;background:#f5f3ff;color:var(--pri2);font-weight:900;padding:10px;font-size:15px}
+#panelBody{padding:14px;overflow:auto;flex:1}
+#panelBody h2{margin:0 0 6px;font-size:19px}
+#mDesc{margin:0 0 10px;font-size:15px;line-height:1.45}
+.box{border-radius:14px;padding:10px 12px;margin:10px 0;background:var(--soft);border:1px solid var(--line)}
+.box h4{margin:0 0 6px;font-size:14.5px}
+.box ul{margin:0;padding-left:18px;font-size:14px;line-height:1.45}
+.crit{background:#f0fdf4;border-color:#bbf7d0}
+.pred{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.pred button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 4px;font-weight:800;font-size:13px;line-height:1.2}
+.pred button .e{display:block;font-size:22px}
+.pred button.sel{border-color:var(--pri);background:#f5f3ff;color:var(--pri2);box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+#btnTest{margin-top:8px}
+.fb{display:none;font-size:14.5px;line-height:1.45}
+.fb.show{display:block}
+.fb.good{background:#f0fdf4;border-color:#86efac}
+.fb.bad{background:#fff7ed;border-color:#fdba74}
+.fb.info{background:#eff6ff;border-color:#93c5fd}
+.fb.sensor{background:#f5f3ff;border-color:#c4b5fd}
+#mdBox{display:none}
+#mdBox.show{display:block}
+.mdrow{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.mdtot{font-weight:900;padding-top:6px;display:flex;justify-content:space-between}
+.mdL{color:var(--left)}.mdR{color:var(--right)}
+#fulcCtl{display:none;background:#ecfdf5;border-color:#a7f3d0}
+#fulcCtl .row{justify-content:space-between}
+#fulcCtl button{width:52px;font-size:20px}
+#cfgBox{display:none;background:#fefce8;border-color:#fde68a}
+#cfgBox input{width:100%;font-size:16px;padding:10px;border-radius:10px;border:2px solid #fde68a;margin:6px 0}
+#cfgList .cfg{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13.5px}
+.hint{display:none;background:#fffbeb;border-color:#fcd34d;font-size:14.5px}
+.hint.show{display:block}
+#btnNext{display:none;margin-top:10px}
+.model-note{font-size:12.5px;color:var(--muted);margin:12px 0 4px;line-height:1.4}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.legend span{font-size:12px;font-weight:800;color:#fff;border-radius:8px;padding:2px 8px}
+
+/* hand cursor */
+#handCur{position:fixed;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;pointer-events:none;z-index:999;display:none;border:4px solid #7c3aed;background:rgba(124,58,237,.15);transition:border-color .15s, background .15s}
+#handCur.show{display:block}
+#handCur.pinch{border-color:#f97316;background:rgba(249,115,22,.35);transform:scale(.8)}
+#handCur.target{border-color:#16a34a;background:rgba(22,163,74,.25)}
+#handCur .ring{position:absolute;inset:-9px;border-radius:50%;background:conic-gradient(#22c55e var(--p,0%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 58%,#000 60%);mask:radial-gradient(circle,transparent 58%,#000 60%)}
+#handCur .dot{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#7c3aed}
+
+/* modals */
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.modal.show{display:flex}
+.modal-card{background:#fff;border-radius:22px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:22px 24px;box-shadow:var(--shadow)}
+.modal-card h2{margin:0 0 10px}
+.modal-card h3{margin:14px 0 6px;font-size:16.5px}
+.modal-card ul,.modal-card ol{padding-left:20px;line-height:1.5;margin:4px 0}
+.gest{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
+.gest div{background:#f5f3ff;border-radius:12px;padding:10px;text-align:center;font-size:13px}
+.gest div b{display:block;font-size:28px}
+#doneModal .modal-card{text-align:center;max-width:480px}
+#doneModal .big{font-size:64px}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%) translateY(-20px);background:#0f172a;color:#fff;font-weight:800;padding:10px 18px;border-radius:12px;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:70;pointer-events:none;border-radius:3px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+/* ===== REPORT ===== */
+#report{overflow:auto;display:none;justify-content:center;padding:18px}
+#report.show{display:block}
+.rep{background:#fff;max-width:980px;margin:0 auto;border-radius:20px;padding:26px 30px;box-shadow:var(--shadow)}
+.rep h1{font-size:28px;margin:0}
+.rep h2{font-size:18px;margin:20px 0 8px;border-left:5px solid var(--pri);padding-left:10px}
+.rep .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.rep .meta div{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:13px}
+.rep .meta b{display:block;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.stats div{border-radius:14px;padding:10px;text-align:center;background:#f5f3ff;font-size:12.5px;font-weight:700}
+.stats div b{display:block;font-size:24px;color:var(--pri2)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border:1px solid #cbd5e1;padding:6px 7px;text-align:left;vertical-align:top}
+th{background:#ede9fe}
+td.ok{color:var(--ok);font-weight:800}
+td.no{color:var(--bad);font-weight:800}
+.refq{background:#fffbeb;border-radius:12px;padding:10px 12px;font-weight:700}
+#refAns{width:100%;min-height:90px;font-size:15px;border-radius:12px;border:2px solid var(--line);padding:10px;margin-top:8px}
+#refPrint{display:none;white-space:pre-wrap;border:1px solid #cbd5e1;border-radius:10px;padding:10px;min-height:60px}
+.rep .crit-list{font-size:13.5px;line-height:1.5}
+
+@media (max-width:900px){
+  .start-card{grid-template-columns:1fr}
+  .start-left,.start-right{padding:20px}
+  #main{flex-direction:column}
+  #panel{width:100%;max-height:46vh;border-left:none;border-top:1px solid var(--line)}
+  #panel.collapsed{max-height:44px}
+  #panel.collapsed #panelBody{display:none}
+  #panelToggle{display:block}
+  .hud-stats{display:none}
+  .hud-title{min-width:0}
+  #hud{padding:6px 8px;gap:6px}
+  #panel{max-height:38vh}
+  #camCtl{grid-template-columns:repeat(3,30px);gap:3px;bottom:8px;left:6px}
+  #camCtl button{width:30px;height:30px;font-size:13px;border-radius:8px}
+  #camCtl .cap{display:none}
+  #camBox{width:110px}
+  #narr{font-size:12.5px;left:auto;right:6px;bottom:8px;transform:none;width:calc(100% - 112px);padding:6px 6px 6px 10px}
+  #narr span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  #narr button{width:32px;height:32px}
+  .slab{font-size:12px;min-width:20px;height:20px;padding:0 4px}
+  #panelBody{padding:10px}
+  .rep .meta{grid-template-columns:1fr 1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .gest{grid-template-columns:1fr}
+}
+@media (max-width:520px){
+  #pills .pill{padding:4px 7px;font-size:11.5px}
+  .hud-btns button{width:34px;height:34px;font-size:16px}
+}
+@media print{
+  html,body{overflow:visible!important;height:auto!important;background:#fff!important}
+  .screen,.modal,#handCur,#toast{display:none!important}
+  #report{display:block!important;position:static!important;padding:0!important;overflow:visible!important}
+  .rep{box-shadow:none;border-radius:0;padding:0;max-width:none}
+  .no-print{display:none!important}
+  #refAns{display:none}
+  #refPrint{display:block}
+  th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  tr{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<noscript>Aktifkan JavaScript untuk memainkan game ini.</noscript>
+
+<!-- ================= HALAMAN PEMBUKA ================= -->
+<div id="start" class="screen show">
+  <div class="start-card">
+    <div class="start-left">
+      <span class="badge">IPA SMP Kelas VII–IX · Pesawat Sederhana</span>
+      <h1>Tantangan <span>Tuas Seimbang</span></h1>
+      <p class="lead">Atur beban, jarak, dan titik tumpu. Prediksi gerak tuas, lalu buktikan lewat percobaan!</p>
+      <div class="lever-art">🟦⚖️🟧</div>
+      <div class="goals">
+        <h3>🎯 Tujuan Belajar</h3>
+        <ol>
+          <li>Menjelaskan bahwa <b>momen = massa × jarak</b> ke titik tumpu.</li>
+          <li>Memprediksi arah gerak tuas dengan membandingkan momen sisi kiri dan kanan.</li>
+          <li>Menyeimbangkan tuas dengan mengatur massa beban, jarak, atau posisi titik tumpu.</li>
+          <li>Merancang dua susunan seimbang dan menuliskan persamaan momennya.</li>
+        </ol>
+      </div>
+      <p class="credit">Didesain oleh <b>Irfan Andi Gafur, M.Pd.</b></p>
+    </div>
+    <div class="start-right">
+      <label class="lbl" for="inName">👤 Nama</label>
+      <input type="text" id="inName" placeholder="Tulis nama lengkapmu" autocomplete="name" maxlength="60">
+      <label class="lbl" for="inClass">🏫 Kelas</label>
+      <input type="text" id="inClass" placeholder="contoh: VIII B" maxlength="20" list="kelasList">
+      <datalist id="kelasList"><option>VII A</option><option>VII B</option><option>VIII A</option><option>VIII B</option><option>IX A</option><option>IX B</option></datalist>
+      <label class="lbl">🎮 Pilih kontrol</label>
+      <div class="ctrl-choice">
+        <label class="ctrl-card sel dwell" id="ccMouse"><input type="radio" name="ctrl" value="mouse" checked>
+          <span class="ic">🖱️👆</span><b>Mouse / Sentuh</b><small>Tekan, seret, dan lepas beban. Bekerja tanpa kamera.</small></label>
+        <label class="ctrl-card dwell" id="ccHand"><input type="radio" name="ctrl" value="hand">
+          <span class="ic">✋📷</span><b>Sensor Tangan</b><small>Jepit untuk mengambil, tunjuk & tahan untuk menekan tombol. Butuh kamera.</small></label>
+      </div>
+      <p class="note" id="netNote">🌐 Game ini memerlukan <b>internet</b> untuk memuat grafik 3D (Three.js) dan sensor tangan (MediaPipe). Kamera hanya berfungsi bila halaman dibuka lewat <b>HTTPS</b> (mis. GitHub Pages) atau localhost.</p>
+      <p class="err" id="startErr"></p>
+      <div class="row">
+        <button class="btn ghost" id="btnHow">📘 Cara Bermain</button>
+        <button class="btn primary big" id="btnStart">▶ Mulai</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= GAME ================= -->
+<div id="game" class="screen">
+  <header id="hud">
+    <div class="hud-title"><b>⚖️ Tuas Seimbang</b><span id="hudWho">–</span></div>
+    <div id="pills"></div>
+    <div class="hud-stats" id="hudStats">Prediksi tepat 0/0</div>
+    <div class="hud-btns">
+      <button id="tSfx" title="Efek suara on/off">🔔</button>
+      <button id="tVoice" title="Pemandu suara on/off">🗣️</button>
+      <button id="tCtrl" title="Ganti kontrol">🖱️</button>
+      <button id="tHow" title="Cara bermain">❓</button>
+      <button id="tReport" title="Lihat laporan">📄</button>
+    </div>
+  </header>
+  <main id="main">
+    <section id="stage">
+      <canvas id="cv" tabindex="0" aria-label="Area tuas 3D"></canvas>
+      <div id="labels"></div>
+      <div id="banner"></div>
+      <div id="demoHand">👆</div>
+      <div id="camCtl" aria-label="Kontrol kamera">
+        <div class="cap">🎥 Kamera (← ↑ → ↓)</div>
+        <button data-cam="zin" title="Perbesar">＋</button><button data-cam="up" title="Lihat dari atas">▲</button><button data-cam="zout" title="Perkecil">－</button>
+        <button data-cam="left" title="Putar kiri">◀</button><button data-cam="reset" title="Kembali ke tampilan awal">⌂</button><button data-cam="right" title="Putar kanan">▶</button>
+        <span></span><button data-cam="down" title="Lihat dari bawah">▼</button><span></span>
+      </div>
+      <div id="camBox"><video id="vid" playsinline muted></video><div id="handStatus">Sensor mati</div></div>
+      <div id="narr"><span id="narrText">Selamat datang!</span><button id="btnReplay" title="Ulangi narasi">🔁</button></div>
+    </section>
+    <aside id="panel">
+      <button id="panelToggle">☰ Panduan Misi ▾</button>
+      <div id="panelBody">
+        <h2 id="mTitle">–</h2>
+        <p id="mDesc"></p>
+        <div class="box crit"><h4>✅ Kriteria berhasil</h4><ul id="mCrit"></ul></div>
+        <div class="box" id="fulcCtl">
+          <h4>🔺 Geser titik tumpu</h4>
+          <div class="row"><button class="btn ghost" id="fLeft">◀</button><b id="fPos">tengah</b><button class="btn ghost" id="fRight">▶</button></div>
+        </div>
+        <div class="box" id="predBox">
+          <h4>1️⃣ Prediksi dulu: apa yang terjadi?</h4>
+          <div class="pred">
+            <button data-p="kiri"><span class="e">↙️</span>Kiri turun</button>
+            <button data-p="seimbang"><span class="e">⚖️</span>Seimbang</button>
+            <button data-p="kanan"><span class="e">↘️</span>Kanan turun</button>
+          </div>
+          <button class="btn orange full" id="btnTest" disabled>2️⃣ Uji Prediksi</button>
+        </div>
+        <div class="box fb" id="fb"></div>
+        <button class="btn ghost full" id="btnMD" style="display:none">🧮 Tampilkan massa × jarak</button>
+        <div class="box" id="mdBox"></div>
+        <div class="box" id="cfgBox">
+          <h4>💾 Simpan konfigurasi seimbang</h4>
+          <div style="font-size:14px">Tuliskan persamaan momen susunanmu (kiri = kanan).</div>
+          <input type="text" id="cfgEq" placeholder="contoh: 2×3 = 3×2" maxlength="80">
+          <button class="btn green full" id="btnSaveCfg">Simpan Konfigurasi</button>
+          <div id="cfgMsg" style="font-size:13.5px;margin-top:6px"></div>
+        </div>
+        <div id="cfgList"></div>
+        <div class="box hint" id="hint"></div>
+        <div class="row">
+          <button class="btn ghost" id="btnHelp">💡 Bantuan</button>
+          <button class="btn ghost" id="btnRetry">↺ Ulangi Misi</button>
+          <button class="btn ghost" id="btnSkip" style="display:none">⏭ Lewati Latihan</button>
+        </div>
+        <button class="btn primary full big" id="btnNext">Lanjut ▶</button>
+        <div class="legend"><span style="background:#14b8a6">1 kg</span><span style="background:#3b82f6">2 kg</span><span style="background:#f59e0b">3 kg</span><span style="background:#ec4899">4 kg</span></div>
+        <p class="model-note">📐 <b>Asumsi model:</b> berat batang tuas diabaikan, setiap petak berjarak sama (1 petak), dan beban dianggap bekerja tepat di tengah petak. Momen dihitung dalam satuan <b>kg·petak</b> = massa (kg) × jarak (petak) dari titik tumpu. Angka pada petak = jarak ke titik tumpu.</p>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- ================= LAPORAN ================= -->
+<div id="report" class="screen">
+  <div class="rep" id="repBody"></div>
+</div>
+
+<!-- ================= MODAL CARA BERMAIN ================= -->
+<div class="modal" id="howto">
+  <div class="modal-card">
+    <h2>📘 Cara Bermain</h2>
+    <ol>
+      <li><b>Latihan kontrol</b>: pindahkan beban 1 kg ke petak kuning (boleh dilewati).</li>
+      <li>Baca <b>misi</b> dan <b>kriteria berhasil</b> di panel.</li>
+      <li>Letakkan beban dari rak ke petak tuas (atau geser titik tumpu pada Misi 3).</li>
+      <li>Pilih <b>prediksi</b>: kiri turun, seimbang, atau kanan turun.</li>
+      <li>Tekan <b>Uji Prediksi</b>. Penyangga turun dan tuas bergerak sesuai momen.</li>
+      <li>Baca umpan balik, tekan <b>🧮 Tampilkan massa × jarak</b> untuk melihat hitungannya, lalu perbaiki susunanmu.</li>
+      <li>Selesaikan 4 misi, isi refleksi, lalu <b>Cetak/Simpan PDF</b> laporanmu.</li>
+    </ol>
+    <h3>⚖️ Konsep kunci</h3>
+    <p style="margin:4px 0">Momen = massa × jarak ke titik tumpu. Tuas <b>seimbang</b> bila jumlah momen kiri = jumlah momen kanan. Sisi dengan momen lebih besar akan <b>turun</b>.</p>
+    <h3>🖱️ Mouse / Sentuh</h3>
+    <ul><li>Tekan beban, seret, lepaskan di atas petak. Petak hijau = bisa diletakkan, merah = tidak bisa.</li>
+      <li>Seret beban ke luar tuas untuk mengembalikannya ke rak.</li>
+      <li>Kamera: tombol ◀ ▶ ▲ ▼ ＋ － ⌂ di layar, tombol panah keyboard, atau roda mouse. Gerakan kamera terpisah dari gerakan beban.</li></ul>
+    <h3>✋ Sensor Tangan (kamera)</h3>
+    <div class="gest">
+      <div><b>🤏</b>Jepit ibu jari + telunjuk di atas beban untuk <b>mengambil</b></div>
+      <div><b>✊➡️</b>Gerakkan tangan sambil menjepit untuk <b>membawa</b></div>
+      <div><b>🖐️</b>Buka jepitan di atas petak untuk <b>melepas</b></div>
+    </div>
+    <ul><li><b>Menekan tombol:</b> arahkan telunjuk ke tombol dan tahan ±1 detik sampai lingkaran hijau penuh.</li>
+      <li>Jaga tangan terlihat kamera, cahaya cukup, jarak ±50 cm.</li>
+      <li>Jika tangan hilang atau kamera ditolak, kemajuanmu tetap tersimpan. Pindah ke mouse/sentuh dengan tombol 🖱️/✋ di atas.</li>
+      <li>Kamera hanya bisa dipakai di alamat <b>https://</b> (contoh GitHub Pages) atau localhost.</li></ul>
+    <h3>🔊 Suara & 📊 Penilaian</h3>
+    <ul><li>🔔 efek suara dan 🗣️ pemandu suara dapat dimatikan; 🔁 mengulang narasi.</li>
+      <li>Yang dinilai: misi selesai, ketepatan prediksi, persamaan momen, dan refleksi.</li>
+      <li><b>Gangguan sensor atau beban meleset dari petak tidak dihitung sebagai kesalahan konsep.</b></li></ul>
+    <p style="font-size:13px;color:#64748b">Perlu internet untuk Three.js (cdnjs) dan MediaPipe Hands (jsDelivr).</p>
+    <div class="row end"><button class="btn primary" id="howClose">Mengerti 👍</button></div>
+  </div>
+</div>
+
+<!-- ================= MODAL MISI SELESAI ================= -->
+<div class="modal" id="doneModal">
+  <div class="modal-card">
+    <div class="big">🎉</div>
+    <h2 id="doneTitle">Misi selesai!</h2>
+    <p id="doneText"></p>
+    <div class="row" style="justify-content:center">
+      <button class="btn ghost" id="doneStay">Tetap di sini</button>
+      <button class="btn primary big" id="doneNext">Lanjut ▶</button>
+    </div>
+  </div>
+</div>
+
+<div id="handCur"><div class="ring"></div><div class="dot"></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   Tantangan Tuas Seimbang — Didesain oleh Irfan Andi Gafur, M.Pd.
+   Satu file: HTML + CSS + JS + data misi + model prosedural.
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+/* ---------- Konstanta model ---------- */
+const SLOT_MIN = -5, SLOT_MAX = 5;
+const BEAM_Y = 3.0, BEAM_H = 0.3, FULC_H = BEAM_Y - BEAM_H / 2, BEAM_HALF = 5.8;
+const MASS = {
+  1: { c: 0x14b8a6, css: '#14b8a6' },
+  2: { c: 0x3b82f6, css: '#3b82f6' },
+  3: { c: 0xf59e0b, css: '#f59e0b' },
+  4: { c: 0xec4899, css: '#ec4899' }
+};
+const RES_TXT = { kiri: 'Kiri turun', kanan: 'Kanan turun', seimbang: 'Seimbang' };
+
+/* ---------- Data misi ---------- */
+const MISSIONS = [
+  {
+    short: 'Latihan', title: 'Latihan Kontrol',
+    desc: 'Pindahkan <b>beban 1 kg</b> dari rak ke <b>petak bertanda kuning</b> (2 petak di kanan titik tumpu).',
+    setup: { f: 0, fixed: [], tray: [1] }, practice: true, target: 2,
+    crit: ['Beban 1 kg berada tepat di petak kuning'],
+    hints: ['Mouse/sentuh: tekan beban di rak, tahan, seret ke petak kuning, lalu lepaskan.',
+      'Sensor tangan: jepit ibu jari dan telunjuk di atas beban, gerakkan tangan, lalu buka jepitan di atas petak kuning.'],
+    introMouse: 'Ayo latihan dulu! Tekan dan tahan beban 1 kg di rak, seret ke petak kuning, lalu lepaskan.',
+    introHand: 'Ayo latihan dulu! Jepit beban dengan ibu jari dan telunjuk, bawa ke petak kuning, lalu buka jepitanmu. Untuk menekan tombol, arahkan telunjuk dan tahan sebentar.'
+  },
+  {
+    short: 'Misi 1', title: 'Misi 1 · Satu Beban Penyeimbang',
+    desc: 'Beban <b>2 kg</b> terkunci <b>3 petak di kiri</b> titik tumpu. Letakkan beban <b>3 kg</b> di sisi <b>kanan</b> agar tuas seimbang.',
+    setup: { f: 0, fixed: [{ m: 2, x: -3 }], tray: [3], side: 'right' },
+    crit: ['Beban 3 kg berada di sisi kanan', 'Momen kiri = momen kanan (massa × jarak)', 'Prediksi dipilih sebelum setiap uji'],
+    hints: ['Momen = massa × jarak. Hitung dulu momen kiri: 2 kg × 3 petak.',
+      'Momen kiri = 6 kg·petak. Beban 3 kg di kanan juga harus menghasilkan 6 kg·petak.',
+      '3 kg × ? petak = 6 kg·petak. Jadi jaraknya 6 ÷ 3 = 2 petak di kanan.'],
+    intro: 'Misi 1. Beban 2 kg ada 3 petak di kiri. Letakkan beban 3 kg di sisi kanan, pilih prediksimu, lalu tekan Uji Prediksi.'
+  },
+  {
+    short: 'Misi 2', title: 'Misi 2 · Dua Lawan Satu',
+    desc: 'Di kiri ada <b>1 kg di jarak 4</b> dan <b>2 kg di jarak 2</b>. Seimbangkan dengan <b>tepat satu</b> beban di kanan. Pilih sendiri: 3 kg atau 4 kg?',
+    setup: { f: 0, fixed: [{ m: 1, x: -4 }, { m: 2, x: -2 }], tray: [3, 4], side: 'right' },
+    crit: ['Tepat satu beban di sisi kanan', 'Jumlah momen kiri = momen kanan', 'Prediksi dipilih sebelum setiap uji'],
+    hints: ['Jumlahkan momen kedua beban kiri: (1 × 4) + (2 × 2).',
+      'Momen kiri = 8 kg·petak. Cari beban yang dikali jarak bulat hasilnya 8.',
+      '8 ÷ 3 tidak bulat, jadi 3 kg tidak bisa. 8 ÷ 4 = 2: coba beban 4 kg di jarak 2.'],
+    intro: 'Misi 2. Ada dua beban di kiri. Jumlahkan momennya, lalu seimbangkan dengan satu beban saja di kanan. Pilih beban yang tepat!'
+  },
+  {
+    short: 'Misi 3', title: 'Misi 3 · Geser Titik Tumpu',
+    desc: 'Beban <b>4 kg</b> dan <b>2 kg</b> terkunci. Jangan pindahkan beban. <b>Geser titik tumpu</b> (segitiga hijau) sampai tuas seimbang. Angka petak menunjukkan jarak dari titik tumpu.',
+    setup: { f: 0, fixed: [{ m: 4, x: -3 }, { m: 2, x: 3 }], tray: [], fulcrum: true },
+    crit: ['Beban tetap, hanya titik tumpu yang digeser', 'Momen kiri = momen kanan', 'Prediksi dipilih sebelum setiap uji'],
+    hints: ['Saat titik tumpu bergeser, jarak setiap beban ke titik tumpu ikut berubah.',
+      'Beban 4 kg lebih berat, jadi jaraknya harus lebih pendek. Geser titik tumpu mendekati beban 4 kg.',
+      'Coba titik tumpu 1 petak di kiri tengah: 4 × 2 = 2 × 4.'],
+    intro: 'Misi 3. Kali ini bebannya terkunci. Geser titik tumpu hijau dengan menyeretnya atau dengan tombol panah di panel. Perhatikan angka jarak yang berubah!'
+  },
+  {
+    short: 'Misi 4', title: 'Misi 4 · Rancang Sendiri',
+    desc: 'Gunakan beban <b>1, 2, 3, dan 4 kg</b> dengan bebas. Buat <b>dua susunan seimbang yang berbeda</b>, lalu tuliskan persamaan momennya.',
+    setup: { f: 0, fixed: [], tray: [1, 2, 3, 4], free: true },
+    crit: ['Ada beban di sisi kiri dan kanan', 'Hasil uji: seimbang', 'Persamaan momen ditulis, contoh 2×3 = 3×2', 'Dua konfigurasi berbeda disimpan'],
+    hints: ['Pilih beban untuk kedua sisi. Total massa × jarak di kiri harus sama dengan di kanan.',
+      'Ide: 4 kg di jarak 1 sama kuat dengan 1 kg di jarak 4 (4 = 4).',
+      'Untuk konfigurasi kedua, ubah beban atau jaraknya, misalnya 2 kg di jarak 3 dan 3 kg di jarak 2, atau 1×2 + 2×2 = 3×2.'],
+    intro: 'Misi 4. Sekarang kamu perancangnya! Buat dua susunan seimbang yang berbeda. Setelah hasil uji seimbang, tuliskan persamaannya lalu simpan.'
+  }
+];
+
+/* ---------- Keadaan permainan ---------- */
+const S = {
+  name: '', cls: '', ctrl: 'mouse', mi: 0, prediction: null, tested: false, busy: false, showMD: false,
+  hint: 0, logs: [], configs: [], predOK: 0, predN: 0, eqWrong: 0, miss: 0, sensorLost: 0,
+  done: {}, tests: {}, finalCfg: {}, practiceDone: false, demo: false, startTime: null, lastMo: null, cfgWarned: false
+};
+let weights = []; let wid = 0; let fulcrum = 0; let fulcrumMovable = false;
+
+/* ---------- Efek suara (Web Audio) ---------- */
+const SFX = {
+  ctx: null, on: true, master: null, lastCreak: 0,
+  ensure() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = 0.7; this.master.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
+  tone(f, d, type = 'sine', v = 0.2, f2 = null, delay = 0) {
+    if (!this.on) return; const c = this.ensure(); if (!c) return;
+    const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + d + 0.05);
+  },
+  noise(d, v = 0.2, ff = 800, type = 'lowpass', delay = 0, ff2 = null) {
+    if (!this.on) return; const c = this.ensure(); if (!c) return;
+    const t = c.currentTime + delay, len = Math.floor(c.sampleRate * d), buf = c.createBuffer(1, len, c.sampleRate), ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = c.createBufferSource(); s.buffer = buf; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(ff, t);
+    if (ff2) fl.frequency.exponentialRampToValueAtTime(ff2, t + d);
+    const g = c.createGain(); g.gain.value = v; s.connect(fl); fl.connect(g); g.connect(this.master); s.start(t);
+  },
+  pick() { this.tone(520, .09, 'triangle', .18, 820); },
+  drop() { this.noise(.12, .35, 420); this.tone(160, .18, 'sine', .35, 70); },
+  click() { this.tone(900, .05, 'square', .05); },
+  tick() { this.tone(1300, .03, 'square', .05); },
+  whoosh() { this.noise(.45, .22, 300, 'bandpass', 0, 2200); },
+  creak() { const n = performance.now(); if (n - this.lastCreak < 220) return; this.lastCreak = n; this.tone(85 + Math.random() * 35, .22, 'sawtooth', .04, 60); },
+  thud() { this.noise(.2, .55, 240); this.tone(95, .28, 'sine', .5, 45); },
+  success() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .24, 'triangle', .2, null, i * .11)); },
+  fanfare() { [523, 659, 784, 659, 784, 1047].forEach((f, i) => this.tone(f, .2, 'triangle', .2, null, i * .1)); },
+  right() { this.tone(880, .12, 'sine', .2); this.tone(1320, .2, 'sine', .18, null, .1); },
+  wrong() { this.tone(300, .16, 'square', .07, 210); this.tone(220, .22, 'square', .07, 160, .14); },
+  error() { this.tone(190, .12, 'square', .06); },
+  dwell() { this.tone(1500, .06, 'sine', .1); },
+  balance() { this.tone(660, .5, 'sine', .14); this.tone(990, .5, 'sine', .08); }
+};
+
+/* ---------- Pemandu suara ---------- */
+const Voice = {
+  on: true, last: '', v: null,
+  pick() { if (!('speechSynthesis' in window)) return; const vs = speechSynthesis.getVoices(); this.v = vs.find(v => /id[-_]ID/i.test(v.lang)) || vs.find(v => /^id/i.test(v.lang)) || null; },
+  say(text) {
+    this.last = text; $('#narrText').textContent = text;
+    if (!this.on || !('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(spoken(text)); u.lang = 'id-ID'; if (this.v) u.voice = this.v; u.rate = 1.0; u.pitch = 1.05;
+      speechSynthesis.speak(u);
+    } catch (e) { }
+  }
+};
+function spoken(t) {
+  return t.replace(/kg·petak/g, 'kilogram petak').replace(/(\d)\s*kg/g, '$1 kilogram').replace(/×/g, ' kali ').replace(/÷/g, ' dibagi ')
+    .replace(/=/g, ' sama dengan ').replace(/[↙↘⚖✅❌💡🎉👍▶◀🔺]/gu, '');
+}
+if ('speechSynthesis' in window) { Voice.pick(); speechSynthesis.onvoiceschanged = () => Voice.pick(); }
+
+/* ---------- UI kecil ---------- */
+let toastT = null;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+function feedback(html, kind = 'info') { const f = $('#fb'); f.innerHTML = html; f.className = 'box fb show ' + kind; }
+function confetti() {
+  const cols = ['#7c3aed', '#f97316', '#14b8a6', '#3b82f6', '#ec4899', '#facc15'];
+  for (let i = 0; i < 70; i++) {
+    const d = document.createElement('div'); d.className = 'confetti';
+    d.style.left = Math.random() * 100 + 'vw'; d.style.background = cols[i % cols.length];
+    d.style.animationDuration = (1.6 + Math.random() * 1.6) + 's'; d.style.animationDelay = (Math.random() * .4) + 's';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 3800);
+  }
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* =========================================================
+   THREE.JS — ruang, meja, tuas, beban
+   ========================================================= */
+let renderer, scene, camera, pivot, inner, beamMesh, fulcMesh, fulcMat, pegs = [], glow, glowMat, targetGlow;
+const anchors = {}; const slotLabels = {}; const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+const plane0 = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const beamS = { a: 0, v: 0, target: 0, k: 20, c: 2, hit: false, active: false };
+const pegS = { s: 1, target: 1 };
+const cam = { yaw: 0, pitch: 0.26, zoom: 1, target: new THREE.Vector3(0, 2.2, 0.7) };
+let W = 1, H = 1, ready3D = false;
+
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+}
+
+function init3D() {
+  if (ready3D) return true;
+  if (typeof THREE === 'undefined') { toast('Three.js gagal dimuat. Periksa koneksi internet.'); return false; }
+  const cv = $('#cv');
+  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0xe0f2fe); scene.fog = new THREE.Fog(0xe0f2fe, 40, 90);
+  camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xc7d2fe, 0.75));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(5, 12, 9); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 40 });
+  scene.add(sun); scene.add(new THREE.AmbientLight(0xffffff, 0.2));
+
+  // lantai & dinding
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: .9 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -2.6; floor.receiveShadow = true; scene.add(floor);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(80, 30), new THREE.MeshStandardMaterial({ color: 0xc7d2fe, roughness: 1 }));
+  wall.position.set(0, 10, -7); scene.add(wall);
+  // strip dekorasi dinding
+  [0xfbcfe8, 0xa7f3d0, 0xfde68a].forEach((c, i) => {
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(80, 0.5), new THREE.MeshBasicMaterial({ color: c }));
+    s.position.set(0, -1.6 + i * 0.5, -6.98); scene.add(s);
+  });
+  // poster rumus
+  const posterTex = canvasTex(1024, 300, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#7c3aed'); gr.addColorStop(1, '#f97316');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.font = 'bold 92px Nunito, Segoe UI, sans-serif'; g.fillText('MOMEN = MASSA × JARAK', w / 2, 125);
+    g.font = 'bold 50px Nunito, Segoe UI, sans-serif'; g.fillText('Seimbang jika momen kiri = momen kanan', w / 2, 230);
+  });
+  const poster = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.93), new THREE.MeshBasicMaterial({ map: posterTex }));
+  poster.position.set(0, 7.2, -6.95); scene.add(poster);
+
+  // meja praktik
+  const wood = new THREE.MeshStandardMaterial({ color: 0xd9a066, roughness: .7 });
+  const table = new THREE.Mesh(new THREE.BoxGeometry(17, 0.6, 6.4), wood); table.position.set(0, -0.3, 0.9); table.receiveShadow = true; table.castShadow = true; scene.add(table);
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x8b5e34 });
+  [[-8, -1.5], [8, -1.5], [-8, 3.6], [8, 3.6]].forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2, 0.4), legMat); l.position.set(x, -1.6, z); scene.add(l); });
+  // rak beban
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(8, 0.1, 1.5), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: .6 }));
+  tray.position.set(0, 0.05, 2.4); tray.receiveShadow = true; scene.add(tray);
+  const trayEdge = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.22, 0.12), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+  trayEdge.position.set(0, 0.11, 3.2); scene.add(trayEdge);
+  anchors.tray = new THREE.Object3D(); anchors.tray.position.set(0, 0.1, 3.45); scene.add(anchors.tray);
+
+  // titik tumpu (prisma segitiga)
+  fulcMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: .4, emissive: 0x000000 });
+  fulcMesh = new THREE.Mesh(new THREE.ConeGeometry(0.75, FULC_H, 3), fulcMat);
+  fulcMesh.rotation.y = Math.PI; fulcMesh.scale.z = 0.8; fulcMesh.position.set(0, FULC_H / 2, 0); fulcMesh.castShadow = true;
+  fulcMesh.userData.isFulcrum = true; scene.add(fulcMesh);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.95, 0.12, 32), new THREE.MeshStandardMaterial({ color: 0x047857 }));
+  base.position.y = -FULC_H / 2 + 0.06; fulcMesh.add(base);
+
+  // penyangga (ditarik turun saat uji)
+  const pegMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: .4, roughness: .4 });
+  [-5.45, 5.45].forEach(x => {
+    const g = new THREE.BoxGeometry(0.32, FULC_H, 0.42); g.translate(0, FULC_H / 2, 0);
+    const p = new THREE.Mesh(g, pegMat); p.position.set(x, 0, 0); p.castShadow = true; scene.add(p); pegs.push(p);
+  });
+
+  // batang tuas
+  pivot = new THREE.Group(); pivot.position.set(0, BEAM_Y, 0); scene.add(pivot);
+  inner = new THREE.Group(); pivot.add(inner);
+  beamMesh = new THREE.Mesh(new THREE.BoxGeometry(BEAM_HALF * 2, BEAM_H, 0.56), new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: .5 }));
+  beamMesh.castShadow = true; beamMesh.receiveShadow = true; inner.add(beamMesh);
+  for (let x = SLOT_MIN; x <= SLOT_MAX; x++) {
+    // petak berwarna selang-seling di muka depan
+    const tile = new THREE.Mesh(new THREE.PlaneGeometry(0.97, BEAM_H * 0.86), new THREE.MeshBasicMaterial({ color: (x % 2 === 0) ? 0xfff7ed : 0xfed7aa }));
+    tile.position.set(x, 0, 0.282); inner.add(tile);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.57), new THREE.MeshBasicMaterial({ color: 0x92400e }));
+    strip.position.set(x - 0.5, BEAM_H / 2 + 0.006, 0); inner.add(strip);
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16), new THREE.MeshBasicMaterial({ color: 0x7c2d12 }));
+    dot.rotation.x = -Math.PI / 2; dot.position.set(x, BEAM_H / 2 + 0.008, 0.18); inner.add(dot);
+    const a = new THREE.Object3D(); a.position.set(x, -BEAM_H / 2 - 0.42, 0.3); inner.add(a); anchors[x] = a;
+  }
+  const endStrip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.57), new THREE.MeshBasicMaterial({ color: 0x92400e }));
+  endStrip.position.set(5.5, BEAM_H / 2 + 0.006, 0); inner.add(endStrip);
+
+  glowMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: .55 });
+  glow = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.05, 0.62), glowMat); glow.visible = false; inner.add(glow);
+  targetGlow = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.05, 0.62), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: .8 }));
+  targetGlow.visible = false; inner.add(targetGlow);
+
+  buildSlotLabels();
+  ready3D = true;
+  const ro = new ResizeObserver(resize); ro.observe($('#stage')); resize();
+  requestAnimationFrame(loop);
+  bindPointer();
+  return true;
+}
+
+function resize() {
+  const st = $('#stage'); W = Math.max(1, st.clientWidth); H = Math.max(1, st.clientHeight);
+  renderer.setSize(W, H, false); updateCamera();
+}
+function updateCamera() {
+  const aspect = W / H; camera.aspect = aspect;
+  const base = Math.max(12.5, 7.4 / (Math.tan(THREE.MathUtils.degToRad(21)) * aspect));
+  const d = base * cam.zoom;
+  camera.position.set(cam.target.x + d * Math.sin(cam.yaw) * Math.cos(cam.pitch), cam.target.y + d * Math.sin(cam.pitch), cam.target.z + d * Math.cos(cam.yaw) * Math.cos(cam.pitch));
+  camera.lookAt(cam.target); camera.updateProjectionMatrix();
+}
+function camAction(a) {
+  if (a === 'left') cam.yaw = Math.max(-0.9, cam.yaw - 0.12);
+  if (a === 'right') cam.yaw = Math.min(0.9, cam.yaw + 0.12);
+  if (a === 'up') cam.pitch = Math.min(1.0, cam.pitch + 0.08);
+  if (a === 'down') cam.pitch = Math.max(0.02, cam.pitch - 0.08);
+  if (a === 'zin') cam.zoom = Math.max(0.55, cam.zoom - 0.08);
+  if (a === 'zout') cam.zoom = Math.min(1.6, cam.zoom + 0.08);
+  if (a === 'reset') { cam.yaw = 0; cam.pitch = 0.26; cam.zoom = 1; }
+  updateCamera();
+}
+
+/* ---------- Model beban ---------- */
+function makeWeightMesh(m, locked) {
+  const g = new THREE.Group(); const h = 0.38 + 0.14 * m, wd = 0.62 + 0.05 * m;
+  const mat = new THREE.MeshStandardMaterial({ color: MASS[m].c, roughness: .35, metalness: .2, emissive: 0x000000 });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(wd, h, 0.66), mat); box.position.y = h / 2; box.castShadow = true; g.add(box);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.045, 10, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: .7, roughness: .3 }));
+  handle.position.y = h; g.add(handle);
+  const tex = canvasTex(256, 128, (c, w, hh) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, hh); c.fillStyle = MASS[m].css; c.fillRect(8, 8, w - 16, hh - 16); c.fillStyle = '#fff'; c.font = 'bold 76px Nunito, Segoe UI, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(m + ' kg', w / 2, hh / 2 + 4); });
+  const pw = wd * 0.9; const label = new THREE.Mesh(new THREE.PlaneGeometry(pw, pw / 2), new THREE.MeshBasicMaterial({ map: tex }));
+  label.position.set(0, h / 2, 0.333); g.add(label);
+  if (locked) {
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(wd + 0.12, 0.09, 0.72), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: .6 }));
+    clamp.position.y = 0.045; g.add(clamp);
+    const lockTex = canvasTex(64, 64, (c) => { c.font = '48px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🔒', 32, 36); });
+    const lk = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), new THREE.MeshBasicMaterial({ map: lockTex, transparent: true }));
+    lk.position.set(wd / 2 - 0.08, h + 0.1, 0.34); g.add(lk);
+  }
+  g.userData = { h, mat };
+  return g;
+}
+function addWeight(m, slot, locked) {
+  const w = { id: wid++, m, slot: null, locked: !!locked, mesh: makeWeightMesh(m, locked) };
+  w.mesh.userData.wid = w.id; weights.push(w);
+  const tag = document.createElement('div'); tag.className = 'wtag'; tag.style.background = MASS[m].css; tag.style.display = 'none';
+  $('#labels').appendChild(tag); w.tag = tag;
+  if (slot !== null && slot !== undefined) placeOnBeam(w, slot); else scene.add(w.mesh);
+  return w;
+}
+function clearWeights() { weights.forEach(w => { if (w.mesh.parent) w.mesh.parent.remove(w.mesh); w.tag.remove(); }); weights = []; }
+function placeOnBeam(w, x) { w.slot = x; inner.add(w.mesh); w.mesh.position.set(x, BEAM_H / 2, 0); w.mesh.rotation.set(0, 0, 0); }
+function layoutTray() {
+  const list = weights.filter(w => !w.locked && w.slot === null).sort((a, b) => a.m - b.m); const n = list.length;
+  list.forEach((w, i) => { scene.add(w.mesh); w.mesh.position.set((i - (n - 1) / 2) * 1.75, 0.1, 2.4); w.mesh.rotation.set(0, 0, 0); });
+}
+function setHighlight(w, on) { if (w) w.mesh.userData.mat.emissive.setHex(on ? 0x3a3a3a : 0x000000); }
+
+/* ---------- Titik tumpu ---------- */
+function setFulcrum(x, silent) {
+  fulcrum = x; pivot.position.x = x; inner.position.x = -x; fulcMesh.position.x = x;
+  refreshSlotLabels();
+  $('#fPos').textContent = fulcrum === 0 ? 'tengah (0)' : (fulcrum < 0 ? `${-fulcrum} petak kiri tengah` : `${fulcrum} petak kanan tengah`);
+  if (!silent) changedConfig();
+}
+function posName(f) { return f === 0 ? 'tengah' : (f < 0 ? `${-f} petak kiri tengah` : `${f} petak kanan tengah`); }
+
+/* ---------- Label 2D tajam (HTML) ---------- */
+function buildSlotLabels() {
+  const lab = $('#labels');
+  for (let x = SLOT_MIN; x <= SLOT_MAX; x++) { const d = document.createElement('div'); d.className = 'slab'; lab.appendChild(d); slotLabels[x] = d; }
+  const t = document.createElement('div'); t.className = 'tray-lab'; t.textContent = '📦 Rak beban'; lab.appendChild(t); slotLabels.tray = t;
+  refreshSlotLabels();
+}
+function refreshSlotLabels() {
+  for (let x = SLOT_MIN; x <= SLOT_MAX; x++) {
+    const d = slotLabels[x]; const dist = x - fulcrum;
+    if (dist === 0) { d.className = 'slab m'; d.textContent = '▲ 0'; }
+    else if (dist < 0) { d.className = 'slab l'; d.textContent = String(-dist); }
+    else { d.className = 'slab r'; d.textContent = String(dist); }
+  }
+}
+const _v = new THREE.Vector3();
+function toScreen(obj, offY = 0) { obj.getWorldPosition(_v); _v.y += offY; _v.project(camera); return { x: (_v.x + 1) / 2 * W, y: (1 - _v.y) / 2 * H, vis: _v.z < 1 }; }
+function updateLabels() {
+  for (let x = SLOT_MIN; x <= SLOT_MAX; x++) { const p = toScreen(anchors[x]); const d = slotLabels[x]; d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; }
+  const tp = toScreen(anchors.tray); slotLabels.tray.style.left = tp.x + 'px'; slotLabels.tray.style.top = tp.y + 'px';
+  slotLabels.tray.style.display = weights.some(w => !w.locked && w.slot === null) || (drag && drag.type === 'w') ? '' : 'none';
+  for (const w of weights) {
+    const d = w.slot === null ? 0 : w.slot - fulcrum;
+    if (S.showMD && w.slot !== null && !(drag && drag.w === w)) {
+      const p = toScreen(w.mesh, w.mesh.userData.h + 0.45); w.tag.style.display = ''; w.tag.style.left = p.x + 'px'; w.tag.style.top = p.y + 'px';
+      w.tag.textContent = d === 0 ? `${w.m}×0=0` : `${w.m}×${Math.abs(d)}=${w.m * Math.abs(d)}`;
+    } else w.tag.style.display = 'none';
+  }
+}
+
+/* ---------- Animasi ---------- */
+let lastT = performance.now();
+function loop(t) {
+  const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  // tuas (pegas teredam + penahan)
+  if (beamS.active) {
+    const acc = beamS.k * (beamS.target - beamS.a) - beamS.c * beamS.v;
+    beamS.v += acc * dt; beamS.a += beamS.v * dt;
+    if (beamS.target !== 0) {
+      const lim = Math.abs(beamS.target);
+      if (Math.abs(beamS.a) > lim) { beamS.a = Math.sign(beamS.a) * lim; if (!beamS.hit) { SFX.thud(); beamS.hit = true; } beamS.v *= -0.22; }
+    }
+    if (Math.abs(beamS.v) > 0.07) SFX.creak();
+    pivot.rotation.z = beamS.a;
+  }
+  pegS.s += (pegS.target - pegS.s) * Math.min(1, dt * 7); pegs.forEach(p => p.scale.y = pegS.s);
+  if (fulcrumMovable) fulcMat.emissive.setHex(Math.sin(t / 300) > 0 ? 0x0a3d2a : 0x000000);
+  targetGlow.material.opacity = 0.5 + 0.35 * Math.sin(t / 220);
+  updateLabels(); updateDemo(t);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+function snapLevel() { beamS.a = 0; beamS.v = 0; beamS.target = 0; beamS.active = false; pivot.rotation.z = 0; pegS.target = 1; pegS.s = 1; }
+
+/* ---------- Demo tangan visual (latihan) ---------- */
+function updateDemo(t) {
+  const el = $('#demoHand');
+  if (!S.demo || S.mi !== 0) { el.style.display = 'none'; return; }
+  const w = weights.find(w => !w.locked); if (!w || w.slot !== null) { el.style.display = 'none'; return; }
+  const ph = (t % 2800) / 2800; const a = toScreen(w.mesh, 0.5); const b = toScreen(anchors[2], 1.3);
+  let x, y, e;
+  if (ph < 0.2) { x = a.x; y = a.y; e = '👆'; }
+  else if (ph < 0.75) { const k = (ph - 0.2) / 0.55; const s = k * k * (3 - 2 * k); x = a.x + (b.x - a.x) * s; y = a.y + (b.y - a.y) * s - Math.sin(s * Math.PI) * 60; e = S.ctrl === 'hand' ? '🤏' : '✊'; }
+  else { x = b.x; y = b.y; e = '🖐️'; }
+  el.style.display = 'block'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.textContent = e;
+}
+
+/* =========================================================
+   INTERAKSI: seret beban / titik tumpu (mouse, sentuh, tangan)
+   ========================================================= */
+let drag = null, hoverW = null;
+function setRay(cx, cy) { const r = $('#cv').getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
+function planePoint(cx, cy) { setRay(cx, cy); const p = new THREE.Vector3(); return ray.ray.intersectPlane(plane0, p) ? p : null; }
+function pickAt(cx, cy) {
+  setRay(cx, cy); const objs = weights.map(w => w.mesh); if (fulcrumMovable) objs.push(fulcMesh);
+  const hits = ray.intersectObjects(objs, true);
+  for (const h of hits) { let o = h.object; while (o) { if (o.userData && o.userData.wid !== undefined) return { type: 'w', w: weights.find(w => w.id === o.userData.wid) }; if (o.userData && o.userData.isFulcrum) return { type: 'f' }; o = o.parent; } }
+  return null;
+}
+function inCanvas(cx, cy) { const r = $('#cv').getBoundingClientRect(); return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom; }
+
+function startDrag(cx, cy, src) {
+  if (S.busy || !inCanvas(cx, cy)) return false;
+  const hit = pickAt(cx, cy); if (!hit) return false;
+  if (hit.type === 'w') {
+    if (hit.w.locked) { SFX.error(); toast(S.mi === 3 ? '🔒 Beban terkunci. Geser titik tumpu hijau!' : '🔒 Beban ini terkunci untuk misi ini.'); return false; }
+    changedConfig();
+    const w = hit.w; w.from = w.slot; w.slot = null; scene.attach(w.mesh);
+    drag = { type: 'w', w, src }; S.demo = false; SFX.pick(); setHighlight(w, true);
+    moveDrag(cx, cy); return true;
+  }
+  if (hit.type === 'f') { changedConfig(); drag = { type: 'f', src }; SFX.pick(); return true; }
+  return false;
+}
+function candidate(p) {
+  if (!p) return null; const x = Math.round(p.x);
+  if (x < SLOT_MIN || x > SLOT_MAX || p.y < 2.3 || p.y > 7) return null;
+  return x;
+}
+function slotProblem(x, w) {
+  if (weights.some(o => o !== w && o.slot === x)) return 'occupied';
+  const M = MISSIONS[S.mi];
+  if (M.setup.side === 'right' && x <= fulcrum) return 'side';
+  return null;
+}
+function moveDrag(cx, cy) {
+  if (!drag) return;
+  const p = planePoint(cx, cy); if (!p) return;
+  if (drag.type === 'w') {
+    const w = drag.w; w.mesh.position.set(Math.max(-7.5, Math.min(7.5, p.x)), Math.max(0.15, p.y - 0.25), 0.05);
+    const c = candidate(p);
+    if (c !== null) { glow.visible = true; glow.position.set(c, BEAM_H / 2 + 0.03, 0); glowMat.color.setHex(slotProblem(c, w) ? 0xef4444 : 0x22c55e); }
+    else glow.visible = false;
+  } else if (drag.type === 'f') {
+    const x = Math.max(-4, Math.min(4, Math.round(p.x)));
+    if (x !== fulcrum) { setFulcrum(x, true); SFX.tick(); }
+  }
+}
+function endDrag(cx, cy) {
+  if (!drag) return; const d = drag; drag = null; glow.visible = false;
+  if (d.type === 'f') { SFX.drop(); afterFulcrumMove(); return; }
+  const w = d.w; setHighlight(w, false);
+  const p = planePoint(cx, cy); const c = candidate(p);
+  if (c === null) {
+    layoutTray();
+    const nearBeam = p && Math.abs(p.x) < 6.6 && ((p.y > 1.1 && p.y < 2.3) || (p.y > 2.3 && Math.abs(p.x) > 5.5));
+    if (nearBeam) {
+      S.miss++; SFX.error();
+      feedback(`🎯 <b>Penempatan meleset</b>: beban dilepas di dekat tuas tetapi tidak tepat di atas petak, jadi kembali ke rak. ${d.src === 'hand' ? 'Ini gangguan sensor/gerak tangan, ' : 'Ini '}bukan kesalahan konsep. Lepaskan tepat di atas petak yang menyala hijau.`, 'sensor');
+    } else { SFX.drop(); }
+    return;
+  }
+  const prob = slotProblem(c, w);
+  if (prob) {
+    layoutTray(); SFX.error();
+    if (prob === 'occupied') feedback('📦 Petak itu sudah terisi beban lain. Pilih petak kosong.', 'info');
+    else feedback('➡️ Pada misi ini, beban dari rak diletakkan di <b>sisi kanan</b> titik tumpu (angka oranye).', 'info');
+    return;
+  }
+  placeOnBeam(w, c); SFX.drop(); layoutTray();
+  if (S.mi === 0) {
+    if (c === MISSIONS[0].target) practiceDone();
+    else feedback(`Beban ada di jarak ${Math.abs(c - fulcrum)} ${c < fulcrum ? 'kiri' : 'kanan'}. Hampir! Pindahkan ke <b>petak kuning</b> (jarak 2 kanan).`, 'info');
+  } else {
+    const d2 = c - fulcrum;
+    feedback(`Beban ${w.m} kg diletakkan di jarak <b>${Math.abs(d2)}</b> petak ${d2 < 0 ? 'kiri' : d2 > 0 ? 'kanan' : '(tepat di titik tumpu, momennya 0)'}. Pilih prediksi, lalu tekan <b>Uji Prediksi</b>.`, 'info');
+  }
+}
+function cancelDrag(reason) {
+  if (!drag) return; const d = drag; drag = null; glow.visible = false;
+  if (d.type === 'w') { setHighlight(d.w, false); layoutTray(); }
+  else afterFulcrumMove();
+  if (reason === 'sensor') {
+    S.sensorLost++; SFX.error();
+    feedback('📷 <b>Sensor kehilangan tanganmu</b> saat membawa benda, jadi benda dikembalikan. Ini gangguan sensor, <b>bukan kesalahan konsep</b>. Pastikan tanganmu terlihat kamera, atau pindah ke mouse/sentuh dengan tombol di atas.', 'sensor');
+  }
+}
+function afterFulcrumMove() {
+  if (S.mi === 3) feedback(`Titik tumpu sekarang di <b>${posName(fulcrum)}</b>. Lihat angka jarak yang berubah, pilih prediksi, lalu uji.`, 'info');
+}
+function moveFulcrumBtn(dx) {
+  if (!fulcrumMovable || S.busy) return; const x = Math.max(-4, Math.min(4, fulcrum + dx));
+  if (x === fulcrum) { SFX.error(); toast('Titik tumpu sudah di batas.'); return; }
+  setFulcrum(x); SFX.tick(); afterFulcrumMove();
+}
+
+/* Setiap perubahan susunan membatalkan hasil uji sebelumnya */
+function changedConfig() {
+  if (S.tested || beamS.active) snapLevel();
+  S.tested = false; S.showMD = false; $('#btnMD').style.display = 'none'; $('#mdBox').className = 'box';
+  $('#banner').classList.remove('show'); $('#cfgBox').style.display = 'none';
+}
+
+function bindPointer() {
+  const cv = $('#cv'); let pid = null;
+  cv.addEventListener('pointerdown', e => {
+    SFX.ensure(); if (pid !== null) return;
+    if (startDrag(e.clientX, e.clientY, 'mouse')) { pid = e.pointerId; cv.setPointerCapture(e.pointerId); e.preventDefault(); }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (drag && e.pointerId === pid) { moveDrag(e.clientX, e.clientY); return; }
+    if (drag) return;
+    const h = pickAt(e.clientX, e.clientY); const w = h && h.type === 'w' ? h.w : null;
+    if (w !== hoverW) { setHighlight(hoverW, false); if (w && !w.locked) setHighlight(w, true); hoverW = w; }
+    cv.style.cursor = h ? ((h.type === 'w' && h.w.locked) ? 'not-allowed' : 'grab') : 'default';
+  });
+  const up = e => { if (e.pointerId !== pid) return; pid = null; endDrag(e.clientX, e.clientY); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { if (e.pointerId !== pid) return; pid = null; cancelDrag('cancel'); });
+  cv.addEventListener('wheel', e => { e.preventDefault(); camAction(e.deltaY > 0 ? 'zout' : 'zin'); }, { passive: false });
+}
+
+/* =========================================================
+   SENSOR TANGAN (MediaPipe Hands)
+   ========================================================= */
+const MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
+const Hd = { active: false, stream: null, hands: null, busy: false, x: innerWidth / 2, y: innerHeight / 2, init: false, pinch: false, seen: false, lastSeen: 0, dwellEl: null, dwellT: 0, lockEl: null, pinchCool: 0, target: null };
+function loadScript(src, ms = 20000) {
+  return new Promise((res, rej) => {
+    if ([...document.scripts].some(s => s.src === src) && window.Hands) return res();
+    const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous';
+    const to = setTimeout(() => rej(new Error('timeout')), ms);
+    s.onload = () => { clearTimeout(to); res(); }; s.onerror = () => { clearTimeout(to); rej(new Error('load')); };
+    document.head.appendChild(s);
+  });
+}
+function handStatus(txt, cls = '') { const e = $('#handStatus'); e.textContent = txt; e.className = cls; }
+async function startHand() {
+  $('#camBox').classList.add('show'); handStatus('Meminta izin kamera…', 'warn');
+  try {
+    if (!window.isSecureContext) throw new Error('insecure');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
+    Hd.stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false });
+    const v = $('#vid'); v.srcObject = Hd.stream; await v.play();
+    handStatus('Memuat pustaka sensor…', 'warn');
+    await loadScript(MP_BASE + 'hands.js');
+    if (!window.Hands) throw new Error('lib');
+    Hd.hands = new window.Hands({ locateFile: f => MP_BASE + f });
+    Hd.hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
+    Hd.hands.onResults(onHandResults);
+    Hd.active = true; Hd.seen = false; Hd.lastSeen = performance.now();
+    handStatus('Tunjukkan tanganmu ✋', 'warn'); $('#handCur').classList.add('show');
+    handLoop();
+    return true;
+  } catch (err) {
+    const why = err.message === 'insecure' ? 'Kamera hanya bisa dipakai lewat HTTPS atau localhost.'
+      : (err.name === 'NotAllowedError' ? 'Izin kamera ditolak.' : err.name === 'NotFoundError' ? 'Kamera tidak ditemukan.'
+        : (err.message === 'load' || err.message === 'lib' || err.message === 'timeout') ? 'Pustaka sensor gagal dimuat (cek internet).' : 'Kamera tidak dapat dipakai.');
+    fallbackMouse(why); return false;
+  }
+}
+async function handLoop() {
+  if (!Hd.active) return;
+  const v = $('#vid');
+  if (v.readyState >= 2 && !Hd.busy) {
+    Hd.busy = true;
+    try { await Hd.hands.send({ image: v }); } catch (e) { Hd.busy = false; fallbackMouse('Sensor tangan gagal berjalan.'); return; }
+    Hd.busy = false;
+  }
+  if (Hd.active && Hd.seen && performance.now() - Hd.lastSeen > 700) handLost();
+  requestAnimationFrame(handLoop);
+}
+function stopHand() {
+  Hd.active = false; if (drag && drag.src === 'hand') cancelDrag('switch');
+  if (Hd.stream) Hd.stream.getTracks().forEach(t => t.stop()); Hd.stream = null;
+  $('#camBox').classList.remove('show'); $('#handCur').classList.remove('show'); setRing(0); Hd.pinch = false;
+}
+function fallbackMouse(why) {
+  stopHand(); S.ctrl = 'mouse'; updateCtrlBtn();
+  toast('✋→🖱️ ' + why + ' Beralih ke mouse/sentuh.');
+  feedback(`📷 ${why} Kemajuanmu <b>tetap tersimpan</b>. Sekarang gunakan mouse atau sentuh layar. Kamu bisa mencoba sensor lagi lewat tombol ✋/🖱️ di atas.`, 'sensor');
+  Voice.say(why + ' Kemajuanmu tetap tersimpan. Silakan lanjut dengan mouse atau sentuh.');
+}
+function setRing(p) { $('#handCur').style.setProperty('--p', Math.round(Math.max(0, Math.min(1, p)) * 100) + '%'); }
+function handLost() {
+  if (!Hd.seen) return; Hd.seen = false; handStatus('Tangan tidak terlihat 👀', 'warn'); $('#handCur').classList.remove('show');
+  if (drag && drag.src === 'hand') cancelDrag('sensor');
+  Hd.pinch = false; Hd.dwellEl = null; setRing(0);
+}
+function onHandResults(res) {
+  if (!Hd.active) return;
+  const now = performance.now(); const lms = res.multiHandLandmarks;
+  if (!lms || !lms.length) { if (Hd.seen && now - Hd.lastSeen > 700) handLost(); return; }
+  Hd.lastSeen = now; if (!Hd.seen) { Hd.seen = true; $('#handCur').classList.add('show'); }
+  const lm = lms[0], th = lm[4], ix = lm[8], wr = lm[0], mc = lm[9];
+  const size = Math.hypot(wr.x - mc.x, wr.y - mc.y) || 0.1; const pd = Math.hypot(th.x - ix.x, th.y - ix.y) / size;
+  const was = Hd.pinch;
+  if (!Hd.pinch && pd < 0.32 && now > Hd.pinchCool) Hd.pinch = true; else if (Hd.pinch && pd > 0.5) Hd.pinch = false;
+  const p = Hd.pinch ? { x: (th.x + ix.x) / 2, y: (th.y + ix.y) / 2 } : ix;
+  let nx = ((1 - p.x) - 0.12) / 0.76, ny = (p.y - 0.12) / 0.72; nx = Math.max(0, Math.min(1, nx)); ny = Math.max(0, Math.min(1, ny));
+  const tx = nx * innerWidth, ty = ny * innerHeight;
+  if (!Hd.init) { Hd.x = tx; Hd.y = ty; Hd.init = true; } else { Hd.x += (tx - Hd.x) * 0.45; Hd.y += (ty - Hd.y) * 0.45; }
+  const cur = $('#handCur'); cur.style.left = Hd.x + 'px'; cur.style.top = Hd.y + 'px'; cur.classList.toggle('pinch', Hd.pinch);
+  if (Hd.pinch && !was) { setRing(0); Hd.dwellEl = null; if (!startDrag(Hd.x, Hd.y, 'hand') && inCanvas(Hd.x, Hd.y)) { /* jepitan di ruang kosong: abaikan */ } }
+  else if (!Hd.pinch && was) { if (drag && drag.src === 'hand') endDrag(Hd.x, Hd.y); Hd.pinchCool = now + 300; }
+  if (Hd.pinch && drag && drag.src === 'hand') moveDrag(Hd.x, Hd.y);
+  // target 3D
+  let tgt = null;
+  if (!drag && inCanvas(Hd.x, Hd.y)) { const h = pickAt(Hd.x, Hd.y); if (h && h.type === 'w' && !h.w.locked) tgt = h.w; else if (h && h.type === 'f') tgt = 'f'; }
+  if (tgt !== Hd.target) { if (Hd.target && Hd.target !== 'f') setHighlight(Hd.target, false); if (tgt && tgt !== 'f') setHighlight(tgt, true); Hd.target = tgt; }
+  cur.classList.toggle('target', !!tgt && !Hd.pinch);
+  if (!Hd.pinch) dwellUpdate(now);
+  handStatus(Hd.pinch ? (drag ? '🤏 Membawa benda' : '🤏 Jepit') : (tgt ? '👆 Benda ditarget – jepit!' : '✋ Tangan terdeteksi'), Hd.pinch ? 'pinch' : 'ok');
+}
+function dwellUpdate(now) {
+  const el = document.elementFromPoint(Hd.x, Hd.y);
+  const t = el ? el.closest('button:not([disabled]), .dwell') : null;
+  if (!t) { Hd.dwellEl = null; Hd.lockEl = null; setRing(0); return; }
+  if (t === Hd.lockEl) { setRing(0); return; }
+  Hd.lockEl = null;
+  if (t !== Hd.dwellEl) { Hd.dwellEl = t; Hd.dwellT = now; }
+  const pr = (now - Hd.dwellT) / 1000; setRing(pr);
+  if (pr >= 1) { SFX.dwell(); t.click(); Hd.lockEl = t; Hd.dwellEl = null; setRing(0); }
+}
+function updateCtrlBtn() { $('#tCtrl').textContent = S.ctrl === 'hand' ? '✋' : '🖱️'; $('#tCtrl').title = S.ctrl === 'hand' ? 'Mode sensor tangan (klik untuk mouse/sentuh)' : 'Mode mouse/sentuh (klik untuk sensor tangan)'; }
+
+/* =========================================================
+   LOGIKA MISI
+   ========================================================= */
+function computeMoments() {
+  let L = 0, R = 0; const left = [], right = [], zero = [];
+  for (const w of weights) {
+    if (w.slot === null) continue; const d = w.slot - fulcrum;
+    if (d < 0) { L += w.m * -d; left.push({ m: w.m, d: -d }); } else if (d > 0) { R += w.m * d; right.push({ m: w.m, d }); } else zero.push({ m: w.m });
+  }
+  left.sort((a, b) => b.d - a.d); right.sort((a, b) => a.d - b.d);
+  return { L, R, left, right, zero, balanced: L === R, res: L > R ? 'kiri' : R > L ? 'kanan' : 'seimbang' };
+}
+function describeConfig(mo) {
+  const f = a => a.length ? a.map(o => `${o.m} kg (jarak ${o.d})`).join(', ') : '–';
+  let s = `Kiri: ${f(mo.left)} | Kanan: ${f(mo.right)}`; if (mo.zero.length) s += ` | Di titik tumpu: ${mo.zero.map(o => o.m + ' kg').join(', ')}`;
+  return s + ` | Tumpu: ${posName(fulcrum)}`;
+}
+function autoEq(mo) {
+  const f = a => a.length ? a.map(o => `${o.m}×${o.d}`).join(' + ') : '0';
+  return `${f(mo.left)} = ${f(mo.right)}  (${mo.L} ${mo.balanced ? '=' : '≠'} ${mo.R})`;
+}
+function canonical() { return weights.filter(w => w.slot !== null).map(w => `${w.m}@${w.slot - fulcrum}`).sort().join('|'); }
+
+function loadMission(i) {
+  S.mi = i; S.prediction = null; S.tested = false; S.busy = false; S.showMD = false; S.hint = 0; S.cfgWarned = false;
+  if (drag) cancelDrag('switch');
+  clearWeights(); snapLevel();
+  const M = MISSIONS[i];
+  fulcrumMovable = !!M.setup.fulcrum; fulcMat.emissive.setHex(0);
+  setFulcrum(M.setup.f, true);
+  M.setup.fixed.forEach(o => addWeight(o.m, o.x, true));
+  M.setup.tray.forEach(m => addWeight(m, null, false));
+  layoutTray();
+  targetGlow.visible = !!M.practice; if (M.practice) targetGlow.position.set(M.target, BEAM_H / 2 + 0.03, 0);
+  S.demo = !!M.practice && !S.practiceDone;
+  if (!S.tests[i]) S.tests[i] = 0;
+  renderPanel(); renderPills();
+  $('#banner').classList.remove('show');
+  const intro = M.practice ? (S.ctrl === 'hand' ? M.introHand : M.introMouse) : M.intro;
+  setTimeout(() => Voice.say(intro), 250);
+  if (window.innerWidth <= 900) $('#panel').classList.remove('collapsed');
+}
+function renderPanel() {
+  const M = MISSIONS[S.mi];
+  $('#mTitle').textContent = M.title; $('#mDesc').innerHTML = M.desc;
+  $('#mCrit').innerHTML = M.crit.map(c => `<li>${c}</li>`).join('');
+  $('#fulcCtl').style.display = M.setup.fulcrum ? 'block' : 'none';
+  $('#predBox').style.display = M.practice ? 'none' : 'block';
+  $$('.pred button').forEach(b => b.classList.remove('sel')); $('#btnTest').disabled = true;
+  $('#btnMD').style.display = 'none'; $('#mdBox').className = 'box';
+  $('#cfgBox').style.display = 'none'; $('#cfgMsg').textContent = ''; $('#cfgEq').value = '';
+  renderCfgList();
+  $('#hint').className = 'box hint'; $('#fb').className = 'box fb';
+  $('#btnSkip').style.display = M.practice ? '' : 'none';
+  $('#btnRetry').style.display = M.practice ? 'none' : '';
+  const nx = $('#btnNext'); nx.style.display = (S.done[S.mi] || (M.practice && S.practiceDone)) ? 'block' : 'none';
+  nx.textContent = S.mi === 0 ? 'Mulai Misi 1 ▶' : S.mi < 4 ? `Lanjut ke Misi ${S.mi + 1} ▶` : 'Lihat Laporan 📄';
+  $('#hudWho').textContent = `${S.name} · ${S.cls} · ${M.short}`;
+  $('#panelBody').scrollTop = 0;
+  updateStats();
+  if (M.practice) feedback(S.ctrl === 'hand' ? '🤏 Jepit beban 1 kg di rak, bawa ke petak kuning, lalu buka jepitan. Lihat contoh gerakan tangan di layar.' : '👆 Lihat contoh gerakan di layar: tekan beban 1 kg, seret ke petak kuning, lalu lepaskan.', 'info');
+}
+function renderPills() {
+  $('#pills').innerHTML = MISSIONS.map((m, i) => `<span class="pill ${i === S.mi ? 'cur' : ''} ${(S.done[i] || (i === 0 && S.practiceDone)) ? 'done' : ''}">${(S.done[i] || (i === 0 && S.practiceDone)) ? '✓ ' : ''}${m.short}</span>`).join('');
+}
+function updateStats() { $('#hudStats').textContent = `🎯 Prediksi tepat ${S.predOK}/${S.predN} · ✅ Misi ${Object.keys(S.done).length}/4`; }
+function renderCfgList() {
+  const el = $('#cfgList');
+  if (S.mi !== 4) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="box"><h4>🗂️ Konfigurasi tersimpan (${S.configs.length}/2)</h4>` +
+    (S.configs.length ? S.configs.map((c, i) => `<div class="cfg"><b>Konfigurasi ${i + 1}</b><br>${esc(c.desc)}<br>Persamaanmu: <b>${esc(c.student)}</b> ${c.ok ? '✅' : '⚠️ perlu ditinjau'}</div>`).join('') : '<div style="font-size:13.5px;color:#64748b">Belum ada. Buat susunan seimbang, uji, lalu simpan.</div>') + '</div>';
+}
+
+function practiceDone() {
+  S.practiceDone = true; S.demo = false; targetGlow.visible = false; SFX.success(); confetti();
+  feedback('🎉 <b>Hebat!</b> Kamu sudah bisa memindahkan beban. Di misi berikutnya kamu juga akan memilih prediksi lalu menekan <b>Uji Prediksi</b>.', 'good');
+  Voice.say(S.ctrl === 'hand' ? 'Hebat! Sekarang arahkan telunjuk ke tombol Mulai Misi 1 dan tahan sebentar.' : 'Hebat! Kamu sudah bisa memindahkan beban. Tekan tombol Mulai Misi 1.');
+  renderPanel(); renderPills(); $('#fb').className = 'box fb show good';
+}
+
+function runTest() {
+  if (S.busy || drag) return;
+  if (!S.prediction) { SFX.error(); toast('Pilih prediksi dulu sebelum menguji!'); Voice.say('Pilih prediksi dulu sebelum menguji.'); return; }
+  const mo = computeMoments();
+  if (mo.L === 0 && mo.R === 0 && S.mi !== 3) { SFX.error(); feedback('Belum ada beban yang menghasilkan momen. Letakkan beban di tuas terlebih dahulu.', 'info'); return; }
+  S.busy = true; $('#btnTest').disabled = true; $('#banner').classList.remove('show');
+  snapLevel(); pegS.target = 0.2; SFX.whoosh();
+  feedback('⏳ Penyangga diturunkan… amati gerak tuas!', 'info');
+  setTimeout(() => {
+    beamS.active = true; beamS.hit = false; beamS.v = 0;
+    if (mo.balanced) { beamS.target = 0; beamS.k = 18; beamS.c = 3.2; beamS.v = 0.07; }
+    else {
+      const s = mo.L > mo.R ? 1 : -1; const arm = s > 0 ? (fulcrum + BEAM_HALF) : (BEAM_HALF - fulcrum);
+      const lim = Math.min(0.26, Math.asin(Math.min(1, 2.0 / arm)));
+      beamS.target = s * lim; beamS.k = Math.min(30, 5 + Math.abs(mo.L - mo.R) * 1.6); beamS.c = 0.8;
+    }
+  }, 450);
+  setTimeout(() => evaluate(mo), 2300);
+}
+
+function evaluate(mo) {
+  const M = MISSIONS[S.mi]; const pred = S.prediction; const ok = pred === mo.res;
+  S.predN++; if (ok) S.predOK++; S.tests[S.mi] = (S.tests[S.mi] || 0) + 1;
+  S.tested = true; S.busy = false; S.lastMo = mo;
+  if (mo.balanced) SFX.balance(); setTimeout(() => ok ? SFX.right() : SFX.wrong(), 250);
+  const chk = checkMission(mo);
+  S.logs.push({ misi: M.short, cfg: describeConfig(mo), pred: RES_TXT[pred], hasil: RES_TXT[mo.res], L: mo.L, R: mo.R, predOK: ok, misiOK: chk.ok });
+  // spanduk hasil
+  const bn = $('#banner'); bn.innerHTML = `${mo.res === 'seimbang' ? '⚖️' : mo.res === 'kiri' ? '↙️' : '↘️'} ${RES_TXT[mo.res]}<small>Kiri ${mo.L} kg·petak · Kanan ${mo.R} kg·petak · Prediksimu ${ok ? 'tepat ✅' : 'belum tepat ❌'}</small>`;
+  bn.style.color = mo.balanced ? '#15803d' : '#c2410c'; bn.classList.add('show');
+  // umpan balik
+  let html = ok ? `✅ <b>Prediksimu tepat!</b> Kamu memprediksi “${RES_TXT[pred]}” dan hasilnya memang ${RES_TXT[mo.res].toLowerCase()}.<br>`
+    : `❌ <b>Prediksi belum tepat</b> (kesalahan konsep): kamu memprediksi “${RES_TXT[pred]}”, tetapi hasilnya “${RES_TXT[mo.res]}”. Sisi dengan momen lebih besar yang turun.<br>`;
+  html += mo.balanced ? `Momen kiri <b>${mo.L} kg·petak</b> sama dengan momen kanan <b>${mo.R} kg·petak</b>, jadi tuas seimbang. ` : `Sisi kanan menghasilkan <b>${mo.R} kg·petak</b>, sedangkan sisi kiri <b>${mo.L} kg·petak</b>. `;
+  html += chk.tip ? `<br>👉 ${chk.tip}` : '';
+  feedback(html, chk.ok ? 'good' : (mo.balanced ? 'info' : 'bad'));
+  let speech = (ok ? 'Prediksimu tepat. ' : `Prediksimu belum tepat. Hasilnya ${RES_TXT[mo.res]}. `) + (mo.balanced ? `Momen kiri ${mo.L} sama dengan momen kanan ${mo.R}. ` : `Sisi kanan menghasilkan ${mo.R} kg·petak, sedangkan sisi kiri ${mo.L} kg·petak. `) + (chk.tipSpeak || chk.tip || '').replace(/<[^>]+>/g, '');
+  Voice.say(speech);
+  S.prediction = null; $$('.pred button').forEach(b => b.classList.remove('sel')); $('#btnTest').disabled = true;
+  $('#btnMD').style.display = 'block'; updateStats();
+  if (chk.ok && S.mi !== 4) { S.finalCfg[S.mi] = describeConfig(mo); setTimeout(() => missionComplete(), 1200); }
+  if (S.mi === 4 && chk.ok) { $('#cfgBox').style.display = 'block'; $('#cfgMsg').textContent = ''; S.cfgWarned = false; $('#btnSaveCfg').textContent = 'Simpan Konfigurasi'; }
+}
+
+function checkMission(mo) {
+  const dir = (side) => side; // helper
+  switch (S.mi) {
+    case 1: {
+      const w3 = weights.find(w => w.m === 3);
+      if (w3.slot === null) return { ok: false, tip: 'Beban 3 kg belum diletakkan di tuas. Letakkan di sisi kanan.' };
+      if (mo.balanced) return { ok: true, tip: `Beban 3 kg di jarak ${w3.slot - fulcrum}: 2 × 3 = 3 × ${w3.slot - fulcrum}. Misi berhasil! 🎉` };
+      return { ok: false, tip: mo.R < mo.L ? 'Momen kanan masih kurang. Coba ubah jarak beban kanan: geser <b>menjauhi</b> titik tumpu.' : 'Momen kanan terlalu besar. Coba ubah jarak beban kanan: geser <b>mendekati</b> titik tumpu.' };
+    }
+    case 2: {
+      const rightW = weights.filter(w => !w.locked && w.slot !== null && w.slot > fulcrum);
+      if (rightW.length === 0) return { ok: false, tip: 'Letakkan satu beban (3 kg atau 4 kg) di sisi kanan.' };
+      if (rightW.length > 1) return { ok: false, tip: `Ada ${rightW.length} beban di kanan. Misi ini meminta <b>tepat satu</b> beban. Kembalikan salah satunya ke rak.` };
+      const w = rightW[0], d = w.slot - fulcrum;
+      if (mo.balanced) return { ok: true, tip: `(1×4) + (2×2) = ${w.m}×${d} = ${mo.R}. Satu beban mampu mengimbangi dua beban! 🎉` };
+      if (w.m === 3) return { ok: false, tip: `Beban 3 kg × jarak ${d} = ${3 * d}. Momen kiri ${mo.L}, dan ${mo.L} ÷ 3 tidak bulat, jadi 3 kg tidak bisa tepat seimbang di petak mana pun. Coba ganti beban kanan.` };
+      return { ok: false, tip: mo.R < mo.L ? `Beban ${w.m} kg × ${d} = ${mo.R}, masih kurang dari ${mo.L}. Coba ubah jarak beban kanan: geser menjauhi titik tumpu.` : `Beban ${w.m} kg × ${d} = ${mo.R}, lebih dari ${mo.L}. Coba ubah jarak beban kanan: geser mendekati titik tumpu.` };
+    }
+    case 3: {
+      if (mo.balanced) return { ok: true, tip: `Titik tumpu di ${posName(fulcrum)}: 4 × ${mo.left[0] ? mo.left[0].d : 0} = 2 × ${mo.right[0] ? mo.right[0].d : 0}. Beban berat cukup dekat, beban ringan lebih jauh. 🎉` };
+      return { ok: false, tip: mo.L > mo.R ? 'Sisi kiri lebih kuat. Geser titik tumpu <b>ke kiri</b> (mendekati beban 4 kg) agar jarak kiri berkurang dan jarak kanan bertambah.' : 'Sisi kanan lebih kuat. Geser titik tumpu <b>ke kanan</b> (mendekati beban 2 kg).' };
+    }
+    case 4: {
+      if (!mo.left.length || !mo.right.length) return { ok: false, tip: 'Letakkan beban di <b>kedua sisi</b> titik tumpu agar ada momen kiri dan momen kanan.' };
+      if (mo.balanced) {
+        if (S.configs.some(c => c.key === canonical())) return { ok: false, tip: 'Susunan ini <b>sama</b> dengan konfigurasi yang sudah kamu simpan. Buat susunan yang berbeda (ubah beban atau jaraknya).' };
+        return { ok: true, tip: 'Seimbang! Tuliskan persamaan momennya di kotak <b>Simpan konfigurasi</b>, lalu simpan.' };
+      }
+      return { ok: false, tip: mo.L > mo.R ? `Kurangi momen kiri atau tambah momen kanan sebanyak ${mo.L - mo.R} kg·petak (ubah jarak atau beban).` : `Kurangi momen kanan atau tambah momen kiri sebanyak ${mo.R - mo.L} kg·petak (ubah jarak atau beban).` };
+    }
+  }
+  return { ok: false };
+}
+
+function missionComplete() {
+  if (S.done[S.mi]) { renderPanel(); return; }
+  S.done[S.mi] = { tests: S.tests[S.mi] }; SFX.fanfare(); confetti(); renderPills(); updateStats();
+  const last = S.mi === 4;
+  $('#doneTitle').textContent = `${MISSIONS[S.mi].short} selesai!`;
+  $('#doneText').innerHTML = last ? 'Kamu sudah membuat dua konfigurasi seimbang yang berbeda. Sekarang isi refleksi dan simpan laporanmu.' : `Kamu menyelesaikan misi dengan <b>${S.tests[S.mi]}</b> kali uji. Siap untuk tantangan berikutnya?`;
+  $('#doneNext').textContent = last ? 'Lihat Laporan 📄' : `Lanjut ke Misi ${S.mi + 1} ▶`;
+  $('#doneModal').classList.add('show');
+  Voice.say(last ? 'Luar biasa! Semua misi selesai. Ayo isi refleksi dan simpan laporanmu.' : `Misi ${S.mi} selesai! Hebat!`);
+  const keepFb = $('#fb').innerHTML, keepCls = $('#fb').className; renderPanel(); $('#fb').innerHTML = keepFb; $('#fb').className = keepCls;
+}
+function nextStep() {
+  $('#doneModal').classList.remove('show');
+  if (S.mi < 4) loadMission(S.mi + 1); else showReport();
+}
+
+/* ---------- Tampilkan massa × jarak ---------- */
+function toggleMD() {
+  S.showMD = !S.showMD; const box = $('#mdBox');
+  if (!S.showMD) { box.className = 'box'; $('#btnMD').textContent = '🧮 Tampilkan massa × jarak'; return; }
+  const mo = S.lastMo || computeMoments();
+  const rows = (arr, cls) => arr.length ? arr.map(o => `<div class="mdrow ${cls}"><span>${o.m} kg × ${o.d} petak</span><b>= ${o.m * o.d}</b></div>`).join('') : `<div class="mdrow"><span>–</span><b>0</b></div>`;
+  box.innerHTML = `<h4>🧮 Momen = massa × jarak</h4><div class="mdL"><b>Sisi kiri</b></div>${rows(mo.left, 'mdL')}<div class="mdtot mdL"><span>Total kiri</span><span>${mo.L} kg·petak</span></div>
+    <div class="mdR" style="margin-top:8px"><b>Sisi kanan</b></div>${rows(mo.right, 'mdR')}<div class="mdtot mdR"><span>Total kanan</span><span>${mo.R} kg·petak</span></div>
+    <div style="margin-top:8px;font-weight:900;text-align:center;font-size:16px">${mo.L} ${mo.L > mo.R ? '>' : mo.L < mo.R ? '<' : '='} ${mo.R} → ${RES_TXT[mo.res]}</div>`;
+  box.className = 'box show'; $('#btnMD').textContent = '🙈 Sembunyikan massa × jarak'; SFX.click();
+}
+
+/* ---------- Simpan konfigurasi (Misi 4) ---------- */
+function evalSide(s) {
+  s = s.toLowerCase().replace(/kg·petak|kg\.petak|kg|petak/g, '').replace(/[×x]/g, '*').replace(/,/g, '.').replace(/[^0-9.+*()\-]/g, '');
+  if (!s || !/^[0-9.+*()\-]+$/.test(s)) return null;
+  try { const v = Function('"use strict";return (' + s + ')')(); return (typeof v === 'number' && isFinite(v)) ? Math.round(v * 1000) / 1000 : null; } catch (e) { return null; }
+}
+function saveConfig() {
+  const mo = computeMoments(); const txt = $('#cfgEq').value.trim(); const msg = $('#cfgMsg');
+  if (!S.tested || !mo.balanced || !mo.left.length || !mo.right.length) { msg.innerHTML = 'Uji dulu susunanmu sampai hasilnya seimbang.'; SFX.error(); return; }
+  if (txt.length < 3) { msg.innerHTML = '✏️ Tuliskan persamaannya dulu, contoh: <b>2×3 = 3×2</b>.'; SFX.error(); return; }
+  const key = canonical();
+  if (S.configs.some(c => c.key === key)) { msg.innerHTML = '⚠️ Susunan ini sama dengan konfigurasi sebelumnya. Buat yang berbeda.'; SFX.error(); return; }
+  const parts = txt.split('='); let ok = false, note = '';
+  if (parts.length >= 2) {
+    const a = evalSide(parts[0]), b = evalSide(parts[parts.length - 1]);
+    if (a !== null && b !== null && a === b && a === mo.L) ok = true;
+    else if (a !== null && b !== null && a === b) note = `Kedua sisi persamaanmu sama (${a}), tetapi momen susunanmu sebenarnya ${mo.L} kg·petak. Periksa massa dan jaraknya.`;
+    else if (a !== null && b !== null) note = `Persamaanmu menghasilkan ${a} dan ${b}, belum sama. Momen kiri dan kanan susunanmu masing-masing ${mo.L} kg·petak.`;
+    else note = 'Persamaan belum bisa dihitung. Gunakan angka, tanda ×, +, dan =.';
+  } else note = 'Gunakan tanda “=” di antara momen kiri dan momen kanan.';
+  if (!ok && !S.cfgWarned) {
+    S.cfgWarned = true; SFX.wrong();
+    msg.innerHTML = `⚠️ ${note}<br>Perbaiki persamaannya, atau tekan sekali lagi untuk menyimpan apa adanya (akan ditinjau guru).`;
+    $('#btnSaveCfg').textContent = 'Simpan apa adanya'; return;
+  }
+  if (!ok) S.eqWrong++;
+  S.configs.push({ key, desc: describeConfig(mo), auto: autoEq(mo), student: txt, ok, L: mo.L });
+  SFX.success(); $('#cfgBox').style.display = 'none'; S.cfgWarned = false; $('#btnSaveCfg').textContent = 'Simpan Konfigurasi';
+  renderCfgList();
+  if (S.configs.length >= 2) { S.finalCfg[4] = S.configs.map((c, i) => `K${i + 1}: ${c.desc}`).join(' ‖ '); missionComplete(); }
+  else { feedback(`💾 Konfigurasi 1 tersimpan ${ok ? '✅ persamaanmu cocok' : '⚠️ persamaan perlu ditinjau'}. Sekarang buat <b>susunan kedua yang berbeda</b>.`, 'good'); Voice.say('Konfigurasi pertama tersimpan. Sekarang buat susunan kedua yang berbeda.'); }
+}
+
+/* ---------- Bantuan ---------- */
+function showHint() {
+  const M = MISSIONS[S.mi]; const h = M.hints[Math.min(S.hint, M.hints.length - 1)];
+  const lvl = Math.min(S.hint, M.hints.length - 1) + 1; S.hint++;
+  $('#hint').innerHTML = `💡 <b>Bantuan ${lvl}/${M.hints.length}</b><br>${h}`; $('#hint').className = 'box hint show';
+  Voice.say(h); SFX.click();
+}
+
+/* =========================================================
+   LAPORAN
+   ========================================================= */
+function showReport() {
+  $('#doneModal').classList.remove('show');
+  if (drag) cancelDrag('switch');
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  const doneN = [1, 2, 3, 4].filter(i => S.done[i]).length;
+  const acc = S.predN ? Math.round(S.predOK / S.predN * 100) : 0;
+  const durMin = S.startTime ? Math.max(1, Math.round((Date.now() - S.startTime) / 60000)) : 0;
+  const prevRef = $('#refAns') ? $('#refAns').value : (S.reflection || '');
+  const score = () => {
+    const r = ($('#refAns') ? $('#refAns').value : prevRef).trim().length >= 20 ? 10 : 0;
+    return Math.round(doneN * 15 + (S.predN ? S.predOK / S.predN : 0) * 30 + r);
+  };
+  const misiRows = [1, 2, 3, 4].map(i => `<tr><td>${MISSIONS[i].title}</td><td class="${S.done[i] ? 'ok' : 'no'}">${S.done[i] ? 'Selesai ✓' : 'Belum'}</td><td>${S.tests[i] || 0}</td><td>${esc(S.finalCfg[i] || '–')}</td></tr>`).join('');
+  const logRows = S.logs.length ? S.logs.map((l, i) => `<tr><td>${i + 1}</td><td>${l.misi}</td><td>${esc(l.cfg)}</td><td>${l.pred}</td><td>${l.hasil}</td><td>${l.L}</td><td>${l.R}</td><td class="${l.predOK ? 'ok' : 'no'}">${l.predOK ? 'Tepat' : 'Keliru'}</td></tr>`).join('') : '<tr><td colspan="8">Belum ada percobaan.</td></tr>';
+  const cfgRows = S.configs.length ? S.configs.map((c, i) => `<tr><td>${i + 1}</td><td>${esc(c.desc)}</td><td>${esc(c.auto)}</td><td>${esc(c.student)}</td><td class="${c.ok ? 'ok' : 'no'}">${c.ok ? 'Cocok' : 'Perlu ditinjau guru'}</td></tr>`).join('') : '<tr><td colspan="5">Belum ada konfigurasi ciptaan.</td></tr>';
+  $('#repBody').innerHTML = `
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><div class="badge">Laporan Praktikum Virtual · IPA SMP</div><h1>⚖️ Tantangan Tuas Seimbang</h1>
+      <div style="color:#475569;font-size:14px;margin-top:4px">Didesain oleh <b>Irfan Andi Gafur, M.Pd.</b></div></div>
+    </div>
+    <div class="meta">
+      <div>Nama<b>${esc(S.name)}</b></div><div>Kelas<b>${esc(S.cls)}</b></div>
+      <div>Tanggal<b>${new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</b></div><div>Durasi<b>± ${durMin} menit</b></div>
+    </div>
+    <h2>📊 Ringkasan Hasil</h2>
+    <div class="stats">
+      <div><b>${doneN}/4</b>Misi selesai</div>
+      <div><b>${S.predOK}/${S.predN}</b>Prediksi tepat (${acc}%)</div>
+      <div><b>${S.predN - S.predOK + S.eqWrong}</b>Kesalahan konsep<br><small>(prediksi/persamaan keliru)</small></div>
+      <div><b>${S.miss + S.sensorLost}</b>Gangguan sensor / meleset<br><small>(tidak mengurangi nilai)</small></div>
+      <div><b id="scoreVal">${score()}</b>Nilai (0–100)</div>
+    </div>
+    <h2>🗺️ Status Misi</h2>
+    <table><tr><th>Misi</th><th>Status</th><th>Jumlah uji</th><th>Konfigurasi akhir</th></tr>${misiRows}</table>
+    <h2>🔬 Tabel Pengamatan (setiap uji)</h2>
+    <table><tr><th>No</th><th>Misi</th><th>Posisi beban & titik tumpu</th><th>Prediksi</th><th>Hasil uji</th><th>Momen kiri (kg·petak)</th><th>Momen kanan (kg·petak)</th><th>Prediksi</th></tr>${logRows}</table>
+    <h2>🛠️ Konfigurasi Seimbang Ciptaan Siswa (Misi 4)</h2>
+    <table><tr><th>No</th><th>Susunan</th><th>Persamaan dari simulasi</th><th>Persamaan tulisan siswa</th><th>Pemeriksaan</th></tr>${cfgRows}</table>
+    <h2>💭 Refleksi</h2>
+    <div class="refq">Jika sebuah beban dipindahkan menjauhi titik tumpu, apa yang terjadi pada momennya dan pada keseimbangan tuas? Jelaskan dengan contoh dari percobaanmu.</div>
+    <textarea id="refAns" class="no-print-input" placeholder="Tulis jawabanmu di sini (minimal 1–2 kalimat)…">${esc(prevRef)}</textarea>
+    <div id="refPrint"></div>
+    <h2>✅ Kriteria Penilaian</h2>
+    <ul class="crit-list">
+      <li>Setiap misi selesai bila momen kiri = momen kanan dan syarat misi terpenuhi (4 misi × 15 = 60).</li>
+      <li>Ketepatan prediksi sebelum uji (maks. 30, sebanding dengan persentase prediksi tepat).</li>
+      <li>Refleksi diisi dengan penjelasan yang memadai (10). Jawaban terbuka ditinjau guru.</li>
+      <li>Gangguan sensor kamera atau beban yang meleset dari petak dicatat terpisah dan <b>tidak</b> dihitung sebagai kesalahan konsep.</li>
+      <li>Asumsi model: berat batang tuas diabaikan; momen = massa × jarak (kg·petak).</li>
+    </ul>
+    <div class="row no-print" style="margin-top:18px;justify-content:flex-end">
+      <button class="btn ghost" id="repBack">⬅ Kembali ke permainan</button>
+      <button class="btn green" id="repReplay">🔄 Main Lagi</button>
+      <button class="btn primary big" id="repPrint">🖨️ Cetak/Simpan PDF</button>
+    </div>
+    <p style="text-align:center;color:#94a3b8;font-size:12px;margin-top:16px">Tantangan Tuas Seimbang · Didesain oleh Irfan Andi Gafur, M.Pd.</p>`;
+  const ref = $('#refAns');
+  const sync = () => { S.reflection = ref.value; $('#refPrint').textContent = ref.value.trim() || '(belum diisi)'; $('#scoreVal').textContent = score(); };
+  ref.addEventListener('input', sync); sync();
+  $('#repBack').onclick = () => { $('#report').classList.remove('show'); $('#game').classList.add('show'); resize(); };
+  $('#repReplay').onclick = replayAll;
+  $('#repPrint').onclick = () => { sync(); if (!ref.value.trim()) { toast('Isi refleksi dulu agar laporan lengkap.'); ref.focus(); return; } window.print(); };
+  $('#game').classList.remove('show'); $('#report').classList.add('show'); $('#report').scrollTop = 0;
+  SFX.success();
+}
+function replayAll() {
+  Object.assign(S, { mi: 0, prediction: null, tested: false, busy: false, showMD: false, hint: 0, logs: [], configs: [], predOK: 0, predN: 0, eqWrong: 0, miss: 0, sensorLost: 0, done: {}, tests: {}, finalCfg: {}, practiceDone: false, demo: false, startTime: null, lastMo: null, reflection: '' });
+  stopHand(); $('#report').classList.remove('show'); $('#game').classList.remove('show'); $('#start').classList.add('show');
+}
+
+/* =========================================================
+   PENGIKAT TOMBOL
+   ========================================================= */
+function selectCtrl(v) {
+  $$('input[name=ctrl]').forEach(r => r.checked = r.value === v);
+  $('#ccMouse').classList.toggle('sel', v === 'mouse'); $('#ccHand').classList.toggle('sel', v === 'hand');
+}
+$$('.ctrl-card').forEach(c => c.addEventListener('click', e => { e.preventDefault(); selectCtrl(c.querySelector('input').value); SFX.click(); }));
+$('#btnHow').onclick = () => { $('#howto').classList.add('show'); SFX.click(); };
+$('#tHow').onclick = () => { $('#howto').classList.add('show'); SFX.click(); };
+$('#howClose').onclick = () => $('#howto').classList.remove('show');
+$('#howto').addEventListener('click', e => { if (e.target.id === 'howto') $('#howto').classList.remove('show'); });
+
+$('#btnStart').onclick = async () => {
+  SFX.ensure();
+  const n = $('#inName').value.trim(), c = $('#inClass').value.trim();
+  if (n.length < 2) { $('#startErr').textContent = 'Tulis namamu dulu ya.'; $('#inName').focus(); SFX.error(); return; }
+  if (!c) { $('#startErr').textContent = 'Tulis kelasmu dulu ya.'; $('#inClass').focus(); SFX.error(); return; }
+  $('#startErr').textContent = '';
+  S.name = n; S.cls = c; S.ctrl = (document.querySelector('input[name=ctrl]:checked') || {}).value || 'mouse';
+  $('#start').classList.remove('show'); $('#game').classList.add('show');
+  if (!init3D()) { $('#game').classList.remove('show'); $('#start').classList.add('show'); $('#startErr').textContent = 'Grafik 3D gagal dimuat. Pastikan perangkat terhubung ke internet lalu muat ulang halaman.'; return; }
+  resize(); S.startTime = S.startTime || Date.now(); updateCtrlBtn(); SFX.success();
+  loadMission(0);
+  if (S.ctrl === 'hand') startHand();
+};
+$('#tSfx').onclick = () => { SFX.on = !SFX.on; $('#tSfx').classList.toggle('off', !SFX.on); if (SFX.on) SFX.click(); toast(SFX.on ? '🔔 Efek suara aktif' : '🔕 Efek suara mati'); };
+$('#tVoice').onclick = () => { Voice.on = !Voice.on; $('#tVoice').classList.toggle('off', !Voice.on); if (!Voice.on && 'speechSynthesis' in window) speechSynthesis.cancel(); toast(Voice.on ? '🗣️ Pemandu suara aktif' : '🔇 Pemandu suara mati (teks tetap tampil)'); };
+$('#btnReplay').onclick = () => { const was = Voice.on; Voice.on = true; Voice.say(Voice.last); Voice.on = was; };
+$('#tCtrl').onclick = async () => {
+  if (S.ctrl === 'hand') { stopHand(); S.ctrl = 'mouse'; updateCtrlBtn(); toast('🖱️ Mode mouse/sentuh'); Voice.say('Mode mouse dan sentuh aktif.'); }
+  else { S.ctrl = 'hand'; updateCtrlBtn(); toast('✋ Mengaktifkan sensor tangan…'); const ok = await startHand(); if (ok) Voice.say('Sensor tangan aktif. Jepit untuk mengambil beban, tunjuk dan tahan untuk menekan tombol.'); }
+};
+$('#tReport').onclick = () => showReport();
+$$('#camCtl button').forEach(b => b.addEventListener('click', () => { camAction(b.dataset.cam); SFX.tick(); }));
+$$('.pred button').forEach(b => b.addEventListener('click', () => {
+  if (S.busy) return;
+  if (S.tested) changedConfig();
+  S.prediction = b.dataset.p; $$('.pred button').forEach(x => x.classList.toggle('sel', x === b)); $('#btnTest').disabled = false; SFX.click();
+  Voice.say(`Prediksimu: ${RES_TXT[S.prediction]}. Tekan Uji Prediksi untuk membuktikannya.`);
+}));
+$('#btnTest').onclick = runTest;
+$('#btnMD').onclick = toggleMD;
+$('#btnHelp').onclick = showHint;
+$('#btnRetry').onclick = () => { SFX.click(); loadMission(S.mi); toast('↺ Misi diulang dari posisi awal'); };
+$('#btnSkip').onclick = () => { SFX.click(); S.demo = false; loadMission(1); };
+$('#btnNext').onclick = () => { SFX.click(); nextStep(); };
+$('#doneNext').onclick = () => { SFX.click(); nextStep(); };
+$('#doneStay').onclick = () => { $('#doneModal').classList.remove('show'); };
+$('#fLeft').onclick = () => moveFulcrumBtn(-1);
+$('#fRight').onclick = () => moveFulcrumBtn(1);
+$('#btnSaveCfg').onclick = saveConfig;
+$('#cfgEq').addEventListener('input', () => { if (S.cfgWarned) { S.cfgWarned = false; $('#btnSaveCfg').textContent = 'Simpan Konfigurasi'; } });
+$('#panelToggle').onclick = () => { $('#panel').classList.toggle('collapsed'); setTimeout(resize, 50); };
+window.addEventListener('keydown', e => {
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || !$('#game').classList.contains('show')) return;
+  const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', '+': 'zin', '=': 'zin', '-': 'zout', Home: 'reset' };
+  if (map[e.key]) { e.preventDefault(); camAction(map[e.key]); }
+});
+// Catatan HTTPS
+if (!window.isSecureContext) $('#netNote').innerHTML += '<br>⚠️ Halaman ini dibuka tanpa HTTPS, jadi sensor kamera kemungkinan tidak tersedia. Mouse/sentuh tetap bisa dipakai.';
+if (typeof THREE === 'undefined') $('#startErr').textContent = 'Three.js belum termuat. Periksa koneksi internet lalu muat ulang halaman.';
+</script>
+</body>
+</html>

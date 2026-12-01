@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bengkel Lampu Virtual · Rangkaian Seri & Paralel</title>
+<meta name="description" content="Game praktikum IPA SMP: rangkaian tertutup, seri, dan paralel. Didesain oleh Irfan Andi Gafur, M.Pd.">
+<style>
+:root{
+  --bg1:#e0f2fe;--bg2:#fef9c3;--ink:#1e293b;--muted:#64748b;--card:#ffffff;
+  --blue:#2563eb;--blue2:#1d4ed8;--yellow:#facc15;--green:#16a34a;--red:#dc2626;--orange:#f59e0b;--purple:#7c3aed;
+  --radius:16px;--shadow:0 6px 20px rgba(30,41,59,.12);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);
+  background:linear-gradient(135deg,var(--bg1),#ede9fe 50%,var(--bg2));overflow:hidden;font-size:15px}
+button{font:inherit;cursor:pointer}
+.btn{border:0;border-radius:12px;padding:10px 14px;font-weight:700;background:#e2e8f0;color:var(--ink);
+  box-shadow:0 2px 0 rgba(0,0,0,.08);transition:transform .08s,filter .15s;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn:hover{filter:brightness(1.05)} .btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:linear-gradient(180deg,#3b82f6,var(--blue2));color:#fff}
+.btn.green{background:linear-gradient(180deg,#22c55e,#15803d);color:#fff}
+.btn.yellow{background:linear-gradient(180deg,#fde047,#eab308);color:#422006}
+.btn.red{background:linear-gradient(180deg,#f87171,#dc2626);color:#fff}
+.btn.ghost{background:#fff;border:2px solid #cbd5e1}
+.btn.big{font-size:1.15rem;padding:14px 22px}
+.btn.small{padding:6px 10px;font-size:.85rem;border-radius:10px}
+.hidden{display:none!important}
+h1,h2,h3{margin:.2em 0 .4em}
+/* ---------- START ---------- */
+#start{position:fixed;inset:0;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:18px;z-index:20}
+.startCard{background:var(--card);border-radius:24px;box-shadow:var(--shadow);max-width:1040px;width:100%;padding:24px 28px;margin:auto}
+.hero{display:flex;gap:16px;align-items:center;border-bottom:2px dashed #e2e8f0;padding-bottom:14px}
+.heroIcon{font-size:3.2rem;background:radial-gradient(circle,#fef08a,#fde047 55%,#f59e0b);border-radius:50%;width:84px;height:84px;display:grid;place-items:center;box-shadow:0 0 30px #fde04788;flex:none}
+.hero h1{font-size:2rem;background:linear-gradient(90deg,#1d4ed8,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:0;color:var(--muted);font-weight:600}
+.startGrid{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;margin-top:14px}
+.startGrid ul{margin:.2em 0 .8em;padding-left:1.2em;line-height:1.55}
+.field{display:block;margin-bottom:10px;font-weight:700}
+.field input{display:block;width:100%;margin-top:4px;padding:11px 12px;border-radius:12px;border:2px solid #cbd5e1;font:inherit}
+.field input:focus{outline:none;border-color:var(--blue)}
+.ctrlChoice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 10px}
+.ctrlOpt{border:3px solid #e2e8f0;border-radius:16px;padding:12px;background:#f8fafc;text-align:left}
+.ctrlOpt b{display:block;font-size:1.05rem}
+.ctrlOpt small{color:var(--muted)}
+.ctrlOpt.sel{border-color:var(--blue);background:#eff6ff;box-shadow:0 0 0 3px #bfdbfe}
+.ctrlOpt .ic{font-size:1.8rem}
+.chk{display:flex;gap:8px;align-items:center;margin:6px 0 12px;font-weight:600}
+.chk input{width:20px;height:20px}
+.btnRow{display:flex;gap:10px;flex-wrap:wrap}
+.note{font-size:.85rem;color:var(--muted);line-height:1.45;background:#f1f5f9;border-radius:12px;padding:8px 10px}
+.credit{text-align:center;margin-top:14px;font-weight:700;color:#7c3aed}
+.critBox{background:#f0fdf4;border:2px solid #bbf7d0;border-radius:14px;padding:8px 12px}
+.critBox li{margin:2px 0}
+.linkBtn{background:none;border:0;color:var(--blue);text-decoration:underline;font-weight:600;padding:4px}
+/* ---------- APP ---------- */
+#app{display:none;height:100vh;flex-direction:column}
+#app.show{display:flex}
+header.top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#ffffffee;box-shadow:0 2px 10px rgba(0,0,0,.06);flex-wrap:wrap;z-index:5}
+.brand{font-weight:800;font-size:1.1rem;display:flex;align-items:center;gap:6px;margin-right:6px}
+.brand span.b{background:linear-gradient(90deg,#1d4ed8,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:4px 10px;border-radius:999px;background:#e2e8f0;font-weight:700;font-size:.82rem;color:#475569}
+.chip.cur{background:#dbeafe;color:var(--blue2);box-shadow:0 0 0 2px #93c5fd}
+.chip.done{background:#dcfce7;color:#166534}
+.spacer{flex:1}
+.tog{background:#f1f5f9;border:2px solid #e2e8f0;border-radius:12px;padding:6px 10px;font-weight:700;font-size:.85rem}
+.tog.on{background:#ecfdf5;border-color:#86efac}
+.tog.off{opacity:.65}
+#caption{background:#1e293b;color:#f8fafc;padding:7px 14px;font-size:.95rem;min-height:34px;display:flex;gap:8px;align-items:center}
+#caption .cIc{flex:none}
+main.grid{flex:1;display:grid;grid-template-columns:300px minmax(0,1fr) 400px;gap:10px;padding:10px;min-height:0}
+.panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px;overflow:auto;min-height:0}
+#panel .phead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#btnFold{display:none}
+.mTitle{font-size:1.15rem;font-weight:800;color:var(--blue2)}
+.goal{background:#eff6ff;border-left:5px solid var(--blue);padding:8px 10px;border-radius:10px;font-weight:600;margin:6px 0}
+.steps{list-style:none;padding:0;margin:6px 0}
+.steps li{padding:5px 8px;border-radius:10px;margin:3px 0;font-size:.9rem;display:flex;gap:6px;align-items:flex-start}
+.steps li.cur{background:#fef9c3;font-weight:700}
+.steps li.done{color:#166534}
+.prog{height:12px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:4px 0}
+.prog>div{height:100%;background:linear-gradient(90deg,#22c55e,#3b82f6);width:0;transition:width .4s}
+.sect{font-weight:800;font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 4px}
+.crit{margin:0;padding-left:1.1em;font-size:.88rem;line-height:1.45}
+.hint{background:#fff7ed;border:2px dashed #fdba74;border-radius:12px;padding:8px 10px;font-size:.9rem;margin:8px 0}
+.actGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.actGrid .wide{grid-column:1/-1}
+#resultCard{margin-top:10px}
+.resBox{border-radius:14px;padding:10px;border:2px solid #e2e8f0;background:#f8fafc;font-size:.9rem}
+.resBox.ok{border-color:#86efac;background:#f0fdf4}
+.resBox.fail{border-color:#fca5a5;background:#fef2f2}
+.resTbl{width:100%;border-collapse:collapse;margin:6px 0;font-size:.88rem}
+.resTbl th,.resTbl td{border:1px solid #e2e8f0;padding:4px 6px;text-align:left;background:#fff}
+.resTbl th{background:#f1f5f9}
+.ok-t{color:var(--green);font-weight:800}.bad-t{color:var(--red);font-weight:800}
+/* stage */
+#stage{position:relative;border-radius:var(--radius);overflow:hidden;background:linear-gradient(180deg,#bfdbfe,#e0e7ff);box-shadow:var(--shadow);min-height:0}
+#three{position:absolute;inset:0}
+#three canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.l3{position:absolute;left:0;top:0;font-weight:800;font-size:13px;padding:2px 7px;border-radius:8px;background:#fffffff0;border:2px solid #334155;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.18);will-change:transform}
+.l3.comp{background:#1e293bdd;color:#fff;border-color:#1e293b;font-size:12px}
+.l3.t-P{border-color:#ef4444;color:#b91c1c;font-size:16px}
+.l3.t-N{border-color:#334155;color:#0f172a;font-size:16px}
+.l3.t-S{border-color:#f59e0b;color:#92400e}
+.l3.t-A{border-color:#3b82f6;color:#1d4ed8}
+.l3.t-B{border-color:#10b981;color:#047857}
+.l3.wn{font-size:11px;padding:1px 6px;border-radius:99px;color:#fff;border-color:#fff}
+.l3.warn{background:#dc2626;color:#fff;border-color:#fff;font-size:14px;animation:blink .5s infinite alternate}
+@keyframes blink{to{opacity:.55}}
+#dpad{position:absolute;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:4px;z-index:3}
+#dpad button{border:0;border-radius:12px;background:#ffffffdd;font-size:1.1rem;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+#zoomPad{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:4px;z-index:3}
+#zoomPad button{width:44px;height:40px;border:0;border-radius:12px;background:#ffffffdd;font-weight:800;font-size:1.1rem;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+#no3d{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#334155;font-weight:600}
+#shortWarn{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:92%;background:#dc2626;color:#fff;border-radius:14px;padding:10px 14px;font-weight:700;box-shadow:0 6px 18px rgba(220,38,38,.45);z-index:4;font-size:.92rem}
+#shortWarn b{font-size:1.05rem}
+#practice{position:absolute;left:10px;top:10px;max-width:min(430px,calc(100% - 20px));background:#fffffff2;border:3px solid #a78bfa;border-radius:16px;padding:10px 12px;z-index:4;box-shadow:var(--shadow)}
+#practice .pTitle{font-weight:800;color:#6d28d9}
+#practice .pStep{margin:4px 0 8px;font-weight:600}
+#modeBadge{position:absolute;left:10px;top:10px;background:#0f172acc;color:#fff;border-radius:10px;padding:4px 10px;font-size:.8rem;font-weight:700;z-index:2}
+#selBadge{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#fde047;color:#422006;border-radius:999px;padding:6px 14px;font-weight:800;z-index:3;box-shadow:0 3px 10px rgba(0,0,0,.2);font-size:.9rem}
+/* right */
+#right{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+#right>.panel{overflow:visible;flex:none}
+.cardT{font-weight:800;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+#diag{width:100%;height:auto;display:block;background:#f8fafc;border-radius:12px;border:2px solid #e2e8f0;touch-action:none;user-select:none}
+#diag .lead{stroke:#475569;stroke-width:5;stroke-linecap:round}
+#diag .plate{stroke:#0f172a;stroke-width:5}
+#diag .plate.thick{stroke-width:11}
+#diag .clabel{font-size:20px;font-weight:800;fill:#0f172a;text-anchor:middle}
+#diag .sublabel{font-size:15px;font-weight:700;fill:#64748b;text-anchor:middle}
+#diag .pm{font-size:26px;font-weight:900;fill:#0f172a;text-anchor:middle}
+#diag .lever{stroke:#0f172a;stroke-width:7;stroke-linecap:round}
+#diag .pivot{fill:#0f172a}
+#diag .lampC{fill:#fff;stroke:#0f172a;stroke-width:5}
+#diag .lampX{stroke:#0f172a;stroke-width:4}
+#diag .lampRemoved{fill:none;stroke:#94a3b8;stroke-width:4;stroke-dasharray:8 6}
+#diag .wire{fill:none;stroke-width:7;stroke-linecap:round;cursor:pointer}
+#diag .wireHit{fill:none;stroke:transparent;stroke-width:26;cursor:pointer}
+#diag .wire.sel{stroke-width:11;filter:drop-shadow(0 0 5px #facc15)}
+#diag .wire.dim{opacity:.25}
+#diag .wire.flow{stroke-dasharray:14 10;animation:flow .6s linear infinite;stroke-width:9}
+@keyframes flow{to{stroke-dashoffset:-24}}
+#diag .badge{font-size:14px;font-weight:900;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#diag .term{stroke:#fff;stroke-width:4;cursor:pointer}
+#diag .termHit{fill:transparent;cursor:pointer}
+#diag .tl{font-size:17px;font-weight:900;text-anchor:middle;dominant-baseline:central;fill:#fff;pointer-events:none}
+#diag .term.selT{stroke:#facc15;stroke-width:8}
+#diag .term.hov{stroke:#22d3ee;stroke-width:8}
+#diag .term.help{animation:pulse 0.8s infinite alternate}
+@keyframes pulse{to{stroke:#f97316;stroke-width:10}}
+#diag .compHit{fill:transparent;cursor:pointer}
+.statGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lampCard{border-radius:12px;padding:8px;background:#f8fafc;border:2px solid #e2e8f0}
+.lampCard .lc1{display:flex;align-items:center;gap:6px;font-weight:800}
+.bulbIc{width:22px;height:22px;border-radius:50%;background:#cbd5e1;border:2px solid #64748b;flex:none}
+.bar{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:5px}
+.bar>div{height:100%;background:linear-gradient(90deg,#fde047,#f59e0b);width:0;transition:width .3s}
+.lampCard small{color:var(--muted)}
+.infoLine{font-size:.88rem;margin-top:6px;padding:6px 8px;border-radius:10px;background:#f1f5f9}
+.infoLine.warn{background:#fef2f2;color:#991b1b;font-weight:700}
+.infoLine.tip{background:#fff7ed;color:#9a3412;font-weight:600}
+#wireList{list-style:none;padding:0;margin:0;font-size:.9rem}
+#wireList li{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:10px;margin:2px 0;cursor:pointer}
+#wireList li.sel{background:#fef9c3}
+.wSw{width:30px;height:10px;border-radius:5px;flex:none;border:1px solid #0003}
+.wNum{font-weight:900;width:22px}
+#traceBox .path{background:#fefce8;border:2px solid #fde68a;border-radius:12px;padding:6px 8px;margin:4px 0;font-weight:700;line-height:1.9;font-size:.9rem}
+.tk{display:inline-block;padding:0 7px;border-radius:7px;background:#fff;border:2px solid #334155;margin:0 1px}
+.tk.c{background:#1e293b;color:#fde047;border-color:#1e293b}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:40;padding:14px}
+.modal.show{display:flex}
+.modalBox{background:#fff;border-radius:22px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.modalBox h2{color:var(--blue2)}
+.predRow{display:flex;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
+.predRow b{width:110px;font-size:1.1rem}
+.pBtn{border:3px solid #e2e8f0;background:#f8fafc;border-radius:14px;padding:12px 18px;font-weight:800;font-size:1.05rem;min-width:130px}
+.pBtn.sel.on{border-color:#eab308;background:#fef9c3}
+.pBtn.sel.off{border-color:#475569;background:#e2e8f0}
+.qOpt{display:block;width:100%;text-align:left;border:3px solid #e2e8f0;background:#f8fafc;border-radius:14px;padding:12px 14px;margin:7px 0;font-weight:600;font-size:1rem}
+.qOpt.right{border-color:#22c55e;background:#f0fdf4}
+.qOpt.wrong{border-color:#ef4444;background:#fef2f2}
+.howGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.howGrid div{background:#f8fafc;border-radius:14px;padding:10px 12px}
+.howGrid ul,.howGrid ol{margin:.3em 0;padding-left:1.2em;line-height:1.5;font-size:.92rem}
+textarea{width:100%;min-height:120px;border-radius:12px;border:2px solid #cbd5e1;padding:10px;font:inherit}
+/* toast */
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);background:#0f172a;color:#fff;padding:10px 16px;border-radius:14px;font-weight:700;opacity:0;transition:.25s;z-index:60;max-width:92vw;text-align:center;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* hand */
+#handCursor{position:fixed;left:0;top:0;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;pointer-events:none;z-index:70;display:none;
+  background:conic-gradient(#facc15 calc(var(--p,0)*1turn),transparent 0);transition:background .05s}
+#handCursor::after{content:"☝️";position:absolute;inset:6px;border-radius:50%;background:#ffffffcc;border:3px solid #2563eb;display:grid;place-items:center;font-size:22px}
+#handCursor.pinch::after{content:"🤏";border-color:#16a34a;background:#dcfce7}
+#handCursor.lost{opacity:.35}
+#camBox{position:fixed;right:12px;top:80px;width:190px;background:#0f172aee;color:#fff;border-radius:14px;padding:6px;z-index:65;display:none;font-size:.8rem}
+#camBox .vw{position:relative;width:100%;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#000}
+#camBox video,#camBox canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);object-fit:cover}
+#camStatus{margin:5px 2px;font-weight:700}
+.hand-target{outline:4px solid #22d3ee!important;outline-offset:2px}
+/* report */
+#report{position:fixed;inset:0;overflow:auto;background:linear-gradient(135deg,#e0f2fe,#fef9c3);z-index:30;display:none;padding:18px}
+#report.show{display:block}
+.repWrap{background:#fff;max-width:1000px;margin:0 auto;border-radius:20px;padding:22px 26px;box-shadow:var(--shadow)}
+.repHead{display:flex;gap:14px;align-items:center;border-bottom:3px solid #1d4ed8;padding-bottom:10px;margin-bottom:10px}
+.repHead .heroIcon{width:64px;height:64px;font-size:2.3rem}
+.idTbl td{padding:3px 10px 3px 0}
+.sumGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.sumGrid div{background:#f1f5f9;border-radius:14px;padding:10px;text-align:center}
+.sumGrid b{display:block;font-size:1.5rem;color:var(--blue2)}
+.obsTbl{width:100%;border-collapse:collapse;font-size:.85rem}
+.obsTbl th,.obsTbl td{border:1px solid #cbd5e1;padding:5px 6px;text-align:left;vertical-align:top}
+.obsTbl th{background:#dbeafe}
+.refBox{border:2px solid #cbd5e1;border-radius:12px;padding:10px;min-height:60px;white-space:pre-wrap;background:#f8fafc}
+.repNote{font-size:.88rem;line-height:1.5}
+/* responsive */
+@media (max-width:1250px){main.grid{grid-template-columns:270px minmax(0,1fr) 340px}}
+@media (max-width:900px){
+  body{overflow:auto;height:auto}
+  #app.show{height:auto;min-height:100vh}
+  main.grid{grid-template-columns:1fr;padding:8px}
+  #stage{height:54vh;min-height:300px}
+  #panel{order:-1}
+  #btnFold{display:inline-flex}
+  #panel.collapsed .pbody>:not(.goal):not(.actGrid):not(#resultCard){display:none}
+  .startGrid{grid-template-columns:1fr}
+  .howGrid{grid-template-columns:1fr}
+  .sumGrid{grid-template-columns:repeat(2,1fr)}
+  .brand{font-size:.95rem}
+  #camBox{width:130px;top:auto;bottom:12px;right:12px}
+  #dpad{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px)}
+}
+@media print{
+  body{background:#fff!important;overflow:visible!important;height:auto!important}
+  #app,#start,.modal,#handCursor,#camBox,#toast,.noprint{display:none!important}
+  #report{position:static!important;display:block!important;overflow:visible!important;background:#fff!important;padding:0}
+  .repWrap{box-shadow:none;max-width:none;padding:0}
+  .obsTbl{font-size:10pt}
+  tr{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= HALAMAN PEMBUKA ================= -->
+<section id="start">
+  <div class="startCard">
+    <div class="hero">
+      <div class="heroIcon">💡</div>
+      <div>
+        <h1>Bengkel Lampu Virtual</h1>
+        <p class="sub">Rangkaian tertutup, seri, dan paralel · IPA SMP Kelas VII–IX</p>
+      </div>
+    </div>
+    <div class="startGrid">
+      <div>
+        <h3>🎯 Tujuan belajar</h3>
+        <ul>
+          <li>Mengenali <b>rangkaian tertutup</b> dan <b>rangkaian terbuka</b>.</li>
+          <li>Membedakan rangkaian <b>seri</b> dan <b>paralel</b>.</li>
+          <li>Memprediksi akibat <b>sakelar dibuka</b> atau <b>lampu dilepas</b>.</li>
+          <li>Memperbaiki rangkaian yang salah satu cabangnya terbuka.</li>
+        </ul>
+        <h3>🏅 Kriteria berhasil</h3>
+        <div class="critBox">
+          <ul class="crit">
+            <li>Keempat misi selesai: rangkaianmu menyala sesuai perintah misi.</li>
+            <li>Minimal <b>70%</b> prediksi lampu tepat.</li>
+            <li>Mampu menjelaskan mengapa satu lampu paralel tetap menyala saat cabang lain terputus.</li>
+          </ul>
+        </div>
+        <p class="note" style="margin-top:10px">🧰 Di meja tersedia: 1 baterai 3 V, 2 lampu identik (A dan B), 1 sakelar, dan kabel berwarna. Setiap terminal berlabel (+, −, S1, S2, A1, A2, B1, B2), jadi rangkaian bisa dibaca tanpa bergantung pada warna.</p>
+      </div>
+      <div>
+        <label class="field">Nama siswa <input id="inName" maxlength="60" placeholder="Tulis nama lengkap" autocomplete="name"></label>
+        <label class="field">Kelas <input id="inKelas" maxlength="20" placeholder="Contoh: IX A" list="kelasList"></label>
+        <datalist id="kelasList"><option>VII A</option><option>VII B</option><option>VIII A</option><option>VIII B</option><option>IX A</option><option>IX B</option></datalist>
+        <div style="font-weight:700">Pilihan kontrol</div>
+        <div class="ctrlChoice">
+          <button class="ctrlOpt sel" data-ctrl="mouse"><span class="ic">🖱️</span><b>Mouse / Sentuh</b><small>Ketuk atau seret terminal. Selalu dapat dipakai.</small></button>
+          <button class="ctrlOpt" data-ctrl="hand"><span class="ic">✋</span><b>Sensor Tangan</b><small>Kamera: jepit untuk menarik kabel, tunjuk-tahan untuk memilih.</small></button>
+        </div>
+        <label class="chk"><input type="checkbox" id="chkPractice" checked> Ikuti latihan kontrol singkat (bisa dilewati)</label>
+        <div class="btnRow">
+          <button id="btnHow" class="btn ghost">📖 Cara Bermain</button>
+          <button id="btnStart" class="btn primary big">▶ Mulai</button>
+        </div>
+        <p class="note" style="margin-top:10px">🌐 Membutuhkan internet untuk memuat tampilan 3D (Three.js) dan sensor tangan (MediaPipe). Kamera hanya bekerja lewat <b>HTTPS</b> (misalnya Netlify) atau localhost. Izin kamera diminta hanya jika kamu memilih Sensor Tangan.</p>
+      </div>
+    </div>
+    <div class="credit">Didesain oleh Irfan Andi Gafur, M.Pd.</div>
+    <div style="text-align:center"><button id="btnArchive" class="linkBtn">📁 Arsip jawaban refleksi (untuk guru)</button></div>
+  </div>
+</section>
+
+<!-- ================= APLIKASI ================= -->
+<div id="app">
+  <header class="top">
+    <div class="brand">💡 <span class="b">Bengkel Lampu Virtual</span></div>
+    <div class="chips" id="chips"></div>
+    <div class="spacer"></div>
+    <button class="tog on" id="togSfx" title="Efek suara">🔊 Efek</button>
+    <button class="tog on" id="togVoice" title="Pemandu suara">🗣️ Pemandu</button>
+    <button class="tog" id="btnReplay" title="Ulangi narasi">🔁 Narasi</button>
+    <button class="tog" id="togCtrl" title="Ganti kontrol">🖱️ Mouse</button>
+    <button class="tog" id="btnHow2" title="Cara bermain">❓ Panduan</button>
+  </header>
+  <div id="caption"><span class="cIc">🗣️</span><span id="capText">Selamat datang di Bengkel Lampu Virtual!</span></div>
+  <main class="grid">
+    <!-- PANEL MISI -->
+    <section class="panel" id="panel">
+      <div class="phead">
+        <div class="mTitle" id="mTitle">Misi</div>
+        <button class="btn small ghost" id="btnFold">▾ Panduan</button>
+      </div>
+      <div class="pbody">
+        <div class="goal" id="mGoal"></div>
+        <div class="prog"><div id="progBar"></div></div>
+        <div style="font-size:.8rem;color:var(--muted)" id="progText"></div>
+        <div class="sect">Langkah misi</div>
+        <ul class="steps" id="mSteps"></ul>
+        <div class="sect">Kriteria berhasil</div>
+        <ul class="crit" id="mCrit"></ul>
+        <div class="hint" id="mHint"></div>
+        <div class="actGrid">
+          <button class="btn primary wide" id="btnTest">🔬 Siap Uji</button>
+          <button class="btn green wide hidden" id="btnNext">➡ Lanjut</button>
+          <button class="btn yellow wide" id="btnTrace" disabled>🔦 Telusuri Jalur</button>
+          <button class="btn ghost" id="btnHelp">💡 Bantuan</button>
+          <button class="btn ghost" id="btnRetry">↺ Ulangi Misi</button>
+          <button class="btn ghost" id="btnDelWire" disabled>🗑 Hapus Kabel</button>
+          <button class="btn ghost" id="btnClear">🧹 Kosongkan</button>
+        </div>
+        <div id="resultCard"></div>
+      </div>
+    </section>
+
+    <!-- MEJA 3D -->
+    <section id="stage">
+      <div id="three"></div>
+      <div id="labels"></div>
+      <div id="no3d" class="hidden"></div>
+      <div id="modeBadge">🖱️ Ketuk terminal awal, lalu terminal akhir</div>
+      <div id="shortWarn" class="hidden"></div>
+      <div id="practice" class="hidden">
+        <div class="pTitle">🎮 Latihan kontrol <span id="pCount"></span></div>
+        <div class="pStep" id="pStep"></div>
+        <div class="btnRow"><button class="btn small ghost" id="btnSkipPractice">⏭ Lewati latihan</button><button class="btn small green hidden" id="btnPracticeNext">Lanjut ➜</button></div>
+      </div>
+      <div id="selBadge" class="hidden"></div>
+      <div id="zoomPad">
+        <button data-cam="zin" title="Perbesar">＋</button>
+        <button data-cam="zout" title="Perkecil">－</button>
+        <button data-cam="reset" title="Atur ulang tampilan">⟲</button>
+      </div>
+      <div id="dpad">
+        <span></span><button data-cam="up" title="Putar ke atas">▲</button><span></span>
+        <button data-cam="left" title="Putar ke kiri">◀</button><button data-cam="top" title="Tampak atas">⊙</button><button data-cam="right" title="Putar ke kanan">▶</button>
+        <span></span><button data-cam="down" title="Putar ke bawah">▼</button><span></span>
+      </div>
+    </section>
+
+    <!-- KANAN -->
+    <section id="right">
+      <div class="panel">
+        <div class="cardT"><span>📐 Diagram Rangkaian (tersinkron)</span><small style="color:var(--muted)">ketuk terminal / kabel</small></div>
+        <svg id="diag" viewBox="0 40 900 540" aria-label="Diagram rangkaian">
+          <defs>
+            <radialGradient id="glow"><stop offset="0" stop-color="#fde047" stop-opacity="1"/><stop offset=".6" stop-color="#facc15" stop-opacity=".55"/><stop offset="1" stop-color="#facc15" stop-opacity="0"/></radialGradient>
+            <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#e2e8f0" stroke-width="1"/></pattern>
+          </defs>
+          <rect x="0" y="0" width="900" height="600" fill="url(#grid)"/>
+          <g id="g2d"></g>
+          <g id="gTop"></g>
+        </svg>
+      </div>
+      <div class="panel">
+        <div class="cardT"><span>📊 Status Rangkaian</span></div>
+        <div class="statGrid" id="lampStatus"></div>
+        <div id="statInfo"></div>
+      </div>
+      <div class="panel">
+        <div class="cardT"><span>🔌 Daftar Kabel</span><small id="wCount" style="color:var(--muted)"></small></div>
+        <ul id="wireList"></ul>
+      </div>
+      <div class="panel" id="tracePanel">
+        <div class="cardT"><span>🔦 Lintasan Arus</span></div>
+        <div id="traceBox"><small style="color:var(--muted)">Tekan “Telusuri Jalur” setelah pengujian untuk menyorot lintasan tertutup.</small></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal"><div class="modalBox" id="modalBox"></div></div>
+
+<!-- LAPORAN -->
+<section id="report"></section>
+
+<div id="toast"></div>
+<div id="handCursor"></div>
+<div id="camBox">
+  <div class="vw"><video id="camVideo" playsinline muted></video><canvas id="camCanvas" width="320" height="240"></canvas></div>
+  <div id="camStatus">Menyiapkan kamera…</div>
+  <button class="btn small yellow" id="btnToMouse" style="width:100%">🖱️ Ganti ke mouse/sentuh</button>
+</div>
+
+<script type="module">
+/* =========================================================
+   BENGKEL LAMPU VIRTUAL — Didesain oleh Irfan Andi Gafur, M.Pd.
+   Satu file: HTML + CSS + JS. Pustaka CDN: three@0.160.0, @mediapipe/tasks-vision@0.10.14
+   ========================================================= */
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------------- DATA TERMINAL & FISIKA ---------------- */
+// Koordinat 2D (diagram). Meja 3D memakai koordinat yang sama: x3=x/100-4.5, z3=y/100-3
+const T2D={P:[620,490],N:[400,490],S1:[180,400],S2:[180,240],A1:[310,120],A2:[430,120],B1:[630,120],B2:[750,120]};
+const NODES=Object.keys(T2D);
+const TNAME={P:'+',N:'−',S1:'S1',S2:'S2',A1:'A1',A2:'A2',B1:'B1',B2:'B2'};
+const TCOMP={P:'P',N:'N',S1:'S',S2:'S',A1:'A',A2:'A',B1:'B',B2:'B'};
+const TCOL={P:'#ef4444',N:'#334155',S:'#f59e0b',A:'#3b82f6',B:'#10b981'};
+const to3=k=>({x:T2D[k][0]/100-4.5,z:T2D[k][1]/100-3});
+const VB=3, RB=0.2, RL=10, RW=0.005, PNOM=VB*VB/RL;
+const WCOL=['#ef4444','#111827','#2563eb','#16a34a','#eab308','#9333ea','#ea580c','#0891b2'];
+const WCOLN=['merah','hitam','biru','hijau','kuning','ungu','oranye','toska'];
+
+/* ---------------- MISI ---------------- */
+const MISSIONS=[
+ {title:'Lampu Pertamaku',tag:'Rangkaian tertutup',
+  goal:'Nyalakan Lampu A memakai baterai, sakelar, dan kabel.',
+  intro:'Misi satu: nyalakan Lampu A. Sambungkan kutub plus baterai ke sakelar, sakelar ke Lampu A, lalu Lampu A kembali ke kutub minus. Arus hanya mengalir pada rangkaian tertutup.',
+  criteria:['Lampu A menyala saat sakelar ditutup.','Lampu A padam saat sakelar dibuka (sakelar berada di jalur arus).','Tidak terjadi korsleting.'],
+  hint:'Contoh jalur: <b>+ → S1</b>, lalu <b>S2 → A1</b>, lalu <b>A2 → −</b>. Tiga kabel sudah cukup.',
+  helpTerms:['P','S1','S2','A1','A2','N'],preset:[],
+  tests:[{act:'close',label:'Tutup sakelar',check:'m1'},{act:'open',label:'Buka kembali sakelar'}],
+  quiz:{q:'Mengapa Lampu A padam ketika sakelar dibuka?',opts:['Karena baterai langsung habis.','Karena rangkaian menjadi terbuka sehingga arus listrik tidak dapat mengalir.','Karena warna kabel berubah.','Karena lampu menjadi rusak.'],ans:1,
+   exp:'Sakelar yang terbuka memutus jalur. Rangkaian menjadi terbuka, arus berhenti, lampu padam. Lampu hanya menyala pada rangkaian tertutup.'}},
+ {title:'Dua Lampu Seri',tag:'Rangkaian seri',
+  goal:'Nyalakan Lampu A dan Lampu B secara SERI (satu jalur berurutan), lalu uji dengan melepas Lampu A.',
+  intro:'Misi dua: rangkaian seri. Buat satu jalur saja, sehingga arus melewati Lampu A lalu Lampu B secara berurutan. Sebelum pengujian, kamu akan diminta memprediksi.',
+  criteria:['Lampu A dan B menyala saat sakelar ditutup.','Rangkaian berbentuk SERI: hanya satu jalur arus.','Sakelar mengendalikan kedua lampu.'],
+  hint:'Contoh: <b>+ → S1</b>, <b>S2 → A1</b>, <b>A2 → B1</b>, <b>B2 → −</b>. Lampu disambung ujung ke ujung.',
+  helpTerms:['P','S1','S2','A1','A2','B1','B2','N'],preset:[],
+  tests:[{act:'close',label:'Tutup sakelar',check:'seri'},{act:'removeA',label:'Lepas Lampu A'}],
+  quiz:{q:'Mengapa dua lampu yang disusun seri tampak lebih redup daripada satu lampu?',opts:['Karena tegangan baterai terbagi untuk dua lampu sehingga arus yang mengalir lebih kecil.','Karena kabelnya lebih banyak warna.','Karena lampu B menyerap seluruh cahaya lampu A.','Karena sakelar hanya terbuka setengah.'],ans:0,
+   exp:'Pada seri, kedua lampu berbagi tegangan 3 V (masing-masing ±1,5 V) dan arus melewati dua hambatan berurutan, sehingga arus kecil dan nyala redup.'}},
+ {title:'Dua Cabang Paralel',tag:'Rangkaian paralel',
+  goal:'Buat dua cabang PARALEL: Lampu A dan Lampu B masing-masing punya jalur sendiri ke baterai. Sakelar di jalur utama.',
+  intro:'Misi tiga: rangkaian paralel. Buat dua cabang. Ujung pertama kedua lampu bertemu di satu titik, ujung kedua juga bertemu di satu titik. Letakkan sakelar di jalur utama.',
+  criteria:['Lampu A dan B menyala saat sakelar ditutup.','Rangkaian berbentuk PARALEL: tiap lampu punya cabang sendiri.','Sakelar di jalur utama mengendalikan kedua lampu.'],
+  hint:'Contoh: <b>+ → S1</b>, <b>S2 → A1</b>, <b>S2 → B1</b>, <b>A2 → −</b>, <b>B2 → −</b>. Satu terminal boleh menerima lebih dari satu kabel.',
+  helpTerms:['P','S1','S2','A1','B1','A2','B2','N'],preset:[],
+  tests:[{act:'close',label:'Tutup sakelar',check:'paralel'},{act:'removeA',label:'Lepas Lampu A'}],
+  quiz:{q:'Saat Lampu A dilepas pada rangkaian paralel, Lampu B tetap menyala karena …',opts:['Lampu B mendapat arus tambahan dari Lampu A yang dilepas.','Lampu B masih memiliki lintasan tertutup sendiri dari kutub + ke kutub − baterai.','Sakelar otomatis berpindah ke cabang B.','Lampu B memiliki baterai sendiri.'],ans:1,
+   exp:'Setiap cabang paralel adalah lintasan tertutup tersendiri. Putusnya cabang A tidak memutus cabang B, sehingga arus tetap mengalir melalui Lampu B.'}},
+ {title:'Perbaiki Cabang Terbuka',tag:'Perbaikan paralel',
+  goal:'Rangkaian paralel ini rusak: salah satu cabangnya terbuka. Amati, temukan, lalu perbaiki.',
+  intro:'Misi empat: montir lampu! Rangkaian paralel di meja sudah dirakit, tetapi salah satu cabangnya terbuka. Prediksi dulu, amati, lalu perbaiki kabel yang hilang.',
+  criteria:['Mengamati rangkaian rusak dan menemukan cabang yang terbuka.','Setelah diperbaiki, Lampu A dan B menyala secara PARALEL.','Lampu B tetap menyala saat Lampu A dilepas.'],
+  hint:'Periksa setiap terminal lampu. Terminal yang tidak bersambung kabel membuat cabang terbuka. Lihat Daftar Kabel: terminal mana yang belum muncul?',
+  helpTerms:['B2','N','A2'],preset:[['P','S1'],['S2','A1'],['S2','B1'],['A2','N']],
+  tests:[{act:'close',label:'Tutup sakelar (sebelum diperbaiki)',observe:true,fixAfter:true},{act:'close',label:'Tutup sakelar (setelah diperbaiki)',check:'paralel'},{act:'removeA',label:'Lepas Lampu A'}],
+  quiz:{q:'Mengapa Lampu B padam sebelum rangkaian diperbaiki?',opts:['Karena Lampu B lebih kecil dari Lampu A.','Karena terminal B2 belum tersambung, sehingga cabang Lampu B terbuka.','Karena baterai hanya cukup untuk satu lampu.','Karena sakelar hanya mengendalikan Lampu A.'],ans:1,
+   exp:'Cabang Lampu B terputus di terminal B2. Tanpa jalan kembali ke kutub −, cabang itu terbuka dan arus tidak mengalir di sana, sementara cabang A tetap tertutup.'}}
+];
+const TYPE_LABEL={seri:'Seri',paralel:'Paralel',campuran:'Campuran',satu:'Satu lampu',terbuka:'Terbuka',korsleting:'Korsleting'};
+
+/* ---------------- STATE ---------------- */
+const S={
+  name:'',kelas:'',control:'mouse',
+  wires:[],nextId:1,colorIdx:0,
+  switchClosed:false,lampIn:{A:true,B:true},
+  selStart:null,selWire:null,hoverTerm:null,
+  mi:0,ti:0,phase:'idle',tested:false,traceOn:false,showType:false,
+  missionDone:[false,false,false,false],
+  records:[],quiz:[],reflection:'',
+  stats:{predTotal:0,predCorrect:0,buildFail:0,wiresMade:0,wiresDeleted:0,help:0,restarts:0,shorts:0,sensorLost:0,sensorCancel:0,sensorFail:0},
+  sim:null,wasShort:false,prevOn:{A:false,B:false},
+  practiceStep:-1,camMoved:false,startTime:null
+};
+
+/* ---------------- SIMULASI LISTRIK (analisis simpul) ---------------- */
+function solve(A,b){
+  const n=b.length; const M=A.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<n;c++){
+    let p=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+    [M[c],M[p]]=[M[p],M[c]];
+    const d=M[c][c]; if(Math.abs(d)<1e-15) continue;
+    for(let r=0;r<n;r++){ if(r===c) continue; const f=M[r][c]/d; if(f===0) continue; for(let k=c;k<=n;k++) M[r][k]-=f*M[c][k]; }
+  }
+  return M.map((r,i)=>Math.abs(r[i])<1e-15?0:r[n]/r[i]);
+}
+function buildEdges(cfg){
+  const e=[];
+  cfg.wires.forEach(w=>e.push({kind:'wire',id:w.id,a:w.a,b:w.b,R:RW}));
+  if(cfg.switchClosed) e.push({kind:'switch',id:'SW',a:'S1',b:'S2',R:RW});
+  if(cfg.lampIn.A) e.push({kind:'lamp',id:'A',a:'A1',b:'A2',R:RL});
+  if(cfg.lampIn.B) e.push({kind:'lamp',id:'B',a:'B1',b:'B2',R:RL});
+  return e;
+}
+function simulate(cfg){
+  const edges=buildEdges(cfg);
+  const unk=NODES.filter(n=>n!=='N'); const idx={}; unk.forEach((k,i)=>idx[k]=i);
+  const n=unk.length; const G=Array.from({length:n},()=>new Array(n).fill(0)); const I=new Array(n).fill(0);
+  const stamp=(a,b,g)=>{const ia=idx[a],ib=idx[b];
+    if(ia!==undefined)G[ia][ia]+=g; if(ib!==undefined)G[ib][ib]+=g;
+    if(ia!==undefined&&ib!==undefined){G[ia][ib]-=g;G[ib][ia]-=g;}};
+  edges.forEach(e=>stamp(e.a,e.b,1/e.R));
+  stamp('P','N',1/RB); I[idx.P]+=VB/RB;     // baterai = sumber tegangan + hambatan dalam (ekuivalen Norton)
+  for(let i=0;i<n;i++) G[i][i]+=1e-9;      // kebocoran kecil agar simpul mengambang tetap terdefinisi
+  const V=solve(G,I); const volt={N:0}; unk.forEach((k,i)=>volt[k]=V[i]);
+  edges.forEach(e=>{e.I=(volt[e.a]-volt[e.b])/e.R;});
+  const Ibat=(VB-volt.P)/RB;
+  const short=Ibat>4;
+  const lamps={};
+  ['A','B'].forEach(L=>{
+    const e=edges.find(x=>x.kind==='lamp'&&x.id===L);
+    if(!e){lamps[L]={in:false,b:0,on:false,I:0,V:0};return;}
+    const p=e.I*e.I*RL, b=p/PNOM;
+    lamps[L]={in:true,b,on:b>0.06,I:Math.abs(e.I),V:Math.abs(volt[e.a]-volt[e.b])};
+  });
+  return {edges,volt,Ibat,short,lamps};
+}
+const cfgNow=()=>({wires:S.wires,switchClosed:S.switchClosed,lampIn:{...S.lampIn}});
+function unionFind(wires,withSwitch){
+  const p={}; NODES.forEach(k=>p[k]=k);
+  const f=k=>p[k]===k?k:(p[k]=f(p[k]));
+  wires.forEach(w=>{p[f(w.a)]=f(w.b);});
+  if(withSwitch) p[f('S1')]=f('S2');
+  return f;
+}
+function classify(wires){
+  const base={wires,switchClosed:true,lampIn:{A:true,B:true}};
+  const s=simulate(base);
+  if(s.short) return 'korsleting';
+  const a=s.lamps.A.on,b=s.lamps.B.on;
+  if(a&&b){
+    const bStays=simulate({...base,lampIn:{A:false,B:true}}).lamps.B.on;
+    const aStays=simulate({...base,lampIn:{A:true,B:false}}).lamps.A.on;
+    if(aStays&&bStays) return 'paralel';
+    if(!aStays&&!bStays) return 'seri';
+    return 'campuran';
+  }
+  if(a||b) return 'satu';
+  return 'terbuka';
+}
+function switchControls(wires,L){
+  const c=simulate({wires,switchClosed:true,lampIn:{A:true,B:true}}).lamps[L].on;
+  const o=simulate({wires,switchClosed:false,lampIn:{A:true,B:true}}).lamps[L].on;
+  return c&&!o;
+}
+const deg=(w,k)=>w.filter(x=>x.a===k||x.b===k).length;
+function whyOff(L,w,lampIn={A:true,B:true}){
+  const [t1,t2]=L==='A'?['A1','A2']:['B1','B2'];
+  const lonely=[t1,t2].filter(k=>deg(w,k)===0);
+  if(lonely.length) return [`Lampu ${L} padam: terminal ${lonely.join(' dan ')} belum disambung kabel, sehingga jalur Lampu ${L} masih terbuka.`];
+  const uf=unionFind(w,true);
+  if(uf(t1)===uf(t2)) return [`Lampu ${L} “dilewati” kabel: ${t1} dan ${t2} tersambung langsung tanpa hambatan, jadi arus memilih jalan pintas dan Lampu ${L} padam.`];
+  const adj={}; NODES.forEach(k=>adj[k]=[]);
+  const add=(a,b)=>{adj[a].push(b);adj[b].push(a);};
+  w.forEach(x=>add(x.a,x.b)); add('S1','S2');
+  const other=L==='A'?'B':'A'; if(lampIn[other]) add(other+'1',other+'2');
+  const reach=s=>{const seen=new Set([s]);const q=[s];while(q.length){const u=q.shift();adj[u].forEach(v=>{if(!seen.has(v)){seen.add(v);q.push(v);}});}return seen;};
+  const rP=reach('P'),rN=reach('N');
+  const ok=(rP.has(t1)&&rN.has(t2))||(rP.has(t2)&&rN.has(t1));
+  const out=[];
+  if(!ok){
+    const toP=[t1,t2].some(k=>rP.has(k)), toN=[t1,t2].some(k=>rN.has(k));
+    if(!toP) out.push(`Lampu ${L} belum terhubung ke kutub + baterai (melalui sakelar atau kabel).`);
+    if(!toN) out.push(`Lampu ${L} belum punya jalan kembali ke kutub − baterai.`);
+    if(toP&&toN) out.push(`Kedua ujung Lampu ${L} tersambung ke sisi yang sama, sehingga tidak ada beda tegangan pada lampu.`);
+  } else out.push(`Lampu ${L} padam karena arus tidak melewatinya. Periksa urutan sambungan di sekitar ${t1} dan ${t2}.`);
+  return out;
+}
+function switchMsg(w,L){
+  if(deg(w,'S1')===0||deg(w,'S2')===0) return 'Sakelar belum dipasang dalam rangkaian: sambungkan S1 dan S2 ke jalur arus (misalnya + → S1 dan S2 → lampu).';
+  return `Lampu ${L} tetap menyala walaupun sakelar terbuka. Artinya sakelar tidak berada di jalur arus Lampu ${L}. Pindahkan sakelar ke jalur utama, dekat baterai.`;
+}
+function checkCircuit(kind){
+  const w=S.wires; const sc=simulate({wires:w,switchClosed:true,lampIn:{A:true,B:true}});
+  if(sc.short) return {ok:false,msgs:['Terjadi korsleting saat sakelar ditutup: kutub + dan − tersambung tanpa melewati lampu. Cari kabel “jalan pintas” lalu hapus.']};
+  if(kind==='m1'){
+    if(!sc.lamps.A.on) return {ok:false,msgs:whyOff('A',w)};
+    if(!switchControls(w,'A')) return {ok:false,msgs:[switchMsg(w,'A')]};
+    return {ok:true,msgs:sc.lamps.B.on?['Catatan: Lampu B ikut menyala. Itu boleh, tetapi misi ini cukup dengan Lampu A.']:[]};
+  }
+  const off=['A','B'].filter(L=>!sc.lamps[L].on);
+  if(off.length){const m=[];off.forEach(L=>m.push(...whyOff(L,w)));return {ok:false,msgs:m};}
+  const t=classify(w);
+  if(t!==kind){
+    if(kind==='seri') return {ok:false,msgs:[t==='paralel'
+      ?'Rangkaianmu ternyata PARALEL: setiap lampu punya jalurnya sendiri. Misi ini meminta SERI: Lampu A dan B harus berada dalam SATU jalur berurutan (… → A1, A2 → B1, B2 → …).'
+      :'Rangkaianmu belum murni seri. Pastikan arus keluar dari Lampu A langsung masuk ke Lampu B, tanpa cabang.']};
+    return {ok:false,msgs:[t==='seri'
+      ?'Rangkaianmu masih SERI: arus melewati Lampu A dulu baru Lampu B. Untuk PARALEL, satukan A1 dan B1 pada titik yang sama, lalu A2 dan B2 pada titik yang sama.'
+      :'Rangkaianmu campuran: melepas satu lampu memengaruhi lampu lain secara tidak seimbang. Buat dua cabang yang sama-sama terhubung ke kedua kutub baterai.']};
+  }
+  const nc=['A','B'].filter(L=>!switchControls(w,L));
+  if(nc.length){
+    if(deg(w,'S1')===0||deg(w,'S2')===0) return {ok:false,msgs:['Sakelar belum dipasang. Letakkan sakelar di jalur utama, sebelum titik percabangan.']};
+    return {ok:false,msgs:[nc.length===2?'Kedua lampu tetap menyala walau sakelar terbuka: sakelar tidak berada di jalur arus.':
+      `Sakelar hanya mengendalikan sebagian rangkaian: Lampu ${nc[0]} tetap menyala saat sakelar terbuka. Letakkan sakelar di jalur utama (antara baterai dan titik percabangan) agar mengendalikan kedua lampu.`]};
+  }
+  return {ok:true,msgs:[]};
+}
+
+/* ---------------- EFEK SUARA (WebAudio) ---------------- */
+const SFX={ctx:null,on:true,
+  ac(){if(!this.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;this.ctx=new C();}
+    if(this.ctx.state==='suspended')this.ctx.resume();return this.ctx;},
+  tone(f,d=.12,type='sine',v=.15,f2=null,delay=0){if(!this.on)return;const c=this.ac();if(!c)return;
+    const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+    if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);
+    g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05);},
+  noise(d=.3,v=.12,delay=0,fq=2000){if(!this.on)return;const c=this.ac();if(!c)return;const t=c.currentTime+delay;
+    const buf=c.createBuffer(1,Math.max(1,c.sampleRate*d),c.sampleRate),da=buf.getChannelData(0);for(let i=0;i<da.length;i++)da[i]=Math.random()*2-1;
+    const s=c.createBufferSource();s.buffer=buf;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=fq;const g=c.createGain();
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f).connect(g).connect(c.destination);s.start(t);},
+  click(){this.tone(880,.06,'triangle',.12)},
+  pick(){this.tone(620,.08,'sine',.12,900)},
+  connect(){this.tone(520,.07,'square',.06);this.tone(1040,.12,'triangle',.11,null,.05);this.noise(.04,.12,0,4000)},
+  del(){this.tone(520,.2,'sawtooth',.07,150)},
+  sw(){this.noise(.05,.3,0,3200);this.tone(170,.07,'square',.09)},
+  lampOn(){this.tone(660,.3,'sine',.08,990);this.tone(1320,.25,'sine',.03,null,.08)},
+  pop(){this.tone(380,.12,'triangle',.12,760);this.noise(.06,.1,0,2500)},
+  buzz(){this.tone(110,.55,'sawtooth',.12);this.tone(117,.55,'square',.05);this.noise(.5,.12,0,1400)},
+  good(){[523,659,784].forEach((f,i)=>this.tone(f,.2,'triangle',.13,null,i*.09))},
+  bad(){this.tone(311,.18,'square',.07);this.tone(233,.32,'square',.07,null,.16)},
+  fanfare(){[523,659,784,1047,784,1047].forEach((f,i)=>this.tone(f,.24,'triangle',.13,null,i*.12))},
+  tick(){this.tone(1500,.03,'sine',.05)},
+  whoosh(){this.noise(.35,.08,0,900)}
+};
+
+/* ---------------- PEMANDU SUARA ---------------- */
+const VOICE={on:true,last:'',voice:null,
+  init(){if(!('speechSynthesis' in window))return;const pick=()=>{const v=speechSynthesis.getVoices();this.voice=v.find(x=>/id[-_]ID/i.test(x.lang))||v.find(x=>/^id/i.test(x.lang))||null;};pick();speechSynthesis.onvoiceschanged=pick;},
+  say(t){this.last=t;$('#capText').textContent=t;
+    if(!this.on||!('speechSynthesis' in window))return;
+    try{speechSynthesis.cancel();
+      const clean=t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/gu,'').replace(/\+/g,' plus ').replace(/−/g,' minus ').replace(/→/g,', ke ');
+      const u=new SpeechSynthesisUtterance(clean);u.lang='id-ID';if(this.voice)u.voice=this.voice;u.rate=1.02;speechSynthesis.speak(u);}catch(e){}
+  }
+};
+VOICE.init();
+
+/* ---------------- UTIL UI ---------------- */
+let toastT=null;
+function toast(msg,ms=2600){const t=$('#toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms);}
+function openModal(html){$('#modalBox').innerHTML=html;$('#modal').classList.add('show');$('#modalBox').scrollTop=0;}
+function closeModal(){$('#modal').classList.remove('show');}
+const tName=k=>TNAME[k];
+
+/* =========================================================
+   TAMPILAN 3D (Three.js)
+   ========================================================= */
+let THREE=null; const R3={ok:false,term:{},wires:{},labels:[],bulbs:{},pick:[],cam:{theta:0,phi:.92,r:11.5,tt:0,tp:.92,tr:11.5}};
+async function init3D(){
+  if(R3.loading||R3.ok)return;R3.loading=true;
+  try{ THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
+  catch(e){ show2DOnly('Tampilan 3D tidak dapat dimuat (periksa koneksi internet). Kamu tetap bisa bermain penuh melalui Diagram Rangkaian 2D di sebelah kanan.'); return; }
+  try{ build3D(); R3.ok=true; refresh(); }
+  catch(e){ console.error(e); show2DOnly('Perangkat ini belum mendukung WebGL. Gunakan Diagram Rangkaian 2D di sebelah kanan.'); }
+}
+function show2DOnly(msg){const n=$('#no3d');n.classList.remove('hidden');n.innerHTML=`<div>🧩<br>${msg}</div>`;$('#dpad').classList.add('hidden');$('#zoomPad').classList.add('hidden');}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
+function build3D(){
+  const host=$('#three');
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+  host.appendChild(renderer.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0xdbeafe);scene.fog=new THREE.Fog(0xdbeafe,20,42);
+  const camera=new THREE.PerspectiveCamera(42,1,.1,100);
+  Object.assign(R3,{renderer,scene,camera,raycaster:new THREE.Raycaster(),target:new THREE.Vector3(.2,.2,-.1)});
+  scene.add(new THREE.HemisphereLight(0xffffff,0x94a3b8,1.7));
+  const dl=new THREE.DirectionalLight(0xffffff,2.3);dl.position.set(4,10,7);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);
+  Object.assign(dl.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:1,far:30});dl.shadow.bias=-.0008;scene.add(dl);
+  // lantai & dinding
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0xe2e8f0,roughness:.95}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=-3.4;floor.receiveShadow=true;scene.add(floor);
+  const wallTex=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#fef3c7';g.fillRect(0,0,w,h);g.fillStyle='#fde68a';for(let x=8;x<w;x+=24)for(let y=8;y<h;y+=24){g.beginPath();g.arc(x,y,3,0,7);g.fill();}});
+  const wall=new THREE.Mesh(new THREE.PlaneGeometry(30,12),new THREE.MeshStandardMaterial({map:wallTex,roughness:1}));wall.position.set(0,2,-9);scene.add(wall);
+  // meja kayu
+  const wood=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#c08552';g.fillRect(0,0,w,h);for(let i=0;i<90;i++){g.strokeStyle=`rgba(90,50,20,${Math.random()*.18})`;g.lineWidth=1+Math.random()*3;g.beginPath();const y=Math.random()*h;g.moveTo(0,y);g.bezierCurveTo(w*.3,y+Math.random()*20-10,w*.6,y+Math.random()*20-10,w,y+Math.random()*16-8);g.stroke();}});
+  const top=new THREE.Mesh(new THREE.BoxGeometry(10.4,.36,7.2),new THREE.MeshStandardMaterial({map:wood,roughness:.7}));top.position.y=-.18;top.receiveShadow=true;top.castShadow=true;scene.add(top);
+  const legM=new THREE.MeshStandardMaterial({color:0x7c4a26,roughness:.7});
+  [[-4.8,-3.2],[4.8,-3.2],[-4.8,3.2],[4.8,3.2]].forEach(([x,z])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.35,3.1,.35),legM);l.position.set(x,-1.9,z);l.castShadow=true;scene.add(l);});
+  // alas kerja bergrid
+  const matTex=canvasTex(1024,700,(g,w,h)=>{g.fillStyle='#0f766e';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;
+    for(let x=0;x<w;x+=34){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}for(let y=0;y<h;y+=34){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
+    g.fillStyle='rgba(255,255,255,.22)';g.font='bold 34px Segoe UI, sans-serif';g.fillText('BENGKEL LAMPU VIRTUAL',24,h-26);});
+  const mat=new THREE.Mesh(new THREE.PlaneGeometry(9.6,6.6),new THREE.MeshStandardMaterial({map:matTex,roughness:.9}));mat.rotation.x=-Math.PI/2;mat.position.y=.004;mat.receiveShadow=true;scene.add(mat);
+
+  const metal=new THREE.MeshStandardMaterial({color:0xd4a72c,metalness:.85,roughness:.3});
+  const steel=new THREE.MeshStandardMaterial({color:0xcbd5e1,metalness:.8,roughness:.3});
+  const add=(geo,mtl,x,y,z,parent=scene)=>{const m=new THREE.Mesh(geo,mtl);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
+
+  // ---- BATERAI ----
+  const bx=.6,bz=1.9;
+  add(new THREE.BoxGeometry(2.7,.22,1.0),new THREE.MeshStandardMaterial({color:0x334155,roughness:.6}),bx,.11,bz);
+  const batMat=new THREE.MeshStandardMaterial({color:0x1d4ed8,roughness:.35,metalness:.2,emissive:0xff0000,emissiveIntensity:0});
+  const goldMat=new THREE.MeshStandardMaterial({color:0xfbbf24,roughness:.3,metalness:.6,emissive:0xff0000,emissiveIntensity:0});
+  const body=add(new THREE.CylinderGeometry(.4,.4,1.2,32),batMat,.35,.62,bz);body.rotation.z=Math.PI/2;
+  const gold=add(new THREE.CylinderGeometry(.4,.4,.45,32),goldMat,1.17,.62,bz);gold.rotation.z=Math.PI/2;
+  const nub=add(new THREE.CylinderGeometry(.14,.14,.14,20),steel,1.46,.62,bz);nub.rotation.z=Math.PI/2;
+  const capN=add(new THREE.CylinderGeometry(.38,.38,.06,32),steel,-.27,.62,bz);capN.rotation.z=Math.PI/2;
+  add(new THREE.BoxGeometry(.1,.7,.5),steel,-.36,.45,bz);add(new THREE.BoxGeometry(.1,.7,.5),steel,1.56,.45,bz);
+  add(new THREE.BoxGeometry(.3,.06,.16),metal,-.45,.25,bz);add(new THREE.BoxGeometry(.25,.06,.16),metal,1.65,.25,bz);
+  R3.bat={batMat,goldMat};
+
+  // ---- SAKELAR ----
+  const sx=-2.5;
+  add(new THREE.BoxGeometry(1.0,.2,2.3),new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:.5}),sx,.1,.2);
+  const s2z=to3('S2').z,s1z=to3('S1').z;
+  add(new THREE.BoxGeometry(.12,.35,.3),metal,-2.32,.37,s2z);   // engsel
+  add(new THREE.BoxGeometry(.3,.12,.3),metal,-2.32,.26,s1z);    // klip kontak
+  add(new THREE.BoxGeometry(.4,.05,.12),metal,-2.52,.22,s2z);add(new THREE.BoxGeometry(.4,.05,.12),metal,-2.52,.22,s1z);
+  const pivot=new THREE.Group();pivot.position.set(-2.32,.42,s2z);scene.add(pivot);
+  const lever=add(new THREE.BoxGeometry(.1,.07,1.65),metal,0,0,.82,pivot);
+  const knob=add(new THREE.CylinderGeometry(.1,.1,.45,16),new THREE.MeshStandardMaterial({color:0xdc2626,roughness:.4}),0,.2,1.55,pivot);
+  [lever,knob].forEach(m=>{m.userData={type:'switch'};R3.pick.push(m);});
+  R3.lever={pivot,angle:-.9};pivot.rotation.x=-.9;
+
+  // ---- LAMPU ----
+  const mkLamp=(L,cx,cz)=>{
+    add(new THREE.BoxGeometry(1.7,.25,.9),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.5}),cx,.125,cz);
+    add(new THREE.CylinderGeometry(.22,.24,.3,24),steel,cx,.4,cz);
+    add(new THREE.BoxGeometry(.5,.05,.12),metal,cx-.5,.27,cz);add(new THREE.BoxGeometry(.5,.05,.12),metal,cx+.5,.27,cz);
+    const grp=new THREE.Group();grp.position.set(cx,.55,cz);scene.add(grp);
+    add(new THREE.CylinderGeometry(.16,.16,.28,20),new THREE.MeshStandardMaterial({color:0xa3a3a3,metalness:.9,roughness:.25}),0,.12,0,grp);
+    const glassMat=new THREE.MeshStandardMaterial({color:0xfffbeb,transparent:true,opacity:.42,roughness:.08,emissive:0xffd54a,emissiveIntensity:0,depthWrite:false});
+    const glass=add(new THREE.SphereGeometry(.38,32,24),glassMat,0,.58,0,grp);glass.castShadow=false;
+    const filMat=new THREE.MeshStandardMaterial({color:0x78350f,emissive:0xff9a1f,emissiveIntensity:.05});
+    const fil=add(new THREE.TorusGeometry(.1,.018,8,24),filMat,0,.6,0,grp);
+    add(new THREE.CylinderGeometry(.012,.012,.3,6),new THREE.MeshStandardMaterial({color:0x475569}),-.08,.42,0,grp);
+    add(new THREE.CylinderGeometry(.012,.012,.3,6),new THREE.MeshStandardMaterial({color:0x475569}),.08,.42,0,grp);
+    const haloMat=new THREE.MeshBasicMaterial({color:0xffe066,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+    const halo=new THREE.Mesh(new THREE.SphereGeometry(.75,24,16),haloMat);halo.position.y=.58;grp.add(halo);
+    const light=new THREE.PointLight(0xffd27a,0,5,2);light.position.y=.6;grp.add(light);
+    glass.userData={type:'bulb',L};R3.pick.push(glass);
+    R3.bulbs[L]={grp,glassMat,filMat,haloMat,light,cx,cz,b:0,pos:new THREE.Vector3(cx,.55,cz),rot:0};
+  };
+  mkLamp('A',(to3('A1').x+to3('A2').x)/2,to3('A1').z);
+  mkLamp('B',(to3('B1').x+to3('B2').x)/2,to3('B1').z);
+
+  // ---- TERMINAL ----
+  const pickMat=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});
+  NODES.forEach(k=>{
+    const {x,z}=to3(k);
+    add(new THREE.CylinderGeometry(.2,.24,.2,20),new THREE.MeshStandardMaterial({color:0x1f2937,roughness:.6}),x,.1,z);
+    add(new THREE.CylinderGeometry(.09,.11,.45,16),metal,x,.42,z);
+    const capMat=new THREE.MeshStandardMaterial({color:TCOL[TCOMP[k]],roughness:.35,metalness:.1,emissive:0xffffff,emissiveIntensity:0});
+    const cap=add(new THREE.SphereGeometry(.17,24,16),capMat,x,.68,z);
+    const hit=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),pickMat);hit.position.set(x,.65,z);hit.userData={type:'term',key:k};scene.add(hit);R3.pick.push(hit);
+    R3.term[k]={cap,capMat,top:new THREE.Vector3(x,.72,z)};
+    addLabel(TNAME[k],'l3 t-'+TCOMP[k],new THREE.Vector3(x,1.15,z));
+  });
+  addLabel('🔋 Baterai 3 V','l3 comp',new THREE.Vector3(bx,1.25,bz+.2));
+  addLabel('Sakelar','l3 comp',new THREE.Vector3(sx,1.05,.2));
+  addLabel('💡 Lampu A','l3 comp',new THREE.Vector3(R3.bulbs.A.cx,1.75,R3.bulbs.A.cz));
+  addLabel('💡 Lampu B','l3 comp',new THREE.Vector3(R3.bulbs.B.cx,1.75,R3.bulbs.B.cz));
+  R3.shortLbl=addLabel('⚡ KORSLETING','l3 warn',new THREE.Vector3(bx,1.8,bz));R3.shortLbl.el.style.display='none';
+  // garis karet (kabel sementara)
+  const rg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+  R3.rubber=new THREE.Line(rg,new THREE.LineBasicMaterial({color:0xfacc15}));R3.rubber.visible=false;scene.add(R3.rubber);
+  R3.plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.72);
+  R3.dotGeo=new THREE.SphereGeometry(.065,10,8);
+  // ukuran
+  const ro=new ResizeObserver(resize3D);ro.observe($('#stage'));resize3D();
+  // input kanvas
+  const cv=renderer.domElement;
+  cv.addEventListener('pointerdown',onCanvasDown);
+  cv.addEventListener('wheel',e=>{e.preventDefault();camZoom(e.deltaY>0?1:-1);},{passive:false});
+  cv.addEventListener('pointermove',e=>{if(drag||camDrag||e.pointerType!=='mouse')return;const h=pick3D(e.clientX,e.clientY);cv.style.cursor=h?'pointer':'grab';});
+  requestAnimationFrame(loop3D);
+}
+function addLabel(text,cls,pos){const el=document.createElement('div');el.className=cls;el.textContent=text;$('#labels').appendChild(el);const o={el,pos};R3.labels.push(o);return o;}
+function resize3D(){if(!R3.renderer)return;const st=$('#stage');const w=st.clientWidth,h=st.clientHeight;if(!w||!h)return;
+  R3.renderer.setSize(w,h,false);R3.camera.aspect=w/h;R3.camera.updateProjectionMatrix();R3.aspectBoost=w/h<1.25?1.25/(w/h):1;}
+function pick3D(cx,cy){
+  if(!R3.ok)return null;const r=R3.renderer.domElement.getBoundingClientRect();
+  if(cx<r.left||cx>r.right||cy<r.top||cy>r.bottom)return null;
+  const v=new THREE.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);
+  R3.raycaster.setFromCamera(v,R3.camera);
+  const hits=R3.raycaster.intersectObjects(R3.pick,false);
+  // terminal diprioritaskan
+  const t=hits.find(h=>h.object.userData.type==='term');if(t)return t.object.userData;
+  return hits.length?hits[0].object.userData:null;
+}
+function worldAtScreen(cx,cy){
+  const r=R3.renderer.domElement.getBoundingClientRect();const v=new THREE.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);
+  R3.raycaster.setFromCamera(v,R3.camera);const p=new THREE.Vector3();return R3.raycaster.ray.intersectPlane(R3.plane,p)?p:null;
+}
+function wireCurve(a,b,off){
+  const p1=R3.term[a].top.clone(),p2=R3.term[b].top.clone();const d=p1.distanceTo(p2);
+  const lift=.45+d*.16;const dir=new THREE.Vector3().subVectors(p2,p1).normalize();const side=new THREE.Vector3(-dir.z,0,dir.x).multiplyScalar(off);
+  const c1=p1.clone().lerp(p2,.25).add(new THREE.Vector3(0,lift,0)).add(side);const c2=p1.clone().lerp(p2,.75).add(new THREE.Vector3(0,lift,0)).add(side);
+  return new THREE.CubicBezierCurve3(p1,c1,c2,p2);
+}
+function sync3DWires(){
+  if(!R3.ok)return;
+  const ids=new Set(S.wires.map(w=>w.id));
+  Object.keys(R3.wires).forEach(id=>{if(!ids.has(+id)){const o=R3.wires[id];R3.scene.remove(o.grp);o.grp.traverse(m=>{if(m.geometry&&m.geometry!==R3.dotGeo)m.geometry.dispose();});R3.pick=R3.pick.filter(p=>p!==o.hit);o.lbl.el.remove();R3.labels=R3.labels.filter(l=>l!==o.lbl);delete R3.wires[id];}});
+  S.wires.forEach((w,i)=>{
+    if(R3.wires[w.id])return;
+    const off=((w.id%3)-1)*.28;const curve=wireCurve(w.a,w.b,off);const grp=new THREE.Group();
+    const mat=new THREE.MeshStandardMaterial({color:w.color,roughness:.45,emissive:new THREE.Color(w.color),emissiveIntensity:0,transparent:true,opacity:1});
+    const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,48,.06,10,false),mat);tube.castShadow=true;grp.add(tube);
+    [curve.getPoint(0),curve.getPoint(1)].forEach(p=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.18,12),new THREE.MeshStandardMaterial({color:w.color,roughness:.4}));c.position.copy(p).add(new THREE.Vector3(0,.08,0));grp.add(c);});
+    const hit=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.2,6,false),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.userData={type:'wire',id:w.id};grp.add(hit);R3.pick.push(hit);
+    const dots=[];for(let j=0;j<4;j++){const d=new THREE.Mesh(R3.dotGeo,new THREE.MeshBasicMaterial({color:0xfff59d}));d.visible=false;grp.add(d);dots.push({m:d,t:j/4});}
+    R3.scene.add(grp);
+    const lbl=addLabel('','l3 wn',curve.getPoint(.5).add(new THREE.Vector3(0,.22,0)));lbl.el.style.background=w.color;
+    R3.wires[w.id]={grp,mat,hit,curve,dots,lbl,I:0};
+  });
+  S.wires.forEach((w,i)=>{const o=R3.wires[w.id];if(o)o.lbl.el.textContent=i+1;});
+}
+// kamera
+const camDelta={left:[-.25,0,0],right:[.25,0,0],up:[0,-.12,0],down:[0,.12,0]};
+function camMove(k){const c=R3.cam;
+  if(k==='zin')return camZoom(-1);if(k==='zout')return camZoom(1);
+  if(k==='reset'){c.tt=0;c.tp=.92;c.tr=11.5;return;}
+  if(k==='top'){c.tt=0;c.tp=.12;c.tr=12;markCam();return;}
+  const d=camDelta[k];if(!d)return;c.tt+=d[0];c.tp=clamp(c.tp+d[1],.12,1.35);markCam();}
+function camZoom(s){R3.cam.tr=clamp(R3.cam.tr+s*1.0,6,18);markCam();}
+function markCam(){S.camMoved=true;if(S.phase==='practice')practiceCheck();}
+let camDrag=null;
+function loop3D(now){
+  requestAnimationFrame(loop3D);
+  const c=R3.cam;c.theta+=(c.tt-c.theta)*.15;c.phi+=(c.tp-c.phi)*.15;c.r+=(c.tr-c.r)*.15;
+  const r=c.r*(R3.aspectBoost||1);const t=R3.target;
+  R3.camera.position.set(t.x+r*Math.sin(c.phi)*Math.sin(c.theta),t.y+r*Math.cos(c.phi),t.z+r*Math.sin(c.phi)*Math.cos(c.theta));
+  R3.camera.lookAt(t);
+  // sakelar
+  const ta=S.switchClosed?0:-.9;R3.lever.angle+=(ta-R3.lever.angle)*.2;R3.lever.pivot.rotation.x=R3.lever.angle;
+  // lampu
+  const sim=S.sim;const pulse=.5+.5*Math.sin(now/180);
+  ['A','B'].forEach(L=>{const o=R3.bulbs[L];const tb=sim?Math.min(1.2,sim.lamps[L].b):0;const on=sim&&sim.lamps[L].on;
+    o.b+=((on?tb:0)-o.b)*.12;
+    const inP=S.lampIn[L];const tp=inP?new THREE.Vector3(o.cx,.55,o.cz):new THREE.Vector3(o.cx+.55,.36,o.cz+.75);
+    o.grp.position.lerp(tp,.15);o.grp.rotation.z+=((inP?0:Math.PI/2)-o.grp.rotation.z)*.15;
+    o.glassMat.emissiveIntensity=o.b*1.7;o.filMat.emissiveIntensity=.05+o.b*5;o.haloMat.opacity=o.b*.38;o.light.intensity=o.b*7;
+    const tr=S.traceOn&&on;o.haloMat.color.set(tr?0xfff176:0xffe066);if(tr)o.haloMat.opacity=o.b*.38+.15*pulse;
+  });
+  // baterai korsleting
+  const sh=sim&&sim.short;R3.bat.batMat.emissiveIntensity=sh?.25+.55*pulse:0;R3.bat.goldMat.emissiveIntensity=sh?.2+.4*pulse:0;R3.shortLbl.el.style.display=sh?'':'none';
+  // terminal
+  NODES.forEach(k=>{const m=R3.term[k].capMat;let e=0,col=0xffffff;
+    if(S.selStart===k||(drag&&drag.from===k)){e=.85;col=0xfacc15;}else if(S.hoverTerm===k){e=.6;col=0x22d3ee;}else if(S.helpTerms&&S.helpTerms.includes(k)){e=.25+.6*pulse;col=0xf97316;}
+    m.emissive.setHex(col);m.emissiveIntensity=e;R3.term[k].cap.scale.setScalar(e>0?1.25:1);});
+  // kabel: arus & sorotan
+  const act=activeWireSet();
+  S.wires.forEach(w=>{const o=R3.wires[w.id];if(!o)return;
+    const I=o.I;const flowing=Math.abs(I)>.01;
+    if(S.selWire===w.id){o.mat.emissive.setHex(0xffffff);o.mat.emissiveIntensity=.55;}
+    else if(S.traceOn&&act.has(w.id)){o.mat.emissive.set(w.color);o.mat.emissiveIntensity=.35+.6*pulse;}
+    else o.mat.emissiveIntensity=0;
+    o.mat.opacity=(S.traceOn&&!act.has(w.id))?.3:1;
+    const spd=sh?.03:clamp(Math.abs(I),.05,.8)*.012*(S.traceOn?1.6:1);
+    o.dots.forEach(d=>{d.m.visible=flowing;if(!flowing)return;d.t=(d.t+(I>0?spd:-spd)+1)%1;d.m.position.copy(o.curve.getPoint(d.t));d.m.material.color.setHex(sh?0xff5252:0xfff59d);});
+  });
+  // kabel karet
+  R3.renderer.render(R3.scene,R3.camera);
+  // label HTML
+  const st=$('#stage');const W=st.clientWidth,H=st.clientHeight;const v=new THREE.Vector3();
+  R3.labels.forEach(l=>{v.copy(l.pos).project(R3.camera);if(v.z>1){l.el.style.visibility='hidden';return;}
+    l.el.style.visibility='visible';l.el.style.transform=`translate(-50%,-50%) translate(${(v.x+1)/2*W}px,${(1-v.y)/2*H}px)`;});
+}
+function activeWireSet(){const s=new Set();if(!S.sim)return s;S.sim.edges.forEach(e=>{if(e.kind==='wire'&&Math.abs(e.I)>.01)s.add(e.id);});return s;}
+
+/* =========================================================
+   DIAGRAM 2D (SVG)
+   ========================================================= */
+function qPoint(p0,c,p2,t){return [(1-t)*(1-t)*p0[0]+2*(1-t)*t*c[0]+t*t*p2[0],(1-t)*(1-t)*p0[1]+2*(1-t)*t*c[1]+t*t*p2[1]];}
+function wireCtl(w){const p1=T2D[w.a],p2=T2D[w.b];const mx=(p1[0]+p2[0])/2,my=(p1[1]+p2[1])/2;const dx=p2[0]-p1[0],dy=p2[1]-p1[1];const L=Math.hypot(dx,dy)||1;
+  const off=(((w.id%3)-1)*40)+(L<200?-35:0);return [mx-dy/L*off,my+dx/L*off];}
+function render2D(){
+  const sim=S.sim;const act=activeWireSet();let h='';
+  // baterai
+  const sh=sim&&sim.short;
+  if(sh) h+=`<circle cx="510" cy="490" r="70" fill="#fecaca"><animate attributeName="r" values="55;75;55" dur=".6s" repeatCount="indefinite"/></circle>`;
+  h+=`<line x1="400" y1="490" x2="495" y2="490" class="lead"/><line x1="525" y1="490" x2="620" y2="490" class="lead"/>
+      <line x1="495" y1="468" x2="495" y2="512" class="plate thick"/><line x1="525" y1="452" x2="525" y2="528" class="plate"/>
+      <text x="545" y="460" class="pm">+</text><text x="474" y="460" class="pm">−</text>
+      <text x="510" y="560" class="clabel">Baterai 3 V</text>`;
+  // sakelar
+  h+=`<line x1="180" y1="240" x2="180" y2="278" class="lead"/><line x1="180" y1="362" x2="180" y2="400" class="lead"/>
+      <circle cx="180" cy="278" r="7" class="pivot"/><circle cx="180" cy="362" r="7" class="pivot"/>
+      ${S.switchClosed?'<line x1="180" y1="278" x2="180" y2="362" class="lever"/>':'<line x1="180" y1="278" x2="122" y2="350" class="lever"/>'}
+      <text x="88" y="300" class="clabel">Sakelar</text><text x="88" y="324" class="sublabel">${S.switchClosed?'tertutup':'terbuka'}</text>
+      <rect x="110" y="270" width="90" height="100" class="compHit" data-comp="switch"/>`;
+  // lampu
+  const lamp=(L,cx)=>{const st=sim?sim.lamps[L]:{b:0,on:false};const t1=L+'1',t2=L+'2';let s='';
+    s+=`<line x1="${T2D[t1][0]}" y1="120" x2="${cx-30}" y2="120" class="lead"/><line x1="${cx+30}" y1="120" x2="${T2D[t2][0]}" y2="120" class="lead"/>`;
+    if(S.lampIn[L]){
+      if(st.on) s+=`<circle cx="${cx}" cy="120" r="62" fill="url(#glow)" opacity="${clamp(st.b,.25,1)}"/>`;
+      s+=`<circle cx="${cx}" cy="120" r="30" class="lampC" style="fill:${st.on?(st.b<.5?'#fef08a':'#fde047'):'#fff'}"/>
+          <line x1="${cx-21}" y1="99" x2="${cx+21}" y2="141" class="lampX"/><line x1="${cx+21}" y1="99" x2="${cx-21}" y2="141" class="lampX"/>`;
+    } else s+=`<circle cx="${cx}" cy="120" r="30" class="lampRemoved"/><text x="${cx}" y="126" class="sublabel">dilepas</text>`;
+    s+=`<text x="${cx}" y="66" class="clabel">Lampu ${L}</text><text x="${cx}" y="180" class="sublabel">${!S.lampIn[L]?'':(st.on?(st.b<.5?'menyala redup':'menyala terang'):'padam')}</text>
+        <rect x="${cx-34}" y="86" width="68" height="68" class="compHit" data-comp="lamp${L}"/>`;return s;};
+  h+=lamp('A',370)+lamp('B',690);
+  // kabel
+  S.wires.forEach((w,i)=>{const p1=T2D[w.a],p2=T2D[w.b],c=wireCtl(w);const d=`M${p1[0]} ${p1[1]} Q${c[0]} ${c[1]} ${p2[0]} ${p2[1]}`;
+    let cls='wire';if(S.selWire===w.id)cls+=' sel';if(S.traceOn){cls+=act.has(w.id)?' flow':' dim';}
+    h+=`<path d="${d}" class="${cls}" stroke="${w.color}" data-wire="${w.id}"/><path d="${d}" class="wireHit" data-wire="${w.id}"/>`;
+    const m=qPoint(p1,c,p2,.5);h+=`<circle cx="${m[0]}" cy="${m[1]}" r="13" fill="${w.color}" stroke="#fff" stroke-width="3" data-wire="${w.id}" style="cursor:pointer"/><text x="${m[0]}" y="${m[1]}" class="badge">${i+1}</text>`;});
+  // terminal
+  NODES.forEach(k=>{const [x,y]=T2D[k];let cls='term';if(S.selStart===k)cls+=' selT';if(S.hoverTerm===k)cls+=' hov';if(S.helpTerms&&S.helpTerms.includes(k))cls+=' help';
+    h+=`<circle cx="${x}" cy="${y}" r="17" fill="${TCOL[TCOMP[k]]}" class="${cls}" data-tvis="${k}"/><text x="${x}" y="${y+1}" class="tl" style="font-size:${k.length>1?14:24}px">${TNAME[k]}</text>
+        <circle cx="${x}" cy="${y}" r="30" class="termHit" data-term="${k}"/>`;});
+  $('#g2d').innerHTML=h;
+}
+function setHover(k){if(S.hoverTerm===k)return;S.hoverTerm=k;$$('#diag [data-tvis]').forEach(el=>el.classList.toggle('hov',el.dataset.tvis===k));}
+
+/* ---------------- STATUS PANEL ---------------- */
+function lampText(l){if(!l.in)return 'Dilepas (padam)';return l.on?(l.b<.5?'Menyala redup':'Menyala terang'):'Padam';}
+function renderStatus(){
+  const sim=S.sim;if(!sim)return;
+  $('#lampStatus').innerHTML=['A','B'].map(L=>{const l=sim.lamps[L];const col=!l.in?'#e2e8f0':l.on?(l.b<.5?'#fef08a':'#fde047'):'#cbd5e1';
+    return `<div class="lampCard"><div class="lc1"><span class="bulbIc" style="background:${col};box-shadow:${l.on?'0 0 12px #facc15':'none'}"></span>Lampu ${L}</div>
+      <div style="font-weight:700">${lampText(l)}</div><div class="bar"><div style="width:${clamp(l.b,0,1)*100}%"></div></div>
+      <small>Tegangan ≈ ${l.V.toFixed(1).replace('.',',')} V · Arus ≈ ${l.I.toFixed(2).replace('.',',')} A</small></div>`;}).join('')+
+    `<div class="lampCard"><div class="lc1">${S.switchClosed?'🔒':'🔓'} Sakelar</div><div style="font-weight:700">${S.switchClosed?'Tertutup':'Terbuka'}</div></div>
+     <div class="lampCard"><div class="lc1">🧭 Jenis rangkaian</div><div style="font-weight:700">${S.showType?TYPE_LABEL[classify(S.wires)]:'<small>terlihat setelah pengujian</small>'}</div></div>`;
+  const info=[];
+  if(sim.short) info.push(`<div class="infoLine warn">⚡ Korsleting! Kutub + dan − tersambung tanpa lampu. Arus sangat besar, baterai cepat panas dan habis.</div>`);
+  const uf=unionFind(S.wires,S.switchClosed);
+  ['A','B'].forEach(L=>{if(S.lampIn[L]&&uf(L+'1')===uf(L+'2')&&deg(S.wires,L+'1')+deg(S.wires,L+'2')>0)info.push(`<div class="infoLine tip">↪ Lampu ${L} dilewati kabel (terhubung singkat), sehingga tidak akan menyala.</div>`);});
+  if(!S.switchClosed&&(sim.lamps.A.on||sim.lamps.B.on)&&!sim.short)info.push(`<div class="infoLine tip">💡 Ada lampu menyala padahal sakelar terbuka: sakelar belum berada di jalur arus lampu itu.</div>`);
+  if(sim.lamps.A.on||sim.lamps.B.on) info.push(`<div class="infoLine">✨ Titik kuning di kabel menunjukkan arah arus konvensional (dari + ke −).</div>`);
+  $('#statInfo').innerHTML=info.join('');
+}
+function renderWireList(){
+  const ul=$('#wireList');$('#wCount').textContent=S.wires.length+' kabel';
+  if(!S.wires.length){ul.innerHTML='<li style="color:var(--muted);cursor:default">Belum ada kabel. Ketuk satu terminal, lalu terminal lain.</li>';}
+  else ul.innerHTML=S.wires.map((w,i)=>`<li data-wl="${w.id}" class="${S.selWire===w.id?'sel':''}"><span class="wNum">${i+1}</span><span class="wSw" style="background:${w.color}"></span><b>${tName(w.a)} ↔ ${tName(w.b)}</b><small style="color:var(--muted)">(${w.cname})</small><span class="spacer"></span><button class="btn small ghost" data-wdel="${w.id}" title="Hapus kabel ${i+1}">🗑</button></li>`).join('');
+  $('#btnDelWire').disabled=!S.selWire||!canWire(true);
+}
+
+/* ---------------- REFRESH ---------------- */
+function refresh(){
+  S.sim=simulate(cfgNow());
+  const sim=S.sim;
+  // lacak perubahan arus per kabel untuk animasi 3D
+  if(R3.ok){sync3DWires();sim.edges.forEach(e=>{if(e.kind==='wire'&&R3.wires[e.id])R3.wires[e.id].I=e.I;});}
+  render2D();renderStatus();renderWireList();
+  // korsleting
+  const sw=$('#shortWarn');
+  if(sim.short){
+    sw.classList.remove('hidden');
+    sw.innerHTML='<b>⚡ Korsleting (hubungan singkat)!</b><br>Kutub + dan − baterai tersambung langsung lewat kabel/sakelar tanpa melewati lampu. Arus sangat besar mengalir, baterai panas dan cepat habis, lampu tidak menyala. Hapus kabel jalan pintasnya.';
+    if(!S.wasShort){SFX.buzz();S.stats.shorts++;VOICE.say('Awas, korsleting! Kutub plus dan minus baterai tersambung langsung tanpa melewati lampu. Arus sangat besar dan baterai menjadi panas. Hapus kabel jalan pintasnya.');}
+  } else sw.classList.add('hidden');
+  S.wasShort=sim.short;
+  ['A','B'].forEach(L=>{if(sim.lamps[L].on&&!S.prevOn[L])SFX.lampOn();S.prevOn[L]=sim.lamps[L].on;});
+  // selBadge
+  const sb=$('#selBadge');
+  if(S.selStart){sb.classList.remove('hidden');sb.textContent=`Terminal ${tName(S.selStart)} dipilih → ketuk terminal tujuan (Esc untuk batal)`;}
+  else if(S.selWire){const i=S.wires.findIndex(w=>w.id===S.selWire);sb.classList.remove('hidden');sb.textContent=`Kabel ${i+1} dipilih → tekan 🗑 Hapus Kabel (atau tombol Delete)`;}
+  else sb.classList.add('hidden');
+}
+
+/* =========================================================
+   INTERAKSI KABEL
+   ========================================================= */
+function canWire(silent){
+  if(S.phase==='build'||S.phase==='practice')return true;
+  if(!silent)toast(S.phase==='result'?'🔒 Kabel dikunci selama pengujian. Tekan <b>Lanjut</b>, atau <b>Ulangi Misi</b> untuk merakit ulang.':'🔒 Kabel belum bisa diubah sekarang.');
+  return false;
+}
+function connect(a,b){
+  if(a===b)return;
+  if(!canWire())return;
+  if(S.wires.some(w=>(w.a===a&&w.b===b)||(w.a===b&&w.b===a))){toast(`Kabel antara <b>${tName(a)}</b> dan <b>${tName(b)}</b> sudah ada.`);SFX.bad();return;}
+  if(S.wires.length>=14){toast('Kabel sudah terlalu banyak. Hapus yang tidak perlu.');return;}
+  const ci=S.colorIdx++%WCOL.length;
+  S.wires.push({id:S.nextId++,a,b,color:WCOL[ci],cname:WCOLN[ci]});
+  S.stats.wiresMade++;S.selStart=null;S.selWire=null;S.traceOn=false;
+  SFX.connect();toast(`🔌 Kabel ${S.wires.length} (${WCOLN[ci]}): <b>${tName(a)} ↔ ${tName(b)}</b>`);
+  refresh();if(S.phase==='practice')practiceCheck('wire');
+}
+function deleteWire(id){
+  if(!canWire())return;const i=S.wires.findIndex(w=>w.id===id);if(i<0)return;
+  S.wires.splice(i,1);S.stats.wiresDeleted++;if(S.selWire===id)S.selWire=null;S.traceOn=false;
+  SFX.del();toast(`🗑 Kabel ${i+1} dihapus.`);refresh();if(S.phase==='practice')practiceCheck('del');
+}
+function selectWire(id){if(S.selWire===id){S.selWire=null;}else{S.selWire=id;S.selStart=null;SFX.pick();}refresh();if(S.phase==='practice')practiceCheck('sel');}
+function termTap(k){
+  if(!canWire())return;
+  if(!S.selStart){S.selStart=k;S.selWire=null;SFX.click();}
+  else if(S.selStart===k){S.selStart=null;SFX.tick();}
+  else{const a=S.selStart;S.selStart=null;connect(a,k);return;}
+  refresh();
+}
+function nearestTerm(x,y,maxPx){
+  let best=null,bd=maxPx;
+  $$('#diag [data-term]').forEach(el=>{const r=el.getBoundingClientRect();if(!r.width)return;const d=Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2));if(d<bd){bd=d;best=el.dataset.term;}});
+  if(R3.ok){const cr=R3.renderer.domElement.getBoundingClientRect();if(x>=cr.left&&x<=cr.right&&y>=cr.top&&y<=cr.bottom){const v=new THREE.Vector3();
+    NODES.forEach(k=>{v.copy(R3.term[k].top).project(R3.camera);const sx=cr.left+(v.x+1)/2*cr.width,sy=cr.top+(1-v.y)/2*cr.height;const d=Math.hypot(x-sx,y-sy);if(d<bd){bd=d;best=k;}});}}
+  return best;
+}
+function termAtScreen(x,y,tol=26){
+  const el=document.elementFromPoint(x,y);
+  if(el){const t=el.closest&&el.closest('[data-term]');if(t)return t.dataset.term;
+    if(R3.ok&&el===R3.renderer.domElement){const h=pick3D(x,y);if(h&&h.type==='term')return h.key;}}
+  return nearestTerm(x,y,tol);
+}
+let drag=null;
+function termDown(k,e){if(!canWire())return;drag={from:k,sx:e.clientX,sy:e.clientY,moved:false};}
+function updateRubber(x,y){
+  if(!drag)return;
+  // 2D
+  const svg=$('#diag');const r=svg.getBoundingClientRect();let h='';
+  if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const pt=svg.createSVGPoint();pt.x=x;pt.y=y;const p=pt.matrixTransform(svg.getScreenCTM().inverse());const s=T2D[drag.from];
+    h=`<line x1="${s[0]}" y1="${s[1]}" x2="${p.x}" y2="${p.y}" stroke="#facc15" stroke-width="6" stroke-dasharray="10 8" stroke-linecap="round"/>`;}
+  $('#gTop').innerHTML=h;
+  // 3D
+  if(R3.ok){const p=worldAtScreen(x,y);if(p){const g=R3.rubber.geometry;g.setFromPoints([R3.term[drag.from].top,p]);R3.rubber.visible=true;}else R3.rubber.visible=false;}
+}
+function clearRubber(){$('#gTop').innerHTML='';if(R3.ok)R3.rubber.visible=false;}
+function onCanvasDown(e){
+  SFX.ac();const h=pick3D(e.clientX,e.clientY);
+  if(h&&h.type==='term'){e.preventDefault();termDown(h.key,e);return;}
+  if(h&&h.type==='wire'){selectWire(h.id);return;}
+  if(h&&h.type==='switch'){lockedMsg('switch');return;}
+  if(h&&h.type==='bulb'){lockedMsg('lamp');return;}
+  camDrag={x:e.clientX,y:e.clientY,t:R3.cam.tt,p:R3.cam.tp};R3.renderer.domElement.style.cursor='grabbing';
+}
+function lockedMsg(kind){
+  if(kind==='switch')toast('🔓 Sakelar dioperasikan saat pengujian. Rakit rangkaian, lalu tekan <b>🔬 Siap Uji</b>.');
+  else toast('💡 Lampu dilepas/dipasang otomatis pada pengujian “Lepas Lampu A”.');
+  SFX.tick();
+}
+document.addEventListener('pointermove',e=>{
+  if(drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>8)drag.moved=true;if(drag.moved){updateRubber(e.clientX,e.clientY);setHover(termAtScreen(e.clientX,e.clientY));}}
+  else if(camDrag){const c=R3.cam;c.tt=camDrag.t-(e.clientX-camDrag.x)*.008;c.tp=clamp(camDrag.p-(e.clientY-camDrag.y)*.006,.12,1.35);if(Math.abs(e.clientX-camDrag.x)+Math.abs(e.clientY-camDrag.y)>20)markCam();}
+});
+document.addEventListener('pointerup',e=>{
+  if(drag){const from=drag.from,moved=drag.moved;drag=null;clearRubber();setHover(null);
+    const k=termAtScreen(e.clientX,e.clientY);
+    if(moved&&k&&k!==from){S.selStart=null;connect(from,k);}
+    else if(!moved||k===from){termTap(from);}
+    else{toast('Lepaskan tepat di atas terminal tujuan.');refresh();}
+  }
+  if(camDrag){camDrag=null;if(R3.ok)R3.renderer.domElement.style.cursor='grab';}
+});
+// SVG
+$('#diag').addEventListener('pointerdown',e=>{SFX.ac();const t=e.target.closest('[data-term]');if(t){e.preventDefault();termDown(t.dataset.term,e);return;}
+  const w=e.target.closest('[data-wire]');if(w){selectWire(+w.dataset.wire);return;}
+  const c=e.target.closest('[data-comp]');if(c){lockedMsg(c.dataset.comp==='switch'?'switch':'lamp');}});
+$('#wireList').addEventListener('click',e=>{const d=e.target.closest('[data-wdel]');if(d){deleteWire(+d.dataset.wdel);return;}const li=e.target.closest('[data-wl]');if(li)selectWire(+li.dataset.wl);});
+$('#btnDelWire').addEventListener('click',()=>{if(S.selWire)deleteWire(S.selWire);});
+$('#btnClear').addEventListener('click',()=>{if(!canWire()||!S.wires.length)return;S.stats.wiresDeleted+=S.wires.length;S.wires=[];S.selWire=null;S.selStart=null;S.traceOn=false;SFX.whoosh();refresh();toast('🧹 Semua kabel dilepas.');});
+$$('[data-cam]').forEach(b=>b.addEventListener('click',()=>{if(R3.ok){camMove(b.dataset.cam);SFX.tick();}}));
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down','+':'zin','=':'zin','-':'zout'};
+  if(map[e.key]&&R3.ok&&$('#app').classList.contains('show')){e.preventDefault();camMove(map[e.key]);}
+  if((e.key==='Delete'||e.key==='Backspace')&&S.selWire){e.preventDefault();deleteWire(S.selWire);}
+  if(e.key==='Escape'){if($('#modal').classList.contains('show')&&!S.modalLocked)closeModal();S.selStart=null;S.selWire=null;refresh();}
+});
+
+/* =========================================================
+   ALUR MISI
+   ========================================================= */
+function totalUnits(){return MISSIONS.reduce((s,m)=>s+m.tests.length+1,0);}
+function doneUnits(){let u=0;MISSIONS.forEach((m,i)=>{if(S.missionDone[i])u+=m.tests.length+1;else if(i===S.mi)u+=S.unitsInMission||0;});return u;}
+function loadMission(i,isRestart){
+  const m=MISSIONS[i];S.mi=i;S.ti=0;S.phase='build';S.tested=false;S.traceOn=false;S.showType=false;S.unitsInMission=0;S.helpTerms=null;
+  S.wires=[];S.colorIdx=0;S.selStart=null;S.selWire=null;
+  m.preset.forEach(([a,b])=>{const ci=S.colorIdx++%WCOL.length;S.wires.push({id:S.nextId++,a,b,color:WCOL[ci],cname:WCOLN[ci]});});
+  S.switchClosed=false;S.lampIn={A:true,B:true};
+  $('#resultCard').innerHTML='';$('#traceBox').innerHTML='<small style="color:var(--muted)">Tekan “Telusuri Jalur” setelah pengujian untuk menyorot lintasan tertutup.</small>';
+  renderMission();refresh();
+  VOICE.say((isRestart?'Misi diulang. ':'')+m.intro);
+}
+function renderMission(){
+  const m=MISSIONS[S.mi];
+  $('#mTitle').textContent=`Misi ${S.mi+1}/4 · ${m.title}`;
+  $('#mGoal').textContent=m.goal;
+  const steps=[];
+  steps.push({t:S.mi===3?'Amati rangkaian yang sudah dirakit':'Rakit rangkaian dengan kabel',done:S.tested||S.ti>0});
+  m.tests.forEach((t,i)=>steps.push({t:`Prediksi & uji: ${t.label}`,done:i<S.ti||(i===S.ti&&S.phase==='result')}));
+  steps.push({t:'Jawab pertanyaan konsep',done:S.missionDone[S.mi]});
+  let curIdx=steps.findIndex(s=>!s.done);
+  $('#mSteps').innerHTML=steps.map((s,i)=>`<li class="${s.done?'done':''} ${i===curIdx?'cur':''}">${s.done?'✅':(i===curIdx?'👉':'⬜')} ${s.t}</li>`).join('');
+  $('#mCrit').innerHTML=m.criteria.map(c=>`<li>${c}</li>`).join('');
+  $('#mHint').innerHTML='💡 <b>Petunjuk:</b> '+(S.phase==='build'&&S.mi===3&&S.ti===1?'Cabang Lampu B masih terbuka. Bandingkan terminal A1–A2 dengan B1–B2 di Daftar Kabel: terminal mana yang belum punya kabel? Sambungkan ke titik yang sama dengan pasangannya di cabang A.':m.hint);
+  const tu=totalUnits(),du=doneUnits();$('#progBar').style.width=(du/tu*100)+'%';$('#progText').textContent=`Kemajuan: ${Math.round(du/tu*100)}% · Misi tuntas ${S.missionDone.filter(Boolean).length}/4`;
+  $('#chips').innerHTML=MISSIONS.map((mm,i)=>`<span class="chip ${S.missionDone[i]?'done':''} ${i===S.mi?'cur':''}">${S.missionDone[i]?'✔':i+1} ${mm.tag}</span>`).join('');
+  $('#btnTest').classList.toggle('hidden',S.phase!=='build');
+  $('#btnTest').textContent=S.ti>0&&S.mi===3?'🔬 Uji Setelah Diperbaiki':(S.tested?'🔬 Uji Lagi':'🔬 Siap Uji');
+  $('#btnNext').classList.toggle('hidden',S.phase!=='result');
+  $('#btnTrace').disabled=!S.tested;
+  const last=S.ti>=m.tests.length-1;
+  $('#btnNext').textContent=last?'📝 Pertanyaan Konsep':(m.tests[S.ti].fixAfter?'🔧 Perbaiki Rangkaian':'➡ Pengujian Berikutnya');
+  $('#btnRetry').disabled=S.phase==='predict';
+}
+function stateDesc(){return `Sakelar ${S.switchClosed?'tertutup':'terbuka'}; ${S.lampIn.A&&S.lampIn.B?'kedua lampu terpasang':(!S.lampIn.A?'Lampu A dilepas':'Lampu B dilepas')}`;}
+const ACT_DESC={close:'Sakelar akan <b>DITUTUP</b> 🔒.',open:'Sakelar akan <b>DIBUKA</b> 🔓.',removeA:'<b>Lampu A akan DILEPAS</b> dari dudukannya, sakelar tetap tertutup.'};
+let pred={};
+function openPredict(){
+  const m=MISSIONS[S.mi],t=m.tests[S.ti];pred={};S.phase='predict';renderMission();
+  S.modalLocked=true;
+  openModal(`<h2>🔮 Prediksi Dulu!</h2>
+   <p><b>Pengujian ${S.ti+1}: ${t.label}</b><br>${ACT_DESC[t.act]} Perhatikan rangkaian yang ada di meja, lalu tebak keadaan kedua lampu.</p>
+   <p style="font-size:.9rem;color:var(--muted)">Keadaan sekarang: ${stateDesc()}.</p>
+   ${['A','B'].map(L=>`<div class="predRow"><b>💡 Lampu ${L}</b><button class="pBtn" data-p="${L}:1">✨ Menyala</button><button class="pBtn" data-p="${L}:0">⚫ Padam</button></div>`).join('')}
+   <div class="btnRow" style="margin-top:12px"><button class="btn primary big" id="btnRun" disabled>⚡ Uji Sekarang</button><button class="btn ghost" id="btnPredCancel">Kembali</button></div>`);
+  VOICE.say(`Prediksi dulu. ${t.label}. Menurutmu, Lampu A dan Lampu B akan menyala atau padam?`);
+  $$('#modalBox [data-p]').forEach(b=>b.addEventListener('click',()=>{const [L,v]=b.dataset.p.split(':');pred[L]=v==='1';SFX.click();
+    $$(`#modalBox [data-p^="${L}:"]`).forEach(x=>x.classList.remove('sel','on','off'));b.classList.add('sel',v==='1'?'on':'off');
+    $('#btnRun').disabled=!('A' in pred&&'B' in pred);}));
+  $('#btnRun').addEventListener('click',()=>{S.modalLocked=false;closeModal();runTest();});
+  $('#btnPredCancel').addEventListener('click',()=>{S.modalLocked=false;closeModal();S.phase=S.ti>0&&!MISSIONS[S.mi].tests[S.ti-1].fixAfter?'result':'build';
+    if(S.phase==='result')S.ti--;renderMission();});
+}
+function explainLamp(L,act,t,type,sim){
+  if(act.on){let s=`Lampu ${L} menyala ${act.b<.5?'redup':'terang'} karena ada lintasan tertutup: dari kutub +, melewati Lampu ${L}, kembali ke kutub −.`;
+    if(t.act==='removeA'&&L==='B'&&type==='paralel')s+=' Lampu B berada di cabangnya sendiri, jadi tidak bergantung pada cabang Lampu A.';
+    if(type==='seri'&&S.lampIn.A&&S.lampIn.B)s+=' Pada seri, tegangan 3 V terbagi untuk dua lampu, sehingga nyalanya redup.';
+    return s;}
+  if(!S.lampIn[L])return `Lampu ${L} sudah dilepas dari dudukannya, sehingga tidak dapat menyala.`;
+  if(sim.short)return 'Terjadi korsleting: arus mengalir lewat jalan pintas tanpa lampu.';
+  if(!S.switchClosed)return `Sakelar terbuka memutus jalur, rangkaian menjadi terbuka, sehingga arus berhenti dan Lampu ${L} padam.`;
+  if(t.act==='removeA'&&type==='seri')return `Pada rangkaian seri hanya ada SATU jalur. Melepas Lampu A memutus jalur itu, sehingga Lampu ${L} ikut padam.`;
+  return whyOff(L,S.wires,S.lampIn)[0];
+}
+function runTest(){
+  const m=MISSIONS[S.mi],t=m.tests[S.ti];
+  S.phase='running';renderMission();
+  if(t.act==='close'){S.switchClosed=true;S.lampIn={A:true,B:true};SFX.sw();}
+  else if(t.act==='open'){S.switchClosed=false;SFX.sw();}
+  else if(t.act==='removeA'){S.lampIn.A=false;SFX.pop();}
+  S.traceOn=false;refresh();
+  setTimeout(()=>finishTest(t),900);
+}
+function finishTest(t){
+  const m=MISSIONS[S.mi];const sim=S.sim;const type=classify(S.wires);
+  S.tested=true;S.showType=true;
+  const actual={A:sim.lamps.A,B:sim.lamps.B};
+  const okA=pred.A===actual.A.on,okB=pred.B===actual.B.on;
+  S.stats.predTotal+=2;S.stats.predCorrect+=(okA?1:0)+(okB?1:0);
+  let chk={ok:true,msgs:[]};if(t.check)chk=checkCircuit(t.check);
+  const rec={misi:S.mi+1,mtitle:m.title,uji:t.label,jenis:TYPE_LABEL[type],sakelar:S.switchClosed?'Tertutup':'Terbuka',
+    lampu:S.lampIn.A&&S.lampIn.B?'A & B terpasang':(!S.lampIn.A?'A dilepas':'B dilepas'),
+    predA:pred.A?'Menyala':'Padam',predB:pred.B?'Menyala':'Padam',aktA:lampText(actual.A),aktB:lampText(actual.B),
+    benar:(okA?1:0)+(okB?1:0),ket:t.check?(chk.ok?'Rangkaian sesuai misi':'Rangkaian belum sesuai: '+chk.msgs[0]):(t.observe?'Pengamatan rangkaian rusak':'Pengamatan')};
+  S.records.push(rec);
+  const exA=explainLamp('A',actual.A,t,type,sim),exB=explainLamp('B',actual.B,t,type,sim);
+  let html=`<div class="resBox ${chk.ok?'ok':'fail'}"><b>Hasil Pengujian: ${t.label}</b>
+   <table class="resTbl"><tr><th></th><th>Prediksimu</th><th>Hasil</th><th></th></tr>
+   <tr><td><b>Lampu A</b></td><td>${rec.predA}</td><td>${rec.aktA}</td><td class="${okA?'ok-t':'bad-t'}">${okA?'✔':'✘'}</td></tr>
+   <tr><td><b>Lampu B</b></td><td>${rec.predB}</td><td>${rec.aktB}</td><td class="${okB?'ok-t':'bad-t'}">${okB?'✔':'✘'}</td></tr></table>
+   <div style="margin:4px 0"><b>Jenis rangkaian:</b> ${rec.jenis} · <b>Sakelar:</b> ${rec.sakelar}</div>`;
+  if(!okA||!okB){html+=`<div style="margin-top:6px"><b>🧠 Mengapa begitu?</b><ul style="margin:.2em 0;padding-left:1.1em">${!okA?`<li>${exA}</li>`:''}${!okB?`<li>${exB}</li>`:''}</ul></div>`;}
+  else html+=`<div class="ok-t" style="margin-top:4px">🎯 Prediksimu tepat!</div><div style="font-size:.85rem">${actual.A.on||actual.B.on?(actual.A.on?exA:exB):exA}</div>`;
+  if(t.check&&!chk.ok){S.stats.buildFail++;
+    html+=`<div style="margin-top:8px;padding:8px;border-radius:10px;background:#fee2e2"><b>🔧 Rangkaian belum memenuhi misi:</b><ul style="margin:.2em 0;padding-left:1.1em">${chk.msgs.map(x=>`<li>${x}</li>`).join('')}</ul>Perbaiki kabel, lalu tekan <b>Uji Lagi</b>. (Prediksi tetap dinilai, rakitan tidak mengurangi nilai konsep.)</div>`;}
+  else if(chk.msgs.length)html+=`<div style="margin-top:6px;font-size:.85rem">${chk.msgs.join(' ')}</div>`;
+  if(chk.ok)html+=`<div style="margin-top:6px;font-size:.85rem">🔦 Tekan <b>Telusuri Jalur</b> untuk menyorot lintasan tertutup.</div>`;
+  html+='</div>';
+  $('#resultCard').innerHTML=html;
+  $('#panel').classList.remove('collapsed');
+  const both=okA&&okB;
+  if(both)SFX.good();else SFX.bad();
+  let say=`Hasil: Lampu A ${lampText(actual.A).toLowerCase()}, Lampu B ${lampText(actual.B).toLowerCase()}. `+(both?'Prediksimu tepat! ':'Ada prediksi yang belum tepat. '+(!okA?exA:exB)+' ');
+  if(t.check&&!chk.ok){
+    say+='Rangkaian belum memenuhi misi. '+chk.msgs[0];
+    setTimeout(()=>{S.switchClosed=false;S.lampIn={A:true,B:true};S.phase='build';SFX.sw();refresh();renderMission();},1600);
+    S.phase='wait';
+  } else {S.phase='result';S.unitsInMission=S.ti+1;}
+  VOICE.say(say);renderMission();
+  $('#resultCard').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+$('#btnTest').addEventListener('click',()=>{if(S.phase!=='build')return;SFX.click();S.selStart=null;openPredict();});
+$('#btnNext').addEventListener('click',()=>{
+  if(S.phase!=='result')return;SFX.click();const m=MISSIONS[S.mi];const t=m.tests[S.ti];
+  if(S.ti>=m.tests.length-1){openQuiz();return;}
+  S.ti++;S.traceOn=false;
+  if(t.fixAfter){S.switchClosed=false;S.lampIn={A:true,B:true};S.phase='build';SFX.sw();refresh();renderMission();$('#resultCard').innerHTML='';
+    S.helpTerms=null;VOICE.say('Sekarang jadilah montir. Temukan terminal yang belum tersambung pada cabang Lampu B, tambahkan kabelnya, lalu tekan uji setelah diperbaiki.');return;}
+  openPredict();
+});
+$('#btnRetry').addEventListener('click',()=>{if(S.phase==='predict')return;S.stats.restarts++;SFX.whoosh();loadMission(S.mi,true);});
+$('#btnHelp').addEventListener('click',()=>{const m=MISSIONS[S.mi];S.stats.help++;S.helpTerms=m.helpTerms;SFX.tick();
+  const live=S.phase==='build'?diagnoseLive():'';
+  VOICE.say('Bantuan. '+$('#mHint').textContent.replace('💡 Petunjuk: ','')+(live?' '+live:''));
+  toast('🟠 Terminal penting ditandai berkedip.'+(live?'<br>'+live:''),4500);refresh();setTimeout(()=>{S.helpTerms=null;refresh();},7000);});
+function diagnoseLive(){
+  const m=MISSIONS[S.mi];const t=m.tests[S.ti];if(!t.check)return '';
+  const r=checkCircuit(t.check);return r.ok?'Rangkaianmu sudah tampak siap diuji.':r.msgs[0];
+}
+
+/* ---------------- TELUSURI JALUR ---------------- */
+function findPaths(sim){
+  const adj={};NODES.forEach(k=>adj[k]=[]);
+  sim.edges.forEach((e,i)=>{if(Math.abs(e.I)>.01){adj[e.a].push({to:e.b,e});adj[e.b].push({to:e.a,e});}});
+  const paths=[];const seen=new Set(['P']);
+  const dfs=(u,acc)=>{if(paths.length>=4)return;if(u==='N'){paths.push([...acc]);return;}
+    adj[u].forEach(({to,e})=>{if(seen.has(to))return;seen.add(to);acc.push({e,to});dfs(to,acc);acc.pop();seen.delete(to);});};
+  dfs('P',[]);return paths;
+}
+function pathHTML(p){
+  let h=`<span class="tk">+</span>`;
+  p.forEach(({e,to})=>{
+    if(e.kind==='wire'){const n=S.wires.findIndex(w=>w.id===e.id)+1;h+=` →<small>k${n}</small>→ <span class="tk">${tName(to)}</span>`;}
+    else h+=` ▸<span class="tk c">${e.kind==='lamp'?'💡 Lampu '+e.id:'🔒 Sakelar'}</span>▸ <span class="tk">${tName(to)}</span>`;
+  });return h;
+}
+function pathSpeech(p){const parts=['plus'];p.forEach(({e,to})=>{if(e.kind==='lamp')parts.push('Lampu '+e.id);else if(e.kind==='switch')parts.push('sakelar');});parts.push('minus');return parts.join(', ');}
+$('#btnTrace').addEventListener('click',()=>{
+  if(!S.tested)return;SFX.whoosh();
+  const sim=S.sim;const paths=findPaths(sim);S.traceOn=true;refresh();
+  let h='';
+  if(sim.short){h=`<div class="infoLine warn">⚡ Ada jalur pintas tanpa lampu (korsleting). Arus besar mengalir langsung dari + ke −.</div>`;}
+  if(paths.length){h+=`<div style="font-weight:700;margin-bottom:2px">${paths.length} lintasan tertutup ditemukan (k = kabel):</div>`+paths.map((p,i)=>`<div class="path">${i+1}) ${pathHTML(p)}</div>`).join('');
+    const lamps=new Set();paths.forEach(p=>p.forEach(({e})=>{if(e.kind==='lamp')lamps.add(e.id);}));
+    if(lamps.size===2&&paths.length>=2)h+='<div class="infoLine">🌿 Ada dua lintasan terpisah: inilah ciri <b>paralel</b>. Jika satu cabang putus, cabang lain tetap tertutup.</div>';
+    else if(lamps.size===2)h+='<div class="infoLine">➡️ Kedua lampu berada pada <b>satu</b> lintasan: inilah ciri <b>seri</b>. Jika satu bagian putus, seluruh jalur terbuka.</div>';
+    VOICE.say(`Lintasan tertutup: ${paths.map(pathSpeech).join('; dan ')}.`);
+  } else {
+    const why=!S.switchClosed?'karena sakelar terbuka':(!S.lampIn.A||!S.lampIn.B?'karena jalur terputus di lampu yang dilepas atau di terminal yang belum tersambung':'karena ada terminal yang belum tersambung');
+    h+=`<div class="infoLine tip">🚫 Tidak ada lintasan tertutup ${why}. Arus tidak dapat kembali ke kutub −, jadi tidak ada lampu yang menyala.</div>`;
+    VOICE.say('Tidak ada lintasan tertutup '+why+'. Arus tidak dapat kembali ke kutub minus.');
+  }
+  $('#traceBox').innerHTML=h;$('#tracePanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+});
+
+/* ---------------- KUIS & MISI SELESAI ---------------- */
+function openQuiz(){
+  const m=MISSIONS[S.mi];const q=m.quiz;S.phase='quiz';S.modalLocked=true;
+  openModal(`<h2>📝 Pertanyaan Konsep · Misi ${S.mi+1}</h2><p style="font-size:1.1rem;font-weight:700">${q.q}</p>
+    ${q.opts.map((o,i)=>`<button class="qOpt" data-q="${i}">${'ABCD'[i]}. ${o}</button>`).join('')}<div id="qFb"></div>`);
+  VOICE.say(q.q);
+  let answered=false;
+  $$('#modalBox [data-q]').forEach(b=>b.addEventListener('click',()=>{if(answered)return;answered=true;const i=+b.dataset.q;const ok=i===q.ans;
+    b.classList.add(ok?'right':'wrong');$(`#modalBox [data-q="${q.ans}"]`).classList.add('right');
+    S.quiz.push({misi:S.mi+1,q:q.q,jawab:q.opts[i],benar:ok});ok?SFX.good():SFX.bad();
+    $('#qFb').innerHTML=`<div class="resBox ${ok?'ok':'fail'}" style="margin-top:8px"><b>${ok?'✔ Tepat!':'✘ Belum tepat.'}</b> ${q.exp}</div>
+      <div class="btnRow" style="margin-top:10px"><button class="btn green big" id="btnQNext">Lanjut ➜</button></div>`;
+    VOICE.say((ok?'Tepat! ':'Belum tepat. ')+q.exp);
+    $('#btnQNext').addEventListener('click',missionComplete);}));
+}
+function missionComplete(){
+  S.missionDone[S.mi]=true;S.unitsInMission=0;SFX.fanfare();
+  const recs=S.records.filter(r=>r.misi===S.mi+1);const c=recs.reduce((s,r)=>s+r.benar,0);
+  const last=S.mi===3;
+  openModal(`<div style="text-align:center"><div style="font-size:4rem">🎉</div><h2>Misi ${S.mi+1} selesai!</h2>
+    <p>${MISSIONS[S.mi].title} · Prediksi tepat <b>${c}/${recs.length*2}</b></p>
+    <div class="btnRow" style="justify-content:center"><button class="btn primary big" id="btnMNext">${last?'✍️ Isi Refleksi':'➡ Misi '+(S.mi+2)}</button></div></div>`);
+  VOICE.say(`Hebat! Misi ${S.mi+1} selesai.`+(last?' Sekarang tuliskan refleksimu.':' Ayo lanjut ke misi berikutnya.'));
+  renderMission();
+  $('#btnMNext').addEventListener('click',()=>{S.modalLocked=false;closeModal();if(last)openReflection();else loadMission(S.mi+1);});
+}
+const REF_Q='Mengapa pada rangkaian paralel satu lampu dapat tetap menyala ketika cabang lampu yang lain terputus? Jelaskan dengan kata-katamu sendiri berdasarkan pengamatanmu.';
+function openReflection(){
+  S.phase='reflect';S.modalLocked=true;
+  openModal(`<h2>✍️ Refleksi</h2><p style="font-weight:700">${REF_Q}</p>
+   <textarea id="refText" placeholder="Tulis jawabanmu di sini…">${esc(S.reflection)}</textarea>
+   <p class="note">Jawaban ini disimpan agar dapat ditinjau guru.${S.control==='hand'?' Gunakan keyboard (atau minta bantuan) untuk mengetik.':''}</p>
+   <div class="btnRow"><button class="btn primary big" id="btnToReport">📄 Lihat Laporan</button></div>`);
+  VOICE.say('Refleksi. '+REF_Q);
+  $('#btnToReport').addEventListener('click',()=>{const v=$('#refText').value.trim();if(v.length<10){toast('Tulis jawaban minimal satu kalimat (≥ 10 huruf).');$('#refText').focus();return;}
+    S.reflection=v;S.modalLocked=false;closeModal();showReport();});
+}
+
+/* ---------------- LAPORAN ---------------- */
+function scoreCalc(){
+  const pp=S.stats.predTotal?S.stats.predCorrect/S.stats.predTotal:0;
+  const qp=S.quiz.length?S.quiz.filter(q=>q.benar).length/4:0;
+  const mp=S.missionDone.filter(Boolean).length/4;
+  return {pp,qp,mp,nilai:Math.round(60*pp+25*qp+15*mp)};
+}
+function showReport(){
+  const sc=scoreCalc();const tuntas=sc.mp===1&&sc.pp>=.7;
+  const date=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const par=S.records.filter(r=>/Lepas Lampu A/.test(r.uji)&&r.jenis==='Paralel');
+  const parObs=par.length?`Pada pengujianmu (Misi ${par.map(r=>r.misi).join(' & ')}), saat Lampu A dilepas dari rangkaian paralel, Lampu B: <b>${par.map(r=>r.aktB).join(', ')}</b>.`:'Data pengujian paralel belum lengkap.';
+  const ser=S.records.find(r=>/Lepas Lampu A/.test(r.uji)&&r.jenis==='Seri');
+  const conceptErr=(S.stats.predTotal-S.stats.predCorrect)+S.quiz.filter(q=>!q.benar).length;
+  // simpan arsip
+  try{const arr=JSON.parse(localStorage.getItem('bengkelLampu_arsip')||'[]');
+    arr.push({waktu:new Date().toISOString(),nama:S.name,kelas:S.kelas,nilai:sc.nilai,prediksi:`${S.stats.predCorrect}/${S.stats.predTotal}`,kuis:`${S.quiz.filter(q=>q.benar).length}/4`,refleksi:S.reflection,kontrol:S.control});
+    localStorage.setItem('bengkelLampu_arsip',JSON.stringify(arr.slice(-300)));}catch(e){}
+  $('#report').innerHTML=`<div class="repWrap">
+   <div class="repHead"><div class="heroIcon">💡</div><div><h1 style="margin:0">Laporan Praktikum · Bengkel Lampu Virtual</h1><div class="sub">Rangkaian tertutup, seri, dan paralel · IPA SMP</div></div></div>
+   <table class="idTbl"><tr><td>Nama</td><td>: <b>${esc(S.name)}</b></td></tr><tr><td>Kelas</td><td>: <b>${esc(S.kelas)}</b></td></tr><tr><td>Tanggal</td><td>: ${date}</td></tr><tr><td>Kontrol</td><td>: ${S.control==='hand'?'Sensor tangan (kamera)':'Mouse / sentuh'}</td></tr></table>
+   <div class="sumGrid"><div><b>${sc.nilai}</b>Nilai pemahaman</div><div><b>${S.stats.predCorrect}/${S.stats.predTotal}</b>Prediksi tepat (${Math.round(sc.pp*100)}%)</div>
+     <div><b>${S.missionDone.filter(Boolean).length}/4</b>Misi tuntas</div><div><b>${S.quiz.filter(q=>q.benar).length}/4</b>Kuis konsep</div>
+     <div style="background:${tuntas?'#dcfce7':'#fef9c3'}"><b style="color:${tuntas?'#15803d':'#a16207'}">${tuntas?'TUNTAS':'BERLATIH LAGI'}</b>Kriteria: 4 misi & prediksi ≥ 70%</div></div>
+   <h3>📋 Tabel Pengamatan</h3>
+   <table class="obsTbl"><tr><th>Misi</th><th>Pengujian</th><th>Jenis rangkaian</th><th>Sakelar</th><th>Lampu</th><th>Prediksi A / B</th><th>Hasil aktual A / B</th><th>Tepat</th><th>Keterangan</th></tr>
+   ${S.records.map(r=>`<tr><td>${r.misi}</td><td>${esc(r.uji)}</td><td>${r.jenis}</td><td>${r.sakelar}</td><td>${r.lampu}</td><td>${r.predA} / ${r.predB}</td><td>${r.aktA} / ${r.aktB}</td><td>${r.benar}/2</td><td>${esc(r.ket)}</td></tr>`).join('')}</table>
+   <h3>🧾 Catatan Keputusan</h3>
+   <ul class="repNote">
+     <li><b>Kesalahan konsep</b> (prediksi atau kuis keliru): ${conceptErr} kali.</li>
+     <li><b>Rakitan belum sesuai misi</b> saat diuji: ${S.stats.buildFail} kali · kabel dipasang ${S.stats.wiresMade}, dihapus ${S.stats.wiresDeleted} · korsleting terjadi ${S.stats.shorts} kali · bantuan dipakai ${S.stats.help} kali · misi diulang ${S.stats.restarts} kali.</li>
+     <li><b>Kendala sensor</b> (tidak dihitung sebagai kesalahan konsep): tangan tidak terdeteksi ${S.stats.sensorLost} kali, gerakan kabel batal ${S.stats.sensorCancel} kali, sensor gagal dimuat/ditolak ${S.stats.sensorFail} kali.</li>
+   </ul>
+   <h3>🌿 Mengapa satu lampu paralel dapat tetap menyala?</h3>
+   <p class="repNote">${parObs} ${ser?`Sebagai pembanding, pada rangkaian seri (Misi ${ser.misi}) saat Lampu A dilepas, Lampu B: <b>${ser.aktB}</b>.`:''}</p>
+   <p class="repNote"><b>Penjelasan ilmiah:</b> Pada rangkaian paralel, setiap lampu berada pada cabang yang membentuk lintasan tertutup sendiri dari kutub + ke kutub − baterai. Ketika Lampu A dilepas, hanya cabang A yang menjadi terbuka; cabang B tetap tertutup dan tetap mendapat tegangan baterai, sehingga arus masih mengalir dan Lampu B tetap menyala. Pada rangkaian seri hanya ada satu lintasan, sehingga melepas satu lampu memutus seluruh rangkaian.</p>
+   <h3>✍️ Refleksi</h3><p class="repNote"><b>${REF_Q}</b></p><div class="refBox">${esc(S.reflection)}</div>
+   <h3>📝 Jawaban Pertanyaan Konsep</h3>
+   <ol class="repNote">${S.quiz.map(q=>`<li>${esc(q.q)}<br>Jawaban: <i>${esc(q.jawab)}</i> ${q.benar?'✔':'✘'}</li>`).join('')}</ol>
+   <div class="credit">Didesain oleh Irfan Andi Gafur, M.Pd.</div>
+   <div class="btnRow noprint" style="justify-content:center;margin-top:12px"><button class="btn primary big" id="btnPrint">🖨️ Cetak/Simpan PDF</button><button class="btn green big" id="btnReplayGame">🔄 Main Lagi</button></div>
+  </div>`;
+  $('#report').classList.add('show');$('#report').scrollTop=0;SFX.fanfare();
+  VOICE.say(`Laporan selesai. Nilai pemahamanmu ${sc.nilai}. ${tuntas?'Selamat, kamu tuntas!':'Ayo berlatih lagi untuk meningkatkan prediksimu.'} Tekan cetak atau simpan PDF untuk menyimpan laporan.`);
+  $('#btnPrint').addEventListener('click',()=>window.print());
+  $('#btnReplayGame').addEventListener('click',()=>{$('#report').classList.remove('show');resetGame();});
+}
+function resetGame(){
+  Object.assign(S,{records:[],quiz:[],reflection:'',missionDone:[false,false,false,false],
+    stats:{predTotal:0,predCorrect:0,buildFail:0,wiresMade:0,wiresDeleted:0,help:0,restarts:0,shorts:0,sensorLost:0,sensorCancel:0,sensorFail:0}});
+  loadMission(0);
+}
+
+/* ---------------- LATIHAN KONTROL ---------------- */
+const PRACTICE=[
+  {mouse:'Langkah 1: Buat kabel percobaan. <b>Ketuk terminal S1</b>, lalu <b>ketuk terminal S2</b> (atau seret dari S1 ke S2). Lihat contoh jari di diagram.',
+   hand:'Langkah 1: Arahkan telunjuk ke <b>S1</b>, <b>jepit</b> ibu jari + telunjuk, gerakkan ke <b>S2</b>, lalu <b>buka jepitan</b>.',need:'wire',demo:['S1','S2']},
+  {mouse:'Langkah 2: <b>Ketuk kabel</b> yang baru dibuat (atau nomornya), lalu tekan <b>🗑 Hapus Kabel</b>.',hand:'Langkah 2: <b>Tunjuk dan tahan</b> telunjuk di atas kabel sampai lingkaran penuh, lalu tunjuk-tahan tombol <b>🗑 Hapus Kabel</b>.',need:'del'},
+  {mouse:'Langkah 3: Putar meja: <b>seret area kosong</b> meja 3D, atau tekan tombol ◀ ▶ ▲ ▼ / panah keyboard.',hand:'Langkah 3: Putar meja dengan <b>tunjuk-tahan</b> tombol ◀ ▶ ▲ ▼ di pojok kanan bawah.',need:'cam'}
+];
+function startPractice(){S.phase='practice';S.practiceStep=0;S.wires=[];S.camMoved=false;$('#practice').classList.remove('hidden');
+  $('#mTitle').textContent='Latihan Kontrol';$('#mGoal').textContent='Coba cara membuat kabel, menghapus kabel, dan memutar meja.';
+  $('#btnTest').classList.add('hidden');$('#btnNext').classList.add('hidden');refresh();showPracticeStep();}
+function showPracticeStep(){const p=PRACTICE[S.practiceStep];$('#pCount').textContent=`(${S.practiceStep+1}/3)`;$('#pStep').innerHTML=p[S.control==='hand'?'hand':'mouse'];
+  $('#btnPracticeNext').classList.toggle('hidden',!(p.need==='cam'&&!R3.ok));
+  if(p.need==='cam'&&!R3.ok)$('#pStep').innerHTML='Langkah 3: Tampilan 3D tidak tersedia, jadi langkah memutar meja dilewati. Tekan <b>Lanjut</b>.';
+  VOICE.say($('#pStep').textContent);
+  S.helpTerms=p.demo||null;demo2D(p.demo);refresh();}
+function demo2D(pair){const old=$('#demoFinger');if(old)old.remove();if(!pair)return;const [a,b]=pair.map(k=>T2D[k]);
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='demoFinger';g.style.pointerEvents='none';
+  g.innerHTML=`<line x1="${a[0]}" y1="${a[1]}" x2="${a[0]}" y2="${a[1]}" stroke="#a78bfa" stroke-width="6" stroke-dasharray="10 8"><animate attributeName="x2" values="${a[0]};${a[0]};${b[0]};${b[0]}" keyTimes="0;.25;.75;1" dur="2.4s" repeatCount="indefinite"/><animate attributeName="y2" values="${a[1]};${a[1]};${b[1]};${b[1]}" keyTimes="0;.25;.75;1" dur="2.4s" repeatCount="indefinite"/></line>
+   <text font-size="40" x="0" y="0">👆<animateTransform attributeName="transform" type="translate" values="${a[0]-8},${a[1]+40};${a[0]-8},${a[1]+40};${b[0]-8},${b[1]+40};${b[0]-8},${b[1]+40}" keyTimes="0;.25;.75;1" dur="2.4s" repeatCount="indefinite"/></text>`;
+  $('#diag').appendChild(g);}
+function practiceCheck(ev){
+  const p=PRACTICE[S.practiceStep];if(!p)return;let ok=false;
+  if(p.need==='wire'&&ev==='wire')ok=true;if(p.need==='del'&&ev==='del')ok=true;if(p.need==='cam'&&S.camMoved)ok=true;
+  if(!ok)return;SFX.good();demo2D(null);
+  S.practiceStep++;if(S.practiceStep>=PRACTICE.length){endPractice(true);return;}
+  if(PRACTICE[S.practiceStep].need==='cam')S.camMoved=false;
+  setTimeout(showPracticeStep,500);
+}
+function endPractice(done){demo2D(null);$('#practice').classList.add('hidden');S.helpTerms=null;S.wires=[];
+  if(done){toast('🎉 Latihan selesai! Saatnya misi pertama.');}loadMission(0);}
+$('#btnPracticeNext').addEventListener('click',()=>{SFX.click();endPractice(true);});
+$('#btnSkipPractice').addEventListener('click',()=>{SFX.click();endPractice(false);});
+
+/* =========================================================
+   SENSOR TANGAN (MediaPipe Hand Landmarker)
+   ========================================================= */
+const HAND={on:false,stream:null,lm:null,x:innerWidth/2,y:innerHeight/2,pinch:false,pinchCnt:0,releaseCnt:0,present:false,lastSeen:0,lostFlag:false,
+  dwellKey:null,dwellStart:0,cooldownKey:null,cooldownUntil:0,dragFrom:null,lastT:0,loading:false};
+async function enableHand(){
+  if(HAND.on||HAND.loading)return;
+  if(!window.isSecureContext){handFail('Kamera hanya dapat dipakai lewat HTTPS (misalnya Netlify) atau localhost. Beralih ke mouse/sentuh.');return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){handFail('Peramban ini tidak mendukung kamera. Beralih ke mouse/sentuh.');return;}
+  HAND.loading=true;$('#camBox').style.display='block';$('#camStatus').textContent='📷 Meminta izin kamera…';
+  try{HAND.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});}
+  catch(e){HAND.loading=false;handFail('Izin kamera ditolak atau kamera tidak tersedia. Kemajuanmu aman, permainan berlanjut dengan mouse/sentuh.');return;}
+  $('#camStatus').textContent='⏳ Memuat pustaka sensor…';
+  try{
+    const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const fs=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.5,minTrackingConfidence:.5});
+    try{HAND.lm=await vision.HandLandmarker.createFromOptions(fs,opts('GPU'));}catch(e){HAND.lm=await vision.HandLandmarker.createFromOptions(fs,opts('CPU'));}
+  }catch(e){HAND.loading=false;stopStream();handFail('Pustaka sensor tangan gagal dimuat (periksa internet). Kemajuanmu aman, beralih ke mouse/sentuh.');return;}
+  const v=$('#camVideo');v.srcObject=HAND.stream;try{await v.play();}catch(e){}
+  HAND.loading=false;HAND.on=true;HAND.lastSeen=performance.now();S.control='hand';updateCtrlUI();
+  $('#handCursor').style.display='block';$('#camStatus').textContent='✋ Tunjukkan satu tangan ke kamera';
+  toast('✋ Sensor tangan aktif. Jepit untuk menarik kabel, tunjuk-tahan untuk memilih.');
+  requestAnimationFrame(handLoop);
+}
+function stopStream(){if(HAND.stream){HAND.stream.getTracks().forEach(t=>t.stop());HAND.stream=null;}}
+function disableHand(){HAND.on=false;stopStream();$('#handCursor').style.display='none';$('#camBox').style.display='none';
+  if(HAND.dragFrom){HAND.dragFrom=null;drag=null;clearRubber();}clearHandTarget();S.control='mouse';updateCtrlUI();}
+function handFail(msg){S.stats.sensorFail++;disableHand();toast('⚠️ '+msg,5000);VOICE.say(msg);}
+function updateCtrlUI(){const h=S.control==='hand';$('#togCtrl').textContent=h?'✋ Sensor':'🖱️ Mouse';
+  $('#modeBadge').textContent=h?'✋ Jepit di terminal → geser → buka jepitan · Tunjuk-tahan untuk tombol':'🖱️ Ketuk terminal awal, lalu terminal akhir · seret area kosong untuk memutar';}
+let handTargetEl=null;
+function clearHandTarget(){if(handTargetEl){handTargetEl.classList.remove('hand-target');handTargetEl=null;}}
+function handTarget(x,y){
+  const el=document.elementFromPoint(x,y);if(!el)return null;
+  const tEl=el.closest('[data-term]');if(tEl)return {kind:'term',key:tEl.dataset.term};
+  const wEl=el.closest('[data-wire]');if(wEl)return {kind:'wire',id:+wEl.dataset.wire,key:'w'+wEl.dataset.wire};
+  if(R3.ok&&el===R3.renderer.domElement){const h=pick3D(x,y);if(h&&h.type==='term')return {kind:'term',key:h.key};if(h&&h.type==='wire')return {kind:'wire',id:h.id,key:'w'+h.id};
+    const nt=nearestTerm(x,y,40);if(nt)return {kind:'term',key:nt};return null;}
+  const b=el.closest('button, [data-wl], .qOpt, input[type=checkbox]');if(b&&!b.disabled)return {kind:'btn',el:b,key:b};
+  const nt=nearestTerm(x,y,34);if(nt)return {kind:'term',key:nt};
+  return null;
+}
+function handLoop(now){
+  if(!HAND.on)return;requestAnimationFrame(handLoop);
+  const v=$('#camVideo');if(v.readyState<2||now-HAND.lastT<33)return;HAND.lastT=now;
+  let res;try{res=HAND.lm.detectForVideo(v,now);}catch(e){return;}
+  const cv=$('#camCanvas'),g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);
+  const cur=$('#handCursor');
+  if(!res||!res.landmarks||!res.landmarks.length){
+    if(HAND.present&&now-HAND.lastSeen>900){HAND.present=false;cur.classList.add('lost');$('#camStatus').textContent='❔ Tangan tidak terdeteksi';
+      if(!HAND.lostFlag){HAND.lostFlag=true;S.stats.sensorLost++;}
+      if(HAND.dragFrom){HAND.dragFrom=null;drag=null;clearRubber();S.stats.sensorCancel++;toast('✋ Tangan hilang dari kamera — tarikan kabel dibatalkan. Kemajuanmu aman (tidak dihitung salah).');}
+      HAND.pinch=false;cur.classList.remove('pinch');HAND.dwellKey=null;cur.style.setProperty('--p',0);clearHandTarget();}
+    return;}
+  const lm=res.landmarks[0];HAND.present=true;HAND.lastSeen=now;HAND.lostFlag=false;cur.classList.remove('lost');
+  g.fillStyle='#22d3ee';lm.forEach(p=>{g.beginPath();g.arc(p.x*cv.width,p.y*cv.height,3,0,7);g.fill();});
+  const d=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y);
+  const ratio=d(4,8)/(d(0,9)||1);
+  // kursor: titik tengah ibu jari-telunjuk saat menjepit, telunjuk saat menunjuk
+  const px=HAND.pinch?(lm[4].x+lm[8].x)/2:lm[8].x,py=HAND.pinch?(lm[4].y+lm[8].y)/2:lm[8].y;
+  const tx=clamp(((1-px)-.12)/.76,0,1)*innerWidth,ty=clamp((py-.1)/.72,0,1)*innerHeight;
+  HAND.x+=(tx-HAND.x)*.38;HAND.y+=(ty-HAND.y)*.38;
+  cur.style.left=HAND.x+'px';cur.style.top=HAND.y+'px';
+  // jepitan dengan histeresis + kestabilan 2 bingkai
+  if(!HAND.pinch){if(ratio<.33){HAND.pinchCnt++;if(HAND.pinchCnt>=2){HAND.pinch=true;HAND.pinchCnt=0;onPinchStart();}}else HAND.pinchCnt=0;}
+  else{if(ratio>.5){HAND.releaseCnt++;if(HAND.releaseCnt>=2){HAND.pinch=false;HAND.releaseCnt=0;onPinchEnd();}}else HAND.releaseCnt=0;}
+  cur.classList.toggle('pinch',HAND.pinch);
+  $('#camStatus').textContent=HAND.pinch?(HAND.dragFrom?`🤏 Menarik kabel dari ${tName(HAND.dragFrom)}`:'🤏 Menjepit'):'☝️ Tangan terdeteksi';
+  const t=handTarget(HAND.x,HAND.y);
+  // sorotan target
+  clearHandTarget();
+  if(t&&t.kind==='btn'){handTargetEl=t.el;t.el.classList.add('hand-target');}
+  setHover(t&&t.kind==='term'?t.key:null);
+  if(HAND.dragFrom){updateRubber(HAND.x,HAND.y);cur.style.setProperty('--p',0);return;}
+  // tunjuk-tahan (dwell) untuk tombol & kabel
+  if(HAND.pinch||!t||t.kind==='term'){HAND.dwellKey=null;cur.style.setProperty('--p',0);if(!t)HAND.cooldownKey=null;return;}
+  if(t.key===HAND.cooldownKey||now<HAND.cooldownUntil){cur.style.setProperty('--p',0);return;}
+  HAND.cooldownKey=null;
+  if(HAND.dwellKey!==t.key){HAND.dwellKey=t.key;HAND.dwellStart=now;}
+  const p=clamp((now-HAND.dwellStart)/900,0,1);cur.style.setProperty('--p',p);
+  if(p>=1){HAND.dwellKey=null;HAND.cooldownKey=t.key;HAND.cooldownUntil=now+700;cur.style.setProperty('--p',0);SFX.tick();
+    if(t.kind==='btn')t.el.click();else if(t.kind==='wire')selectWire(t.id);}
+}
+function onPinchStart(){
+  const t=handTarget(HAND.x,HAND.y);
+  if(t&&t.kind==='term'){if(!canWire())return;HAND.dragFrom=t.key;drag={from:t.key,sx:HAND.x,sy:HAND.y,moved:true};SFX.pick();}
+}
+function onPinchEnd(){
+  if(!HAND.dragFrom)return;const from=HAND.dragFrom;HAND.dragFrom=null;drag=null;clearRubber();
+  const k=termAtScreen(HAND.x,HAND.y,45);
+  if(k&&k!==from)connect(from,k);
+  else if(k===from){toast('Jepitan dilepas di terminal yang sama. Geser ke terminal tujuan sebelum membuka jepitan.');}
+  else{S.stats.sensorCancel++;toast('Kabel dilepas di luar terminal — coba lagi (tidak dihitung salah).');SFX.tick();}
+}
+$('#btnToMouse').addEventListener('click',()=>{disableHand();toast('🖱️ Beralih ke mouse/sentuh. Kemajuan tetap tersimpan.');});
+
+/* =========================================================
+   HALAMAN PEMBUKA & KONTROL UMUM
+   ========================================================= */
+let chosenCtrl='mouse';
+$$('.ctrlOpt').forEach(b=>b.addEventListener('click',()=>{chosenCtrl=b.dataset.ctrl;$$('.ctrlOpt').forEach(x=>x.classList.toggle('sel',x===b));SFX.click();}));
+function howHTML(){return `<h2>📖 Cara Bermain</h2>
+ <div class="howGrid">
+  <div><b>🔌 Merakit</b><ol><li>Ketuk terminal awal (misal <b>+</b>), lalu ketuk terminal akhir (misal <b>S1</b>). Bisa juga diseret.</li><li>Satu terminal boleh menerima beberapa kabel (untuk cabang paralel).</li><li>Hapus kabel: ketuk kabel/nomornya → <b>🗑 Hapus Kabel</b>, atau tombol 🗑 di Daftar Kabel.</li><li>Diagram 2D dan meja 3D selalu sama. Label terminal: +, −, S1, S2, A1, A2, B1, B2.</li></ol></div>
+  <div><b>🔬 Menguji</b><ol><li>Tekan <b>Siap Uji</b>, lalu <b>prediksi</b> Lampu A dan B.</li><li>Amati hasil dan baca penjelasannya.</li><li>Tekan <b>Telusuri Jalur</b> untuk menyorot lintasan tertutup.</li><li>Jawab pertanyaan konsep di akhir tiap misi.</li><li>Setelah 4 misi: isi refleksi → laporan → <b>Cetak/Simpan PDF</b>.</li></ol></div>
+  <div><b>✋ Sensor tangan</b><ul><li><b>Jepit</b> (ibu jari + telunjuk) di atas terminal, geser, lalu <b>buka jepitan</b> di terminal tujuan untuk memasang kabel.</li><li><b>Tunjuk dan tahan</b> telunjuk ±1 detik pada tombol/kabel sampai lingkaran penuh.</li><li>Jika tangan hilang, kemajuan aman. Tombol “Ganti ke mouse” selalu tersedia.</li></ul></div>
+  <div><b>🎥 Kamera meja & suara</b><ul><li>Putar: seret area kosong, tombol ◀ ▶ ▲ ▼, atau panah keyboard. Zoom: roda mouse atau ＋/－. ⊙ = tampak atas.</li><li>🔊 Efek dan 🗣️ Pemandu bisa dimatikan; 🔁 mengulang narasi.</li><li>Delete = hapus kabel terpilih, Esc = batal memilih.</li></ul></div>
+ </div>
+ <h3 style="margin-top:12px">🏅 Kriteria keberhasilan</h3><ul class="crit"><li>Keempat misi selesai sesuai perintah.</li><li>Prediksi tepat minimal 70%.</li><li>Refleksi menjelaskan mengapa lampu paralel tetap menyala saat cabang lain putus.</li><li>Kesalahan karena sensor kamera <b>tidak</b> dihitung sebagai kesalahan konsep.</li></ul>
+ <p class="note">🌐 Butuh internet untuk memuat Three.js (3D) dan MediaPipe (sensor tangan). Kamera hanya bekerja di alamat <b>HTTPS</b> (Netlify) atau localhost. Jika 3D gagal dimuat, permainan tetap bisa dimainkan lewat diagram 2D.</p>
+ <div class="btnRow"><button class="btn primary" id="btnCloseHow">Mengerti 👍</button></div>`;}
+function showHow(){openModal(howHTML());$('#btnCloseHow').addEventListener('click',closeModal);}
+$('#btnHow').addEventListener('click',showHow);$('#btnHow2').addEventListener('click',()=>{if(!S.modalLocked)showHow();});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!S.modalLocked)closeModal();});
+$('#btnStart').addEventListener('click',()=>{
+  SFX.ac();
+  const n=$('#inName').value.trim(),k=$('#inKelas').value.trim();
+  if(!n){toast('Tulis namamu dulu ya.');$('#inName').focus();return;}
+  if(!k){toast('Tulis kelasmu dulu ya.');$('#inKelas').focus();return;}
+  S.name=n;S.kelas=k;S.startTime=Date.now();
+  $('#start').style.display='none';$('#app').classList.add('show');
+  if(innerWidth<900){$('#panel').classList.add('collapsed');$('#btnFold').textContent='▸ Panduan';}
+  SFX.good();updateCtrlUI();
+  init3D();
+  refresh();
+  if(chosenCtrl==='hand')enableHand();
+  if($('#chkPractice').checked)startPractice();else loadMission(0);
+});
+$('#togSfx').addEventListener('click',e=>{SFX.on=!SFX.on;e.currentTarget.classList.toggle('on',SFX.on);e.currentTarget.classList.toggle('off',!SFX.on);e.currentTarget.textContent=SFX.on?'🔊 Efek':'🔇 Efek';SFX.click();});
+$('#togVoice').addEventListener('click',e=>{VOICE.on=!VOICE.on;const b=e.currentTarget;b.classList.toggle('on',VOICE.on);b.classList.toggle('off',!VOICE.on);b.textContent=VOICE.on?'🗣️ Pemandu':'🤐 Pemandu';if(!VOICE.on&&'speechSynthesis' in window)speechSynthesis.cancel();});
+$('#btnReplay').addEventListener('click',()=>{const o=VOICE.on;VOICE.on=true;VOICE.say(VOICE.last||'Selamat datang.');VOICE.on=o;});
+$('#togCtrl').addEventListener('click',()=>{if(S.control==='hand')disableHand();else enableHand();});
+$('#btnFold').addEventListener('click',()=>{$('#panel').classList.toggle('collapsed');$('#btnFold').textContent=$('#panel').classList.contains('collapsed')?'▸ Panduan':'▾ Panduan';});
+$('#btnArchive').addEventListener('click',()=>{
+  let arr=[];try{arr=JSON.parse(localStorage.getItem('bengkelLampu_arsip')||'[]');}catch(e){}
+  openModal(`<h2>📁 Arsip Jawaban (perangkat ini)</h2>
+   ${arr.length?`<div style="overflow:auto"><table class="obsTbl"><tr><th>Waktu</th><th>Nama</th><th>Kelas</th><th>Nilai</th><th>Prediksi</th><th>Kuis</th><th>Refleksi</th></tr>
+   ${arr.slice().reverse().map(r=>`<tr><td>${new Date(r.waktu).toLocaleString('id-ID')}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${r.nilai}</td><td>${r.prediksi}</td><td>${r.kuis}</td><td>${esc(r.refleksi)}</td></tr>`).join('')}</table></div>`:'<p>Belum ada jawaban tersimpan di perangkat ini.</p>'}
+   <p class="note">Arsip tersimpan di peramban perangkat ini (localStorage). Unduh CSV untuk direkap di spreadsheet.</p>
+   <div class="btnRow"><button class="btn primary" id="btnCsv" ${arr.length?'':'disabled'}>⬇ Unduh CSV</button><button class="btn red" id="btnClrArc" ${arr.length?'':'disabled'}>Hapus arsip</button><button class="btn ghost" id="btnCloseArc">Tutup</button></div>`);
+  $('#btnCloseArc').addEventListener('click',closeModal);
+  $('#btnCsv').addEventListener('click',()=>{const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+    const csv=['Waktu,Nama,Kelas,Nilai,Prediksi,Kuis,Kontrol,Refleksi',...arr.map(r=>[r.waktu,r.nama,r.kelas,r.nilai,r.prediksi,r.kuis,r.kontrol,r.refleksi].map(q).join(','))].join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='arsip-bengkel-lampu.csv';a.click();});
+  $('#btnClrArc').addEventListener('click',()=>{if(confirm('Hapus semua arsip jawaban di perangkat ini?')){localStorage.removeItem('bengkelLampu_arsip');closeModal();toast('Arsip dihapus.');}});
+});
+// muat 3D lebih awal di latar belakang
+init3D();
+// mode uji otomatis (untuk pengembang)
+window.__BLV={S,simulate,classify,checkCircuit,connect,deleteWire,loadMission,openPredict,runTest};
+</script>
+</body>
+</html>
